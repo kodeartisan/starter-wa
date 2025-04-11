@@ -1,34 +1,67 @@
 {
   "name": "starter-wa",
   "displayName": "Starter wa",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "A basic Plasmo extension.",
-  "author": "Plasmo Corp. <foss@plasmo.com>",
+  "author": "Extninja",
   "scripts": {
-    "dev": "plasmo dev",
+    "dev": "plasmo dev --no-cs-reload",
     "build": "plasmo build",
     "package": "plasmo package"
   },
   "dependencies": {
+    "@haverstack/axios-fetch-adapter": "^0.12.0",
+    "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
+    "@mantine/core": "^7.17.4",
+    "@mantine/dates": "^7.17.4",
+    "@mantine/dropzone": "^7.17.4",
+    "@mantine/form": "^7.17.4",
+    "@mantine/hooks": "^7.17.4",
+    "@mantine/notifications": "^7.17.4",
+    "@plasmohq/messaging": "^0.7.1",
+    "@plasmohq/storage": "^1.15.0",
+    "@wppconnect/wa-js": "^3.17.1",
+    "axios": "^1.8.4",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
+    "dayjs": "^1.11.13",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "emoji-picker-react": "^4.12.2",
+    "file-saver": "^2.0.5",
+    "jquery": "^3.7.1",
+    "lodash": "^4.17.21",
+    "mantine-datatable": "^7.17.1",
     "plasmo": "0.90.3",
     "react": "18.2.0",
-    "react-dom": "18.2.0"
+    "react-dom": "18.2.0",
+    "react-if": "^4.1.5",
+    "webextension-polyfill": "^0.12.0",
+    "xlsx": "^0.18.5",
+    "yup": "^1.6.1",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "4.1.1",
+    "@iconify/react": "^5.2.1",
     "@types/chrome": "0.0.258",
+    "@types/file-saver": "^2.0.7",
+    "@types/jquery": "^3.5.32",
+    "@types/lodash": "^4.17.16",
     "@types/node": "20.11.5",
     "@types/react": "18.2.48",
     "@types/react-dom": "18.2.18",
+    "@types/webextension-polyfill": "^0.12.3",
+    "postcss": "^8.5.3",
+    "postcss-preset-mantine": "^1.17.0",
+    "postcss-simple-vars": "^7.0.1",
     "prettier": "3.2.4",
     "typescript": "5.3.3"
   },
   "manifest": {
     "host_permissions": [
-      "https://*/*"
+      "https://web.whatsapp.com/*"
     ],
-    "permissions": [
-      "tabs"
-    ]
+    "permissions": []
   }
 }

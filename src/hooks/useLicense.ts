@@ -1,0 +1,100 @@
+import { Setting } from '@/constants'
+import lemonSqueezy from '@/libs/ls'
+import { storage } from '@/libs/storage'
+import { useAppStore } from '@/stores/app'
+import { isStaging } from '@/utils/env'
+import { getStoreId } from '@/utils/util'
+import { notifications } from '@mantine/notifications'
+import { isPast } from 'date-fns'
+import pkg from '../../package.json'
+
+const useLicense = () => {
+  const license = useAppStore((state) => state.license)
+  const setLicense = useAppStore((state) => state.setLicense)
+
+  const init = async () => {
+    const licenseKey = await storage.get<string | null>(Setting.LICENSE_KEY)
+    if (!licenseKey) return
+    const response = await lemonSqueezy.validateLicense(licenseKey)
+
+    if (response.error) {
+      await storage.set(Setting.LICENSE_KEY, null)
+      return
+    }
+    if (response.data.meta.store_id.toString() !== getStoreId()) {
+      await storage.set(Setting.LICENSE_KEY, null)
+      return
+    }
+    setLicense(response.data)
+  }
+
+  const isFree = (): boolean => {
+    if (isStaging()) {
+      return false
+    }
+    if (!license) {
+      return true
+    }
+    return license.license_key.status === 'expired'
+  }
+
+  const isPro = () => {
+    if (isStaging()) {
+      return true
+    }
+    if (!license) {
+      return false
+    }
+    return license.license_key.status === 'active'
+  }
+
+  const isExpired = () => {
+    if (!license) return true
+    return isPast(license.license_key.expires_at)
+  }
+
+  const getLicense = () => {
+    return license
+  }
+
+  const activate = async (licenseKey: string) => {
+    const response = await lemonSqueezy.activateLicense(licenseKey, pkg.name)
+
+    if (!response.error) {
+      setLicense(response.data)
+      await storage.set(Setting.LICENSE_KEY, licenseKey)
+    }
+    return response
+  }
+
+  const goToMyOrders = async () => {
+    const customerId = license.meta.customer_id
+    const response = await lemonSqueezy.getCustomer(customerId)
+    if (response.error) {
+      notifications.show({
+        color: 'red',
+        title: '',
+        message: '',
+      })
+
+      return
+    }
+    window.open(
+      response.data.data.attributes.urls.customer_portal,
+      '_blank',
+      'noopener,noreferrer',
+    )
+  }
+
+  return {
+    init,
+    isFree,
+    isPro,
+    isExpired,
+    activate,
+    getLicense,
+    goToMyOrders,
+  }
+}
+
+export default useLicense

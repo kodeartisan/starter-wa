@@ -1,0 +1,24 @@
+import type { License } from '@/types'
+import { create } from 'zustand'
+
+interface AppState {
+  isReady: boolean
+  setIsReady: (isReady: boolean) => void
+  profile: any
+  setProfile: (profile: any) => void
+  license?: License | null
+  setLicense: (license: any) => void
+  groups: any[]
+  setGroups: (groups: []) => void
+}
+
+export const useAppStore = create<AppState>((set) => ({
+  isReady: false,
+  setIsReady: (isReady: boolean) => set({ isReady }),
+  license: null,
+  setLicense: (license: any) => set({ license: license }),
+  groups: [],
+  setGroups: (groups: []) => set({ groups }),
+  profile: {},
+  setProfile: (profile: any) => set({ profile }),
+}))

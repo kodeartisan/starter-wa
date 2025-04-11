@@ -1,0 +1,44 @@
+import { Action } from '@/constants'
+import { response } from '@/utils/response'
+import serialize from '@/utils/serialize'
+import { relay } from '@plasmohq/messaging/relay'
+
+const find = () => {
+  relay(
+    {
+      name: Action.Chat.FIND,
+    },
+    async (req) => {
+      try {
+        const chatId = req.body
+        const chat = await WPP.chat.find(chatId)
+        return response.success(serialize.chat(chat))
+      } catch (error) {
+        return response.error(error.message)
+      }
+    },
+  )
+}
+
+const openChatBottom = () => {
+  relay(
+    {
+      name: Action.Chat.OPEN_CHAT_BOTTOM,
+    },
+    async (req) => {
+      try {
+        const chatId = req.body
+        return await WPP.chat.openChatBottom(chatId)
+      } catch (error) {
+        return false
+      }
+    },
+  )
+}
+
+const initChatRelay = () => {
+  find()
+  openChatBottom()
+}
+
+export default initChatRelay
