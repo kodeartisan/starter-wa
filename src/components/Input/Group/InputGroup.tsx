@@ -1,3 +1,4 @@
+import ModalSourceSegmentation from '@/components/Modal/ModalSourceSegmentation'
 import { useAppStore } from '@/stores/app'
 import { Icon } from '@iconify/react'
 import {
@@ -12,7 +13,6 @@ import type { UseFormReturnType } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
-import ModalSourceSegmentation from './ModalSourceSegmentation'
 
 interface Props {
   form: UseFormReturnType<any>

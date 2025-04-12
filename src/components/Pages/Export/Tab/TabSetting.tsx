@@ -1,4 +1,3 @@
-import LayoutPage from '@/components/Layout/LayoutPage'
 import { Setting } from '@/constants'
 import { storage } from '@/libs/storage'
 import { Group, Stack, Switch, Text, Title } from '@mantine/core'
@@ -11,7 +10,7 @@ interface ExportColumn {
   checked: boolean
 }
 
-const PageSetting: React.FC = () => {
+const TabSetting: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
 
   const initialColumns: ExportColumn[] = [
@@ -84,29 +83,27 @@ const PageSetting: React.FC = () => {
   }
 
   return (
-    <LayoutPage>
-      <Stack gap="md">
-        <Title order={4}>Select Columns to Export</Title>
-        <Text size="sm" c="gray">
-          Choose which columns will be included in your exported files
-        </Text>
-        <Stack gap="md" pr={'lg'}>
-          {initialColumns.map((column) => (
-            <Group key={column.key} justify="space-between">
-              <Text>{column.label}</Text>
-              <Switch
-                checked={exportColumns[column.key]}
-                onChange={(event) =>
-                  handleSwitchChange(column.key, event.currentTarget.checked)
-                }
-                disabled={isLoading}
-              />
-            </Group>
-          ))}
-        </Stack>
+    <Stack gap="md">
+      <Title order={4}>Select Columns to Export</Title>
+      <Text size="sm" c="gray">
+        Choose which columns will be included in your exported files
+      </Text>
+      <Stack gap="md" pr={'lg'}>
+        {initialColumns.map((column) => (
+          <Group key={column.key} justify="space-between">
+            <Text>{column.label}</Text>
+            <Switch
+              checked={exportColumns[column.key]}
+              onChange={(event) =>
+                handleSwitchChange(column.key, event.currentTarget.checked)
+              }
+              disabled={isLoading}
+            />
+          </Group>
+        ))}
       </Stack>
-    </LayoutPage>
+    </Stack>
   )
 }
 
-export default PageSetting
+export default TabSetting

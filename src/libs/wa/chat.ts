@@ -1,6 +1,7 @@
 import { Action } from '@/constants'
 import type { Response } from '@/types'
 import { sendToBackgroundViaRelay } from '@plasmohq/messaging'
+import type { ChatListOptions } from '@wppconnect/wa-js/dist/chat'
 import type { Wid } from '@wppconnect/wa-js/dist/whatsapp'
 
 export const find = async (chatId: string | Wid): Promise<Response<any>> => {
@@ -18,5 +19,13 @@ export const openChatBottom = async (
     //@ts-ignore
     name: Action.Chat.OPEN_CHAT_BOTTOM,
     body: chatId,
+  })
+}
+
+export const list = async (options: ChatListOptions = {}): Promise<any> => {
+  return await sendToBackgroundViaRelay({
+    //@ts-ignore
+    name: Action.Chat.LIST,
+    body: { options },
   })
 }

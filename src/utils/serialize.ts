@@ -1,5 +1,10 @@
 import { Account } from '@/constants'
-import type { ChatModel, ContactModel } from '@wppconnect/wa-js/dist/whatsapp'
+import type {
+  ChatModel,
+  ContactModel,
+  ParticipantModel,
+} from '@wppconnect/wa-js/dist/whatsapp'
+import _ from 'lodash'
 
 const button = (buttons: any[]) => {
   return buttons
@@ -47,9 +52,19 @@ const chat = (chat: ChatModel) => {
   }
 }
 
+const participant = (participant: ParticipantModel) => {
+  const contact = WPP.whatsapp.ContactStore.get(participant.id._serialized)
+  return {
+    number: contact.id.user,
+    name: (contact.pushname || contact.verifiedName) ?? contact.formattedUser,
+    isUnknown: _.isEmpty(contact.pushname),
+  }
+}
+
 export default {
   button,
   list,
   contact,
   chat,
+  participant,
 }

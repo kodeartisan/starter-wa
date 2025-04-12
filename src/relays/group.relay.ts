@@ -13,11 +13,17 @@ const list = () => {
     async (req) => {
       try {
         await delay(4000)
+        const me = WPP.conn.getMyUserId()
         const groups = (await WPP.chat.list({ onlyGroups: true })).map(
           (group) => {
+            const participants = group.groupMetadata.participants
+              .getModelsArray()
+              .map(serialize.participant)
+              .filter((participant) => participant.number !== me.user)
             return {
               id: `${group.id.user}@${group.id.server}`,
               name: group.name || group.formattedTitle,
+              participants,
             }
           },
         )

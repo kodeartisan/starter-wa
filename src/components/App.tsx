@@ -13,13 +13,11 @@ import BroadcastListener from './Listeners/BroadcastListener'
 import Modal from './Modal/Modal'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
+import PageBroadcast from './Pages/Broadcast/PageBroadcast'
+import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
-import PageHistory from './Pages/History/PageHistory'
 import PageHome from './Pages/Home/PageHome'
 import PageProfile from './Pages/Profile/PageProfile'
-import PageSegmentation from './Pages/Segmentation/PageSegmentation'
-import PageSetting from './Pages/Setting/PageSetting'
-import PageTemplate from './Pages/Template/PageTemplate'
 
 const App: React.FC = () => {
   const wa = useWa()
@@ -28,7 +26,7 @@ const App: React.FC = () => {
   const [showMainModel, mainModal] = useDisclosure(env.isDevelopment())
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
-  const [activeTab, setActiveTab] = useState<string | null>(Page.HOME)
+  const [activeTab, setActiveTab] = useState<string | null>(Page.BROADCAST)
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -90,24 +88,15 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
-          <Tabs.Tab value={Page.HOME} className={classes.tab}>
-            <Tooltip label="Group Sender">
-              <Icon icon="tabler:send" color="white" fontSize={26} />
+          <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
+            <Tooltip label="Broadcast">
+              <Icon icon="tabler:broadcast" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-          <Tabs.Tab value={Page.TEMPLATE} className={classes.tab}>
-            <Tooltip label="Template">
-              <Icon icon="tabler:template" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
-          <Tabs.Tab value={Page.SEGMENTATION} className={classes.tab}>
-            <Tooltip label="Segmentation">
-              <Icon icon="tabler:filter" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
-          <Tabs.Tab value={Page.HISTORY} className={classes.tab}>
+
+          <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
             <Tooltip label="History">
-              <Icon icon="tabler:chart-histogram" color="white" fontSize={26} />
+              <Icon icon="tabler:database-export" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
           <Tabs.Tab value={Page.FAQ} className={classes.tab}>
@@ -143,23 +132,14 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
-      <Tabs.Panel value={Page.HOME}>
-        <PageHome />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.TEMPLATE}>
-        <PageTemplate />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.SEGMENTATION}>
-        <PageSegmentation />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.HISTORY}>
-        <PageHistory />
+      <Tabs.Panel value={Page.BROADCAST}>
+        <PageBroadcast />
       </Tabs.Panel>
       <Tabs.Panel value={Page.FAQ}>
         <PageFaq />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.SETTING}>
-        <PageSetting />
+      <Tabs.Panel value={Page.EXPORT}>
+        <PageExport />
       </Tabs.Panel>
       <Tabs.Panel value={Page.PROFILE}>
         <PageProfile />

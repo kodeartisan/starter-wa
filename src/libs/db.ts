@@ -20,7 +20,7 @@ export interface BroadcastContact {
   id: number
   broadcastId: number
   number: string
-  name: string
+  name?: string | null
   status: string
   error?: string | null
   scheduledAt?: Date | null

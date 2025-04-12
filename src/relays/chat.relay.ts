@@ -3,6 +3,18 @@ import { response } from '@/utils/response'
 import serialize from '@/utils/serialize'
 import { relay } from '@plasmohq/messaging/relay'
 
+const list = () => {
+  relay(
+    {
+      name: Action.Chat.LIST,
+    },
+    async ({ body }) => {
+      const { options } = body
+      return (await WPP.chat.list(options)).map(serialize.chat)
+    },
+  )
+}
+
 const find = () => {
   relay(
     {
@@ -37,6 +49,7 @@ const openChatBottom = () => {
 }
 
 const initChatRelay = () => {
+  list()
   find()
   openChatBottom()
 }

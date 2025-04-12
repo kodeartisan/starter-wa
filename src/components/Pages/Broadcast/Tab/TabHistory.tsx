@@ -16,9 +16,9 @@ import _ from 'lodash'
 import { DataTable } from 'mantine-datatable'
 import React, { useState } from 'react'
 import { When } from 'react-if'
-import ModalDetailHistory from './ModalDetailHistory'
+import ModalDetailHistory from '../Modal/ModalDetailHistory'
 
-const PageHistory: React.FC = () => {
+const TabHistory: React.FC = () => {
   const license = useLicense()
   const broadcast = useBroadcast()
   const dataQuery = useDataQuery({
@@ -290,45 +290,43 @@ const PageHistory: React.FC = () => {
 
   return (
     <>
-      <LayoutPage>
-        <Stack gap={0}>
-          <DataTable
-            records={dataQuery.data}
-            totalRecords={dataQuery.totalRecords}
-            recordsPerPage={dataQuery.pageSize}
-            page={dataQuery.page}
-            onPageChange={dataQuery.setPage}
-            columns={[
-              {
-                accessor: 'type',
-                render: (record) => <MessageType type={record.type} />,
-              },
-              {
-                accessor: 'status',
-                render: renderStatus,
-              },
-              {
-                accessor: 'total',
-                render: renderTotal,
-              },
-              {
-                accessor: 'sentAt',
-                render: renderSentAt,
-              },
-              {
-                accessor: 'scheduledAt',
-                render: renderScheduledAt,
-              },
+      <Stack gap={0}>
+        <DataTable
+          records={dataQuery.data}
+          totalRecords={dataQuery.totalRecords}
+          recordsPerPage={dataQuery.pageSize}
+          page={dataQuery.page}
+          onPageChange={dataQuery.setPage}
+          columns={[
+            {
+              accessor: 'type',
+              render: (record) => <MessageType type={record.type} />,
+            },
+            {
+              accessor: 'status',
+              render: renderStatus,
+            },
+            {
+              accessor: 'total',
+              render: renderTotal,
+            },
+            {
+              accessor: 'sentAt',
+              render: renderSentAt,
+            },
+            {
+              accessor: 'scheduledAt',
+              render: renderScheduledAt,
+            },
 
-              {
-                accessor: 'actions',
-                title: '',
-                render: renderActions,
-              },
-            ]}
-          />
-        </Stack>
-      </LayoutPage>
+            {
+              accessor: 'actions',
+              title: '',
+              render: renderActions,
+            },
+          ]}
+        />
+      </Stack>
       <ModalDetailHistory
         opened={showModalDetail}
         onClose={() => {
@@ -341,4 +339,4 @@ const PageHistory: React.FC = () => {
   )
 }
 
-export default PageHistory
+export default TabHistory

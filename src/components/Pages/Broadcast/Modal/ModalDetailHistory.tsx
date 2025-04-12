@@ -30,7 +30,7 @@ const ModalDetailHistory: React.FC<Props> = ({
   const renderBody = (contact: BroadcastContact, index: number) => {
     return (
       <Table.Tr key={index}>
-        <Table.Td>{contact.name}</Table.Td>
+        <Table.Td>{contact.name || contact.number}</Table.Td>
         <Table.Td>
           <MessageStatus status={contact.status} error={contact.error} />
         </Table.Td>

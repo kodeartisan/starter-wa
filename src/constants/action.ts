@@ -7,10 +7,12 @@ export const App = {
 export const Chat = {
   FIND: `${packageJson.name}.Chat.FIND`,
   OPEN_CHAT_BOTTOM: `${packageJson.name}.Chat.OPEN_CHAT_BOTTOM`,
+  LIST: `${packageJson.name}.Chat.LIST`,
 }
 
 export const Contact = {
   LIST: `${packageJson.name}.Contact.LIST`,
+  LIST_CONTACT_BY_COUNTRY: `${packageJson.name}.Contact.LIST_CONTACT_BY_COUNTRY`,
   IS_EXIST: `${packageJson.name}.Contact.IS_EXIST`,
 }
 

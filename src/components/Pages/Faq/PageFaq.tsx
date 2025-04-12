@@ -1,5 +1,6 @@
+import Alert from '@/components/Alert/Alert'
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { Accordion } from '@mantine/core'
+import { Accordion, Text } from '@mantine/core'
 import React from 'react'
 
 const PageFaq: React.FC = () => {
