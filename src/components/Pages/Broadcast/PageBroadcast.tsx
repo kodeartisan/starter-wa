@@ -5,7 +5,6 @@ import TabContact from './Tab/TabContact'
 import TabGroup from './Tab/TabGroup'
 import TabHistory from './Tab/TabHistory'
 import TabMemberGroup from './Tab/TabMemberGroup'
-import TabSegmentation from './Tab/TabSegmentation'
 import TabTemplate from './Tab/TabTemplate'
 
 const Tab = {
@@ -43,15 +42,11 @@ const PageBroadcast: React.FC = () => {
           <Tabs.Tab value={Tab.TEMPLATE}>
             <Text fw={500}>Templates</Text>
           </Tabs.Tab>
-          <Tabs.Tab value={Tab.SEGMENTATION}>
-            <Text fw={500}>Segmentations</Text>
-          </Tabs.Tab>
         </Tabs.List>
         <Box p={'sm'}>
           <Tabs.Panel value={Tab.CONTACT}>
             <TabContact />
           </Tabs.Panel>
-
           <Tabs.Panel value={Tab.GROUP}>
             <TabGroup />
           </Tabs.Panel>
@@ -63,9 +58,6 @@ const PageBroadcast: React.FC = () => {
           </Tabs.Panel>
           <Tabs.Panel value={Tab.TEMPLATE}>
             <TabTemplate />
-          </Tabs.Panel>
-          <Tabs.Panel value={Tab.SEGMENTATION}>
-            <TabSegmentation />
           </Tabs.Panel>
         </Box>
       </Tabs>

@@ -5,6 +5,7 @@ import type {
   ParticipantModel,
 } from '@wppconnect/wa-js/dist/whatsapp'
 import _ from 'lodash'
+import country from './country'
 
 const button = (buttons: any[]) => {
   return buttons
@@ -36,28 +37,56 @@ const list = (rows: any[]) => {
 }
 
 const contact = (contact: ContactModel) => {
+  const countryCode = WPP.whatsapp.functions.getCountryShortcodeByPhone(
+    contact.id.user,
+  )
+  const hasUnread = WPP.chat.get(contact.id._serialized)?.hasUnread ?? false
+  const selectedCountry = country.getCountryByCode(countryCode)
   return {
-    name: contact.name || contact.pushname || contact.shortName,
-    number: contact.id.user,
-    type: contact.isBusiness ? Account.BUSINESS : Account.PERSONAL,
+    country: selectedCountry.label,
+    phoneNumber: contact.id.user,
+    publicName: (contact.pushname || contact.verifiedName) ?? '-',
+    savedName: contact.name ?? '-',
+    isBlocked: contact.isContactBlocked,
+    isBusiness: contact.isBusiness,
+    isMyContact: WPP.whatsapp.functions.getIsMyContact(contact),
+    hasUnread: hasUnread,
+    isGroup: contact.isGroup,
   }
 }
 
 const chat = (chat: ChatModel) => {
-  return {
-    name: chat.contact.__x_pushname || chat.contact.__x_verifiedName,
-    number: chat.id.user,
-    //@ts-ignore
-    type: chat.isBusiness ? Account.BUSINESS : Account.PERSONAL,
+  const countryCode = WPP.whatsapp.functions.getCountryShortcodeByPhone(
+    chat.id.user,
+  )
+  const selectedCountry = country.getCountryByCode(countryCode)
+  const contact = WPP.whatsapp.ContactStore.get(chat.id._serialized)
+  let newChat: any = {
+    id: chat.id,
+    country: selectedCountry.label,
+    phoneNumber: contact.id.user,
+    publicName: (contact.pushname || contact.verifiedName) ?? '-',
+    savedName: contact.name ?? '-',
+    isBlocked: contact.isContactBlocked,
+    isBusiness: contact.isBusiness,
+    isMyContact: WPP.whatsapp.functions.getIsMyContact(contact),
+    hasUnread: chat.hasUnread,
   }
+
+  return newChat
 }
 
 const participant = (participant: ParticipantModel) => {
+  const hasUnread = WPP.chat.get(participant.id._serialized)?.hasUnread ?? false
   const contact = WPP.whatsapp.ContactStore.get(participant.id._serialized)
   return {
     number: contact.id.user,
-    name: (contact.pushname || contact.verifiedName) ?? contact.formattedUser,
-    isUnknown: _.isEmpty(contact.pushname),
+    publicName: (contact.pushname || contact.verifiedName) ?? '-',
+    savedName: contact.name ?? '-',
+    isBlocked: contact.isContactBlocked,
+    isAdmin: participant.isAdmin,
+    isBusiness: contact.isBusiness,
+    isMyContact: WPP.whatsapp.functions.getIsMyContact(contact),
   }
 }
 

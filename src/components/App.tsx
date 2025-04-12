@@ -60,8 +60,10 @@ const App: React.FC = () => {
       if (!wa.isReady) return
       const profile = await wa.conn.getProfile()
       setProfile(profile)
-      const groups = await wa.group.all()
-      setGroups(groups)
+      setTimeout(async () => {
+        const groups = await wa.group.all()
+        setGroups(groups)
+      }, 3000)
     })()
   }, [wa.isReady])
 

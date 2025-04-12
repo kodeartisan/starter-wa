@@ -3,7 +3,6 @@ import { Box, Tabs, Text } from '@mantine/core'
 import React, { useState } from 'react'
 import TabChat from './Tab/TabChat'
 import TabContact from './Tab/TabContact'
-import TabCountry from './Tab/TabCountry'
 import TabGroup from './Tab/TabGroup'
 import TabSetting from './Tab/TabSetting'
 
@@ -11,7 +10,6 @@ const Tab = {
   CONTACT: 'CONTACT',
   CHAT: 'CHAT',
   GROUP: 'GROUP',
-  COUNTRY: 'COUNTRY',
   SETTING: 'SETTING',
 }
 
@@ -35,9 +33,7 @@ const PageExport: React.FC = () => {
           <Tabs.Tab value={Tab.GROUP}>
             <Text fw={500}>Group</Text>
           </Tabs.Tab>
-          <Tabs.Tab value={Tab.COUNTRY}>
-            <Text fw={500}>Country</Text>
-          </Tabs.Tab>
+
           <Tabs.Tab value={Tab.SETTING}>
             <Text fw={500}>Settings</Text>
           </Tabs.Tab>
@@ -51,9 +47,6 @@ const PageExport: React.FC = () => {
           </Tabs.Panel>
           <Tabs.Panel value={Tab.GROUP}>
             <TabGroup />
-          </Tabs.Panel>
-          <Tabs.Panel value={Tab.COUNTRY}>
-            <TabCountry />
           </Tabs.Panel>
           <Tabs.Panel value={Tab.SETTING}>
             <TabSetting />

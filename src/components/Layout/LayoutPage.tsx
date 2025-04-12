@@ -1,4 +1,5 @@
 import useLicense from '@/hooks/useLicense'
+import env from '@/utils/env'
 import { showModalActivation, showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -53,7 +54,7 @@ const LayoutPage: React.FC<Props> = ({
           <Group gap={6}>
             <img width={35} height={35} src={icon} />
             <Title order={3}>{packageJson.displayName}</Title>
-            <When condition={license.isPro()}>
+            <When condition={license.isPro() && !env.isStaging()}>
               <Button
                 radius={'lg'}
                 size="compact-sm"

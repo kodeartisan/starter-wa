@@ -47,6 +47,7 @@ const TabChat: React.FC = () => {
       onlyUsers: true,
     }
     const chats = (await wa.chat.list(options)) ?? []
+    console.log('bla', chats)
     const filteredChats = _.chain(chats)
       .map((chat: any) => _.omit(chat, 'id'))
       .filter((chat: any) => filterBy.accountType(chat, accountType))

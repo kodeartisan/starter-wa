@@ -6,6 +6,7 @@
   "author": "Extninja",
   "scripts": {
     "dev": "plasmo dev --no-cs-reload",
+    "staging": "plasmo dev --env=.env.staging --no-cs-reload",
     "build": "plasmo build",
     "package": "plasmo package"
   },

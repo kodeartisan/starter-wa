@@ -21,8 +21,8 @@ const ModalSourceMyContact: React.FC<Props> = ({
   const [contacts, setContacts] = useState<[]>([])
   const formatedContacts = useMemo(() => {
     return contacts.map((contact: any) => ({
-      label: contact.name,
-      value: contact.number,
+      label: contact.savedName,
+      value: contact.phoneNumber,
     }))
   }, [contacts])
   const form = useForm({

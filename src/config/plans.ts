@@ -19,10 +19,10 @@ const plans = [
     tags: [],
   },
   {
-    name: '1 day passs',
-    description: 'Ideal for testing.',
-    placeholderPrice: '$5',
-    price: '$2',
+    name: 'Monthly',
+    description: '1 month pro features.',
+    placeholderPrice: '$12',
+    price: '$6',
     isFree: false,
     link: 'https://extdotninja.lemonsqueezy.com/buy/554f3fc2-a924-496d-9b4e-57e21e55a59a?media=0&logo=0&desc=0&discount=0',
     features: [
@@ -32,7 +32,7 @@ const plans = [
       '✅ Typing effect',
       '✅ Schedule message',
       '✅ Send Image, Video, File, Location, Poll',
-      '✅ Pro features for 1 day',
+      '✅ Pro features for 1 month',
       '✅ Priority support',
     ],
   },
@@ -40,7 +40,7 @@ const plans = [
     name: 'Lifetime',
     description: 'Pay once, access forever, no monthly fees.',
     placeholderPrice: '$59',
-    price: '$29',
+    price: '$19',
     isFree: false,
     link: 'https://extdotninja.lemonsqueezy.com/buy/554f3fc2-a924-496d-9b4e-57e21e55a59a?media=0&logo=0&desc=0&discount=0',
     features: [

@@ -12,7 +12,6 @@ const list = () => {
     },
     async (req) => {
       try {
-        await delay(4000)
         const me = WPP.conn.getMyUserId()
         const groups = (await WPP.chat.list({ onlyGroups: true })).map(
           (group) => {
