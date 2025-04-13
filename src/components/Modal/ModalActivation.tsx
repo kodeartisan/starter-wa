@@ -3,7 +3,6 @@ import useLicense from '@/hooks/useLicense'
 import { getStoreId } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
-import { notifications } from '@mantine/notifications'
 import React, { useState } from 'react'
 import * as yup from 'yup'
 
@@ -41,14 +40,10 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
         return
       }
       if (response.data.meta.store_id.toString() !== getStoreId()) {
-        form.setFieldError('license', 'License not found')
+        form.setFieldError('license', 'License is not from our store!')
         setLoading(false)
         return
       }
-      notifications.show({
-        title: 'Successfully activated 🎉',
-        message: '',
-      })
       onClose()
     } finally {
       setLoading(false)

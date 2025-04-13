@@ -16,7 +16,6 @@ import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcast from './Pages/Broadcast/PageBroadcast'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
-import PageHome from './Pages/Home/PageHome'
 import PageProfile from './Pages/Profile/PageProfile'
 
 const App: React.FC = () => {
