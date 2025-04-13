@@ -8,6 +8,7 @@ import { Icon } from '@iconify/react'
 import { Box, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useEffect, useState } from 'react'
+import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
 import Modal from './Modal/Modal'
@@ -100,13 +101,13 @@ const App: React.FC = () => {
               <Icon icon="tabler:database-export" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+        </Box>
+        <Box>
           <Tabs.Tab value={Page.FAQ} className={classes.tab}>
             <Tooltip label="Faqs">
               <Icon icon="tabler:world-question" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-        </Box>
-        <Box>
           <Tabs.Tab value={Page.UPGRADE} className={classes.tab}>
             <Tooltip label="Upgrade">
               <Icon icon="tabler:crown" color="white" fontSize={26} />
