@@ -1,4 +1,5 @@
-import { Alert as BaseAlert } from '@mantine/core'
+import { Icon } from '@iconify/react'
+import { Alert as BaseAlert, Text } from '@mantine/core'
 import React from 'react'
 
 interface Props {
@@ -7,8 +8,16 @@ interface Props {
 
 const Alert: React.FC<Props> = ({ description }: Props) => {
   return (
-    <BaseAlert color="orange" p={6}>
-      {description}
+    <BaseAlert
+      variant="filled"
+      color="orange"
+      radius={0}
+      p={6}
+      icon={<Icon icon={'tabler:alert-triangle'} fontSize={22} />}
+    >
+      <Text size="sm" fw={500}>
+        {description}
+      </Text>
     </BaseAlert>
   )
 }
