@@ -2,7 +2,6 @@ import { Setting } from '@/constants'
 import lemonSqueezy from '@/libs/ls'
 import { storage } from '@/libs/storage'
 import { useAppStore } from '@/stores/app'
-import { isStaging } from '@/utils/env'
 import { getStoreId } from '@/utils/util'
 import { notifications } from '@mantine/notifications'
 import { isPast } from 'date-fns'
@@ -16,7 +15,6 @@ const useLicense = () => {
     const licenseKey = await storage.get<string | null>(Setting.LICENSE_KEY)
     if (!licenseKey) return
     const response = await lemonSqueezy.validateLicense(licenseKey)
-
     if (response.error) {
       await storage.set(Setting.LICENSE_KEY, null)
       return
@@ -29,9 +27,6 @@ const useLicense = () => {
   }
 
   const isFree = (): boolean => {
-    if (isStaging()) {
-      return false
-    }
     if (!license) {
       return true
     }
@@ -39,9 +34,6 @@ const useLicense = () => {
   }
 
   const isPro = () => {
-    if (isStaging()) {
-      return true
-    }
     if (!license) {
       return false
     }
@@ -63,8 +55,23 @@ const useLicense = () => {
     if (!response.error) {
       setLicense(response.data)
       await storage.set(Setting.LICENSE_KEY, licenseKey)
+      await storage.set(Setting.LICENSE_INSTANCE_ID, response.data.instance.id)
     }
     return response
+  }
+
+  const deactivate = async () => {
+    const licenseKey = await storage.get(Setting.LICENSE_KEY)
+    const instanceId = await storage.get(Setting.LICENSE_INSTANCE_ID)
+    const response = await lemonSqueezy.deactivateLicense(
+      licenseKey,
+      instanceId,
+    )
+    if (response.data.deactivated) {
+      await storage.set(Setting.LICENSE_KEY, null)
+      await storage.set(Setting.LICENSE_INSTANCE_ID, null)
+      setLicense(null)
+    }
   }
 
   const goToMyOrders = async () => {
@@ -94,6 +101,7 @@ const useLicense = () => {
     activate,
     getLicense,
     goToMyOrders,
+    deactivate,
   }
 }
 
