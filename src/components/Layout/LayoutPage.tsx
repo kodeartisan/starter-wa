@@ -1,5 +1,4 @@
 import useLicense from '@/hooks/useLicense'
-import env from '@/utils/env'
 import {
   Button,
   Group,
