@@ -37,10 +37,6 @@ export const showModalActivation = () => {
   postMessage(Action.Window.SHOW_MODAL_ACTIVATION)
 }
 
-export const goToHistoryPage = () => {
-  postMessage(Action.Window.GO_TO_HISTORY_PAGE)
-}
-
 export const getStoreId = () => {
   return process.env.PLASMO_PUBLIC_STORE_ID
 }

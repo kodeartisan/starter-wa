@@ -1,5 +1,4 @@
-import { AccountType } from '@/constants'
-import { Select, Switch } from '@mantine/core'
+import { Switch } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
 import React from 'react'
 

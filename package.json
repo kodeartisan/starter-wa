@@ -1,8 +1,8 @@
 {
-  "name": "starter-wa",
-  "displayName": "Starter wa",
-  "version": "1.0.0",
-  "description": "A basic Plasmo extension.",
+  "name": "whatscontact",
+  "displayName": "WhatsContact - WA Contacts Extractor & Exporter",
+  "version": "1.4",
+  "description": "Easily Extract & Export Whatsapp contacts into CSV, Excel, HTML, JSON, and Markdown",
   "author": "Extninja",
   "scripts": {
     "dev": "plasmo dev --no-cs-reload",

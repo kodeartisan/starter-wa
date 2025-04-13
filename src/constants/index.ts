@@ -2,14 +2,11 @@ export * as Action from './action'
 export * as Setting from './setting'
 
 export const Page = {
-  HOME: 'HOME',
-  BROADCAST: 'BROADCAST',
-  TEMPLATE: 'TEMPLATE',
-  SEGMENTATION: 'SEGMENTATION',
-  SCHEDULER: 'SCHEDULER',
-  HISTORY: 'HISTORY',
+  CONTACT: 'Page.CONTACT',
+  CHAT: 'Page.CHAT',
+  GROUP: 'Page.GROUP',
+  SETTING: 'Page.SETTING',
   FAQ: 'FAQ',
-  EXPORT: 'EXPORT',
   PROFILE: 'PROFILE',
   UPGRADE: 'UPGRADE',
   ACTIVATE: 'ACTIVATE',

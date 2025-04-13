@@ -16,6 +16,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 
 const theme = createTheme({
   colors: {
@@ -33,7 +34,7 @@ const theme = createTheme({
       '#052e14',
     ],
   },
-  primaryColor: 'indigo',
+  primaryColor: 'violet',
   cursorType: 'pointer',
   components: {
     Button: Button.extend({
@@ -54,7 +55,9 @@ const theme = createTheme({
         withinPortal: false,
       },
     }),
-
+    Notifications: Notifications.extend({
+      defaultProps: { withinPortal: false, position: 'top-right' },
+    }),
     NumberInput: NumberInput.extend({ defaultProps: { size: 'md' } }),
     MultiSelect: MultiSelect.extend({
       defaultProps: {

@@ -1,12 +1,8 @@
 import useLicense from '@/hooks/useLicense'
 import env from '@/utils/env'
-import { showModalActivation, showModalUpgrade } from '@/utils/util'
-import { Icon } from '@iconify/react'
 import {
-  Avatar,
   Button,
   Group,
-  Menu,
   ScrollArea,
   Stack,
   Text,
@@ -27,8 +23,8 @@ interface Props {
 }
 
 const LayoutPage: React.FC<Props> = ({
-  width = 720,
-  height = 555,
+  width = 750,
+  height = 480,
   p = 'md',
   children,
 }: Props) => {

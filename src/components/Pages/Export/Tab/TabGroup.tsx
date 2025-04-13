@@ -1,9 +1,9 @@
 import ButtonExport from '@/components/Button/ButtonExport'
-import InputAccountType from '@/components/Input/Export/InputAccountType'
-import InputContactType from '@/components/Input/Export/InputContactType'
-import InputGroup from '@/components/Input/Export/InputGroup'
-import InputIncludeAdmin from '@/components/Input/Export/InputIncludeAdmin'
-import InputSaveAs from '@/components/Input/Export/InputSaveAs'
+import InputAccountType from '@/components/Input/InputAccountType'
+import InputContactType from '@/components/Input/InputContactType'
+import InputGroup from '@/components/Input/InputGroup'
+import InputIncludeAdmin from '@/components/Input/InputIncludeAdmin'
+import InputSaveAs from '@/components/Input/InputSaveAs'
 import { AccountType, ContactType, SaveAs } from '@/constants'
 import useFile from '@/hooks/useFile'
 import useLicense from '@/hooks/useLicense'
@@ -55,7 +55,6 @@ const TabGroup: React.FC = () => {
     }
     const { selectedGroups, accountType, includeAdmin, saveAs } = form.values
     const me = await wa.conn.getMyUserId()
-    console.log('groups', groups)
     const filteredParticipants = _.chain(groups)
       .filter((group: any) => selectedGroups.includes(group.id))
       .flatMap((group: any) => {
