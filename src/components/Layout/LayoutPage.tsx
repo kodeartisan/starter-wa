@@ -76,7 +76,12 @@ const LayoutPage: React.FC<Props> = ({
 
         <ScrollArea h={height}>
           <When condition={license.isFree()}>
-            <Alert description="Limited to 10 contacts in the free version. Go unlimited — Upgrade now!" />
+            <Alert>
+              <Text size="sm" fw={500}>
+                Limited to 10 contacts in the free version. Go unlimited —
+                Upgrade now!
+              </Text>
+            </Alert>
           </When>
           {renderBody()}
         </ScrollArea>
