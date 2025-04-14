@@ -1,7 +1,6 @@
 import { Setting } from '@/constants'
 import { storage } from '@/libs/storage'
 import { Group, Stack, Switch, Text, Title } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
 import React, { useEffect, useState } from 'react'
 
 interface ExportColumn {
@@ -51,19 +50,8 @@ const TabSetting: React.FC = () => {
     setIsLoading(true)
     try {
       await storage.set(Setting.EXPORT_COLUMNS, newColumns)
-      notifications.show({
-        title: 'Success',
-        message: 'Export settings updated',
-        color: 'green',
-        autoClose: 1500,
-      })
     } catch (error) {
       console.error('Failed to save settings:', error)
-      notifications.show({
-        title: 'Error',
-        message: 'Failed to update export settings',
-        color: 'red',
-      })
     } finally {
       setIsLoading(false)
     }
