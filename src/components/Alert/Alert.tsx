@@ -3,10 +3,10 @@ import { Alert as BaseAlert, Text } from '@mantine/core'
 import React from 'react'
 
 interface Props {
-  description: string
+  children: React.ReactNode
 }
 
-const Alert: React.FC<Props> = ({ description }: Props) => {
+const Alert: React.FC<Props> = ({ children }: Props) => {
   return (
     <BaseAlert
       variant="filled"
@@ -15,9 +15,7 @@ const Alert: React.FC<Props> = ({ description }: Props) => {
       p={6}
       icon={<Icon icon={'tabler:alert-triangle'} fontSize={22} />}
     >
-      <Text size="sm" fw={500}>
-        {description}
-      </Text>
+      {children}
     </BaseAlert>
   )
 }
