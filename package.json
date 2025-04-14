@@ -63,6 +63,7 @@
     "host_permissions": [
       "https://web.whatsapp.com/*"
     ],
-    "permissions": []
+    "permissions": [],
+    "default_locale": "en"
   }
 }
