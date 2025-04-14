@@ -1,7 +1,5 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { Setting } from '@/constants'
 import useLicense from '@/hooks/useLicense'
-import { storage } from '@/libs/storage'
 import { useAppStore } from '@/stores/app'
 import { showModalActivation, showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
