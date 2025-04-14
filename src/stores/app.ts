@@ -10,6 +10,8 @@ interface AppState {
   setLicense: (license: any) => void
   groups: any[]
   setGroups: (groups: []) => void
+  isLoading: boolean
+  setIsLoading: (state: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -21,4 +23,6 @@ export const useAppStore = create<AppState>((set) => ({
   setGroups: (groups: []) => set({ groups }),
   profile: {},
   setProfile: (profile: any) => set({ profile }),
+  isLoading: true,
+  setIsLoading: (state: any) => set({ isLoading: state }),
 }))

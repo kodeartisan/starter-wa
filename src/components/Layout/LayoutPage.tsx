@@ -1,8 +1,10 @@
 import useLicense from '@/hooks/useLicense'
+import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
 import {
   Button,
   Group,
+  Loader,
   ScrollArea,
   Stack,
   Text,
@@ -29,8 +31,16 @@ const LayoutPage: React.FC<Props> = ({
   children,
 }: Props) => {
   const license = useLicense()
+  const { isLoading } = useAppStore()
 
   const renderBody = () => {
+    if (isLoading) {
+      return (
+        <Stack justify="center" align="center" h={height}>
+          <Loader />
+        </Stack>
+      )
+    }
     return (
       <Stack p={p} w={width}>
         {children}

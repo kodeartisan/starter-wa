@@ -10,11 +10,16 @@ import pkg from '../../package.json'
 const useLicense = () => {
   const license = useAppStore((state) => state.license)
   const setLicense = useAppStore((state) => state.setLicense)
+  const setIsLoading = useAppStore((state) => state.setIsLoading)
 
   const init = async () => {
     const licenseKey = await storage.get<string | null>(Setting.LICENSE_KEY)
-    if (!licenseKey) return
+    if (!licenseKey) {
+      setIsLoading(false)
+      return
+    }
     const response = await lemonSqueezy.validateLicense(licenseKey)
+    setIsLoading(false)
     if (response.error) {
       await storage.set(Setting.LICENSE_KEY, null)
       return
