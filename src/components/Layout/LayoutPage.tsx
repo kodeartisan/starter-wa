@@ -12,6 +12,7 @@ import {
 import icon from 'data-base64:../../../assets/icon.png'
 import { When } from 'react-if'
 import packageJson from '../../../package.json'
+import Alert from '../Alert/Alert'
 import classes from './LayoutPage.module.css'
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
 
 const LayoutPage: React.FC<Props> = ({
   width = 750,
-  height = 480,
+  height = 500,
   p = 'md',
   children,
 }: Props) => {
@@ -62,7 +63,12 @@ const LayoutPage: React.FC<Props> = ({
           </Group>
         </Group>
 
-        <ScrollArea h={height}>{renderBody()}</ScrollArea>
+        <ScrollArea h={height}>
+          <When condition={license.isFree()}>
+            <Alert description="Limited to 10 contacts in the free version. Go unlimited — Upgrade now!" />
+          </When>
+          {renderBody()}
+        </ScrollArea>
       </Stack>
     </>
   )
