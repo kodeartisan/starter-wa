@@ -1,14 +1,5 @@
-import ModalSourceSegmentation from '@/components/Modal/ModalSourceSegmentation'
 import { useAppStore } from '@/stores/app'
-import { Icon } from '@iconify/react'
-import {
-  Button,
-  Group,
-  Loader,
-  MultiSelect,
-  Text,
-  Tooltip,
-} from '@mantine/core'
+import { Group, Loader, MultiSelect, Text } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useEffect, useState } from 'react'
@@ -26,7 +17,6 @@ const InputGroup: React.FC<Props> = ({
   const { groups } = useAppStore()
   const [isLoading, loading] = useDisclosure(true)
   const [keyValueGroups, setKeyValueGroups] = useState<any[]>()
-  const [showModalSegmentation, modalSegmentation] = useDisclosure(false)
   useEffect(() => {
     if (groups.length) {
       loading.toggle()
@@ -61,30 +51,12 @@ const InputGroup: React.FC<Props> = ({
                 <Loader size={12} />
               </When>
             </Group>
-            <When condition={showSegmentation}>
-              <Group mb={6}>
-                <Tooltip label="Input from segmentation" position="top">
-                  <Button
-                    size={'compact-sm'}
-                    variant="outline"
-                    onClick={modalSegmentation.toggle}
-                  >
-                    <Icon icon={'tabler:filter'} fontSize={24} />
-                  </Button>
-                </Tooltip>
-              </Group>
-            </When>
           </Group>
         }
         data={keyValueGroups}
         {...form.getInputProps('numbers')}
         searchable
         clearable
-      />
-      <ModalSourceSegmentation
-        opened={showModalSegmentation}
-        onClose={modalSegmentation.close}
-        onSubmit={handleAddNumbers}
       />
     </>
   )
