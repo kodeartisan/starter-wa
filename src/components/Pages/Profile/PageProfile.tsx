@@ -64,14 +64,6 @@ const PageProfile: React.FC = () => {
         <Table.Tbody>
           <Table.Tr>
             <Table.Td>
-              <Text fw={500}>Name</Text>
-            </Table.Td>
-            <Table.Td>
-              <Text fw={500}>{profile?.name}</Text>
-            </Table.Td>
-          </Table.Tr>
-          <Table.Tr>
-            <Table.Td>
               <Text fw={500}>Number</Text>
             </Table.Td>
             <Table.Td>
