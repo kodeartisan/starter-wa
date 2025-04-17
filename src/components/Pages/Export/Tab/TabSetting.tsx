@@ -13,14 +13,12 @@ const TabSetting: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
 
   const initialColumns: ExportColumn[] = [
-    { key: 'country', label: 'Country', checked: true },
-    { key: 'phoneNumber', label: 'Phone Number', checked: true },
+    { key: 'number', label: 'Phone Number', checked: true },
     { key: 'publicName', label: 'Public Name', checked: true },
     { key: 'savedName', label: 'Saved Name', checked: true },
     { key: 'isBlocked', label: 'Blocked Status', checked: true },
     { key: 'isBusiness', label: 'Business Status', checked: true },
     { key: 'isMyContact', label: 'My Contact', checked: true },
-    { key: 'hasUnread', label: 'Has Unread', checked: true },
   ]
 
   // State untuk mengelola pengaturan kolom
