@@ -14,7 +14,7 @@ const useFile = () => {
     )
     return (
       savedColumns || {
-        number: true,
+        phoneNumber: true,
         publicName: true,
         savedName: true,
         isBlocked: true,

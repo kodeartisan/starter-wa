@@ -80,6 +80,7 @@ const participant = (participant: ParticipantModel) => {
   const contact = WPP.whatsapp.ContactStore.get(participant.id._serialized)
   return {
     number: contact.id.user,
+    phoneNumber: contact.id.user,
     publicName: (contact.pushname || contact.verifiedName) ?? '-',
     savedName: contact.name ?? '-',
     isBlocked: contact.isContactBlocked,

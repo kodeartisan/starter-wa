@@ -15,7 +15,7 @@ const PageSetting: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
 
   const initialColumns: ExportColumn[] = [
-    { key: 'number', label: 'Phone Number', checked: true },
+    { key: 'phoneNumber', label: 'Phone Number', checked: true },
     { key: 'publicName', label: 'Public Name', checked: true },
     { key: 'savedName', label: 'Saved Name', checked: true },
     { key: 'isBlocked', label: 'Blocked Status', checked: true },
