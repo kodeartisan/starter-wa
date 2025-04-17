@@ -1,5 +1,3 @@
-import InputMessage from '@/components/Input/Message/InputMessage'
-import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
 import { BroadcastFile, Message } from '@/constants'
 import db from '@/libs/db'
@@ -8,6 +6,8 @@ import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
 import React from 'react'
 import * as yup from 'yup'
+import InputMessage from '../Input/Message/InputMessage'
+import useInputMessage from '../Input/Message/useInputMessage'
 
 interface Props {
   opened: boolean

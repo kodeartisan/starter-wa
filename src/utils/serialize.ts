@@ -1,4 +1,3 @@
-import { Account } from '@/constants'
 import type {
   ChatModel,
   ContactModel,
