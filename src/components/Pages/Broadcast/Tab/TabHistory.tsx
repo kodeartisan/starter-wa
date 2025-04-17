@@ -1,5 +1,4 @@
 import MessageType from '@/components/Datatable/MessageType'
-import LayoutPage from '@/components/Layout/LayoutPage'
 import { BroadcastFile, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useDataQuery from '@/hooks/useDataQuery'
@@ -16,7 +15,7 @@ import _ from 'lodash'
 import { DataTable } from 'mantine-datatable'
 import React, { useState } from 'react'
 import { When } from 'react-if'
-import ModalDetailHistory from '../Modal/ModalDetailHistory'
+import ModalDetailHistory from '../../../Modal/ModalDetailHistory'
 
 const TabHistory: React.FC = () => {
   const license = useLicense()
