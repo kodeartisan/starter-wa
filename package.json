@@ -1,7 +1,7 @@
 {
   "name": "whatscontact",
   "displayName": "WhatsContact - WA Contacts Extractor & Exporter",
-  "version": "2.1",
+  "version": "2.2",
   "description": "Easily Extract & Export Whatsapp contacts into CSV, Excel, HTML, JSON, and Markdown",
   "author": "Extninja",
   "scripts": {
