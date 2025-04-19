@@ -33,8 +33,8 @@ const plans = [
   {
     name: 'Lifetime',
     description: 'Pay once, access forever, no monthly fees.',
-    placeholderPrice: '$59',
-    price: '$19',
+    placeholderPrice: '$70',
+    price: '$39',
     isFree: false,
     link: 'https://extdotninja.lemonsqueezy.com/buy/abb24e68-0241-47df-8f1c-d25d8df95999?media=0&logo=0&desc=0&discount=0',
     features: [
