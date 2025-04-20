@@ -55,7 +55,7 @@ const TableTemplate: React.FC = () => {
 
   return (
     <>
-      <Stack gap={0}>
+      <Stack gap={0} p={'md'}>
         <Group justify="space-between">
           <TextInput
             placeholder={`Search by ${dataQuery.searchField}...`}
