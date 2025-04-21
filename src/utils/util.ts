@@ -75,3 +75,11 @@ export const resetForms = (
   form1.reset()
   form2.reset()
 }
+
+export const isGroup = (number: string) => {
+  return number.includes('@g.us')
+}
+
+export const isPersonal = (number: string) => {
+  return !number.includes('@g.us')
+}

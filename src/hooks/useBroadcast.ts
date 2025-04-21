@@ -7,7 +7,7 @@ import BroadcastFileModel from '@/models/BroadcastFileModel'
 import BroadcastModel from '@/models/BroadcastModel'
 import parse from '@/utils/parse'
 import throwError from '@/utils/throwError'
-import { delay, generateRandomDelay } from '@/utils/util'
+import { delay, generateRandomDelay, isPersonal } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
 
@@ -27,6 +27,16 @@ const useBroadcast = () => {
   ) => {
     try {
       await setBroadcastRunning(broadcast, contact)
+      if (isPersonal(contact.number)) {
+        const isContactExist = await wa.contact.isExist(
+          `${contact.number}@c.us`,
+        )
+        console.log('sfs', isContactExist)
+        if (!isContactExist) {
+          await setContactNotFound(broadcast, contact)
+          return
+        }
+      }
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
     } catch (error) {
@@ -35,11 +45,11 @@ const useBroadcast = () => {
     }
   }
 
-  const runBroadcast = async (
+  const broadcastActions = (
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
-    const broadcastActions = {
+    return {
       [Message.TEXT]: async () => {
         const text = await parse.text(broadcast.message, contact.number)
 
@@ -125,8 +135,14 @@ const useBroadcast = () => {
         })
       },
     }
+  }
+
+  const runBroadcast = async (
+    broadcast: Broadcast,
+    contact: BroadcastContact,
+  ) => {
     await delay(generateRandomDelay(3000, 6000))
-    await broadcastActions[broadcast.type]?.()
+    await broadcastActions(broadcast, contact)[broadcast.type]?.()
   }
 
   const checkScheduled = async () => {
@@ -147,7 +163,7 @@ const useBroadcast = () => {
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
-    BroadcastContactModel.failed(contact.id, 'Contact not exist')
+    await BroadcastContactModel.failed(contact.id, 'Contact not exist')
     await checkAllContactsDone(broadcast)
     await init()
   }
