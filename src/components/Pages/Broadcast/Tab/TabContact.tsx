@@ -1,4 +1,4 @@
-import InputContact from '@/components/Input/Contact/InputContact'
+import InputContact from '@/components/Input/InputContact'
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
