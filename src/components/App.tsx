@@ -12,8 +12,6 @@ import classes from './App.module.css'
 import Modal from './Modal/Modal'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
-import PageChat from './Pages/Chat/PageChat'
-import PageContact from './Pages/Contact/PageContact'
 import PageFaq from './Pages/Faq/PageFaq'
 import PageGroup from './Pages/Group/PageGroup'
 import PageProfile from './Pages/Profile/PageProfile'
@@ -26,7 +24,7 @@ const App: React.FC = () => {
   const [showMainModel, mainModal] = useDisclosure(env.isDevelopment())
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
-  const [activeTab, setActiveTab] = useState<string | null>(Page.CONTACT)
+  const [activeTab, setActiveTab] = useState<string | null>(Page.GROUP)
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -87,16 +85,6 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
-          <Tabs.Tab value={Page.CONTACT} className={classes.tab}>
-            <Tooltip label="Contacts">
-              <Icon icon="tabler:user" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
-          <Tabs.Tab value={Page.CHAT} className={classes.tab}>
-            <Tooltip label="Chats">
-              <Icon icon="tabler:message" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
           <Tabs.Tab value={Page.GROUP} className={classes.tab}>
             <Tooltip label="Groups">
               <Icon icon="tabler:users-group" color="white" fontSize={26} />
@@ -140,12 +128,6 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
-      <Tabs.Panel value={Page.CONTACT}>
-        <PageContact />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.CHAT}>
-        <PageChat />
-      </Tabs.Panel>
       <Tabs.Panel value={Page.GROUP}>
         <PageGroup />
       </Tabs.Panel>

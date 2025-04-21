@@ -2,8 +2,6 @@ export * as Action from './action'
 export * as Setting from './setting'
 
 export const Page = {
-  CONTACT: 'Page.CONTACT',
-  CHAT: 'Page.CHAT',
   GROUP: 'Page.GROUP',
   SETTING: 'Page.SETTING',
   FAQ: 'FAQ',
