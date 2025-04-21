@@ -34,7 +34,7 @@ const theme = createTheme({
       '#052e14',
     ],
   },
-  primaryColor: 'violet',
+  primaryColor: 'orange',
   cursorType: 'pointer',
   components: {
     Button: Button.extend({

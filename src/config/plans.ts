@@ -16,34 +16,20 @@ const plans = [
     tags: [],
   },
   {
-    name: '1 day passs',
-    description: 'Ideal for testing.',
-    placeholderPrice: '$5',
-    price: '$3',
-    isFree: false,
-    link: 'https://extdotninja.lemonsqueezy.com/buy/3bedf605-a953-4064-91c3-8f7340823906?media=0&logo=0&desc=0&discount=0',
-    features: [
-      '✅ Export & save unlimited contacts',
-      '✅ Extract from contacts, chats, groups',
-      '✅ Export to CSV/EXCEL/JSON/HTML/VCard',
-      '✅ Pro features for 1 day',
-      '✅ Priority support',
-    ],
-  },
-  {
-    name: 'Lifetime',
+    name: 'Pro',
     description: 'Pay once, access forever, no monthly fees.',
-    placeholderPrice: '$70',
+    placeholderPrice: '$59',
     price: '$39',
     isFree: false,
     link: 'https://extdotninja.lemonsqueezy.com/buy/abb24e68-0241-47df-8f1c-d25d8df95999?media=0&logo=0&desc=0&discount=0',
     features: [
       '✅ Export & save unlimited contacts',
       '✅ Extract from contacts, chats, groups',
-      '✅ Export to CSV/EXCEL/JSON/HTML/VCard',
+      '✅ Export to CSV/EXCEL/JSON/HTML/MD/VCard',
       '✅ No monthly fees, No subscription',
       '✅ Pay once, access forever',
     ],
+    tags: ['Most popular', 'Limited offer'],
   },
 ]
 

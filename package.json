@@ -1,8 +1,8 @@
 {
-  "name": "whatscontact",
-  "displayName": "WhatsContact - WA Contacts Extractor & Exporter",
-  "version": "2.2",
-  "description": "Easily Extract & Export Whatsapp contacts into CSV, Excel, HTML, JSON, and Markdown",
+  "name": "wa-group-download-numbers-for-whatsapp",
+  "displayName": "WA Group Numbers Downloader for Whatsapp™",
+  "version": "2.0",
+  "description": "Easily download and extract whatsapp group phone numbers",
   "author": "Extninja",
   "scripts": {
     "dev": "plasmo dev --no-cs-reload",
