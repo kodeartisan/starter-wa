@@ -1,3 +1,4 @@
+import ModalSourceMyContact from '@/components/Modal/ModalSourceMyContact'
 import ModalSourceSegmentation from '@/components/Modal/ModalSourceSegmentation'
 import useLicense from '@/hooks/useLicense'
 import { showModalUpgrade } from '@/utils/util'
@@ -7,7 +8,6 @@ import type { UseFormReturnType } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import React from 'react'
 import { When } from 'react-if'
-import ModalSourceMyContact from './ModalSourceMyContact'
 
 interface Props {
   form: UseFormReturnType<any>
