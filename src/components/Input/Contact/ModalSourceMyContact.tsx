@@ -1,7 +1,6 @@
 import Modal from '@/components/Modal/Modal'
 import useWa from '@/hooks/useWa'
 import wa from '@/libs/wa'
-import { useAppStore } from '@/stores/app'
 import { Button, Center, Group, MultiSelect, Stack, Title } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import React, { useEffect, useMemo, useState } from 'react'
