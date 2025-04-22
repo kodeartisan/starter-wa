@@ -1,4 +1,5 @@
 import { Action } from '@/constants'
+import { Window } from '@/constants/action'
 import type { UseFormReturnType } from '@mantine/form'
 import _ from 'lodash'
 
@@ -82,4 +83,8 @@ export const isGroup = (number: string) => {
 
 export const isPersonal = (number: string) => {
   return !number.includes('@g.us')
+}
+
+export const closePage = () => {
+  postMessage(Window.CLOSE_PAGE)
 }

@@ -1,7 +1,10 @@
 import useLicense from '@/hooks/useLicense'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
+import { closePage } from '@/utils/util'
+import { Icon } from '@iconify/react'
 import {
+  ActionIcon,
   Button,
   Group,
   Loader,
@@ -55,7 +58,7 @@ const LayoutPage: React.FC<Props> = ({
           justify="space-between"
           className={classes.header}
           px={'md'}
-          py={'sm'}
+          py={'xs'}
         >
           <Group gap={6}>
             <img width={35} height={35} src={icon} />
@@ -71,9 +74,14 @@ const LayoutPage: React.FC<Props> = ({
               </Button>
             </When>
           </Group>
+          <Group>
+            <ActionIcon variant="transparent" color="red" onClick={closePage}>
+              <Icon icon="tabler:x" />
+            </ActionIcon>
+          </Group>
         </Group>
 
-        <ScrollArea h={height}>{renderBody()}</ScrollArea>
+        <ScrollArea h={'92vh'}>{renderBody()}</ScrollArea>
       </Stack>
     </>
   )

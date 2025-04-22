@@ -5,9 +5,10 @@ import useWindowMessage from '@/hooks/useWindowMessage'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
 import { Icon } from '@iconify/react'
-import { Box, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
+import { Box, Group, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useEffect, useState } from 'react'
+import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
 import Modal from './Modal/Modal'
@@ -25,7 +26,7 @@ const App: React.FC = () => {
   const [showMainModel, mainModal] = useDisclosure(env.isDevelopment())
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
-  const [activeTab, setActiveTab] = useState<string | null>(Page.BROADCAST)
+  const [activeTab, setActiveTab] = useState<string | null>(null)
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -44,8 +45,8 @@ const App: React.FC = () => {
       case Action.Window.SHOW_MODAL_ACTIVATION:
         modalActivation.toggle()
         break
-      case Action.Window.GO_TO_HISTORY_PAGE:
-        setActiveTab(Page.HISTORY)
+      case Action.Window.CLOSE_PAGE:
+        setActiveTab(null)
         break
     }
   })
@@ -150,18 +151,25 @@ const App: React.FC = () => {
 
   return (
     <>
-      <Modal opened={showMainModel} onClose={mainModal.close} p={0}>
-        <Tabs
-          orientation="vertical"
-          variant="pills"
-          radius={0}
-          value={activeTab}
-          onChange={handleChangeTab}
-        >
-          <Paper shadow="xl">{renderTabList}</Paper>
-          {renderTabPanel}
-        </Tabs>
-      </Modal>
+      <When condition={wa.isReady}>
+        <Group>
+          <Tabs
+            inverted
+            orientation="vertical"
+            variant="pills"
+            radius={0}
+            value={activeTab}
+            onChange={handleChangeTab}
+            style={{
+              height: '100vh',
+            }}
+          >
+            {renderTabPanel}
+            <Paper shadow="xl">{renderTabList}</Paper>
+          </Tabs>
+        </Group>
+      </When>
+
       <ModalUpgrade opened={showModalUpgrade} onClose={modalUpgrade.close} />
       <ModalActivation
         opened={showModalActivation}
