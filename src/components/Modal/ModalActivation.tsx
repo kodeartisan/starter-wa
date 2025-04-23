@@ -44,6 +44,7 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
         setLoading(false)
         return
       }
+      alert('Successfully activated 🎉')
       onClose()
     } finally {
       setLoading(false)
