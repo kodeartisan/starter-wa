@@ -61,8 +61,17 @@ const LayoutPage: React.FC<Props> = ({
           py={'xs'}
         >
           <Group gap={6}>
-            <img width={35} height={35} src={icon} />
-            <Title order={3}>{packageJson.displayName}</Title>
+            <img
+              width={35}
+              height={35}
+              src={icon}
+              style={{
+                borderRadius: 10,
+              }}
+            />
+            <Title order={3} ml={2}>
+              {packageJson.displayName}
+            </Title>
             <When condition={license.isPro() && env.isProduction()}>
               <Button
                 radius={'lg'}
