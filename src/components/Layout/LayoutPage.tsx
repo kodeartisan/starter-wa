@@ -1,7 +1,10 @@
 import useLicense from '@/hooks/useLicense'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
+import { closePage } from '@/utils/util'
+import { Icon } from '@iconify/react'
 import {
+  ActionIcon,
   Button,
   Group,
   Loader,
@@ -56,11 +59,20 @@ const LayoutPage: React.FC<Props> = ({
           justify="space-between"
           className={classes.header}
           px={'md'}
-          py={'sm'}
+          py={'xs'}
         >
           <Group gap={6}>
-            <img width={35} height={35} src={icon} />
-            <Title order={3}>{packageJson.displayName}</Title>
+            <img
+              width={35}
+              height={35}
+              src={icon}
+              style={{
+                borderRadius: 10,
+              }}
+            />
+            <Title order={3} ml={2}>
+              {packageJson.displayName}
+            </Title>
             <When condition={license.isPro() && env.isProduction()}>
               <Button
                 radius={'lg'}
@@ -72,9 +84,13 @@ const LayoutPage: React.FC<Props> = ({
               </Button>
             </When>
           </Group>
+          <Group>
+            <ActionIcon variant="transparent" color="red" onClick={closePage}>
+              <Icon icon="tabler:x" />
+            </ActionIcon>
+          </Group>
         </Group>
-
-        <ScrollArea h={height}>
+        <ScrollArea h={'92vh'}>
           <When condition={license.isFree()}>
             <Alert>
               <Text size="sm" fw={500}>

@@ -14,12 +14,6 @@ const PageFaq: React.FC = () => {
             key.
           </Accordion.Panel>
         </Accordion.Item>
-        <Accordion.Item value="How to cancel subscription?">
-          <Accordion.Control>How to cancel subscription?</Accordion.Control>
-          <Accordion.Panel>
-            Go to "Profile", and finally click "My Subscription"
-          </Accordion.Panel>
-        </Accordion.Item>
         <Accordion.Item value="Is my data safe?">
           <Accordion.Control>Is my data safe?</Accordion.Control>
           <Accordion.Panel>
