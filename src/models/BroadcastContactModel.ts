@@ -35,17 +35,32 @@ const getAllStatusPending = async () => {
 }
 
 const getFirstStatusPending = async () => {
-  await db.broadcasts.where('status').equals(Status.RUNNING).modify({
-    status: Status.PENDING,
-  })
-  await db.broadcastContacts.where('status').equals(Status.RUNNING).modify({
-    status: Status.PENDING,
-  })
-
-  return await db.broadcastContacts
-    .where('status')
-    .equals(Status.PENDING)
-    .first()
+  return await db.transaction(
+    'rw',
+    db.broadcasts,
+    db.broadcastContacts,
+    async () => {
+      await db.broadcasts
+        .where('status')
+        .equals(Status.RUNNING)
+        .modify({ status: Status.PENDING })
+      await db.broadcastContacts
+        .where('status')
+        .equals(Status.RUNNING)
+        .modify({ status: Status.PENDING })
+      const contact = await db.broadcastContacts
+        .where('status')
+        .equals(Status.PENDING)
+        .first()
+      if (contact) {
+        await db.broadcastContacts.update(contact.id, {
+          status: Status.RUNNING,
+        })
+        console.log(`Contact ${contact.id} marked as RUNNING in transaction`)
+      }
+      return contact
+    },
+  )
 }
 
 export default {
