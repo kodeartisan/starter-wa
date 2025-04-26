@@ -8,14 +8,12 @@ import { useEffect } from 'react'
 const BroadcastListener: React.FC = () => {
   const wa = useWa()
   const broadcast = useBroadcast()
-
   useWindowMessage(async (event: MessageEvent) => {
     const {
       data: { action },
     } = event
     switch (action) {
       case Action.Window.SEND_BROADCAST:
-        console.log('Received SEND_BROADCAST message')
         await broadcast.init()
         break
       default:
@@ -25,12 +23,8 @@ const BroadcastListener: React.FC = () => {
 
   useEffect(() => {
     if (!wa.isReady) return
-    console.log('WhatsApp is ready, initializing broadcast')
     broadcast.init().then().catch(console.error)
-    const interval = setInterval(() => {
-      console.log('Running scheduled check')
-      broadcast.checkScheduled()
-    }, 15000)
+    const interval = setInterval(broadcast.checkScheduled, 5000)
     return () => clearInterval(interval)
   }, [wa.isReady])
 

@@ -11,32 +11,14 @@ import { delay, generateRandomDelay, isPersonal } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
 
-// Mekanisme lock untuk mencegah race condition
-let isProcessing = false
-
 const useBroadcast = () => {
   const init = async () => {
-    if (isProcessing) {
-      console.log('Broadcast init skipped: another process is running')
+    const contact = await BroadcastContactModel.getFirstStatusPending()
+    if (!contact) {
       return
     }
-    isProcessing = true
-    try {
-      const contact = await BroadcastContactModel.getFirstStatusPending()
-      if (!contact) {
-        console.log('No pending contacts found')
-        return
-      }
-      console.log(
-        `Processing contact ${contact.id} for broadcast ${contact.broadcastId}`,
-      )
-      const broadcast = await BroadcastModel.get(contact.broadcastId)
-      await sendMessage(contact, broadcast)
-    } catch (error) {
-      console.error('Error in init:', error)
-    } finally {
-      isProcessing = false
-    }
+    const broadcast = await BroadcastModel.get(contact.broadcastId)
+    await sendMessage(contact, broadcast)
   }
 
   const sendMessage = async (
@@ -44,23 +26,12 @@ const useBroadcast = () => {
     broadcast: Broadcast,
   ) => {
     try {
-      // Perbarui status segera dalam transaksi
-      await db.transaction(
-        'rw',
-        db.broadcasts,
-        db.broadcastContacts,
-        async () => {
-          await BroadcastContactModel.running(contact.id)
-          await BroadcastModel.running(broadcast.id)
-        },
-      )
-      console.log(`Contact ${contact.id} set to RUNNING`)
-
+      await setBroadcastRunning(broadcast, contact)
       if (isPersonal(contact.number)) {
         const isContactExist = await wa.contact.isExist(
           `${contact.number}@c.us`,
         )
-        console.log(`Contact ${contact.number} exists: ${isContactExist}`)
+        console.log('sfs', isContactExist)
         if (!isContactExist) {
           await setContactNotFound(broadcast, contact)
           return
@@ -69,9 +40,7 @@ const useBroadcast = () => {
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
     } catch (error) {
-      console.error(`Error sending message to contact ${contact.id}:`, error)
       await BroadcastContactModel.failed(contact.id, error.message)
-      await delay(1000) // Penundaan sebelum init ulang
       await init()
     }
   }
@@ -83,8 +52,11 @@ const useBroadcast = () => {
     return {
       [Message.TEXT]: async () => {
         const text = await parse.text(broadcast.message, contact.number)
+
         return await wa.send.text(contact.number, text, {
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.IMAGE]: async () => {
@@ -95,7 +67,9 @@ const useBroadcast = () => {
         return await wa.send.file(contact.number, file.file, {
           type: 'image',
           caption: broadcast.message.caption,
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.VIDEO]: async () => {
@@ -106,7 +80,9 @@ const useBroadcast = () => {
         return await wa.send.file(contact.number, file.file, {
           type: 'video',
           caption: broadcast.message.caption,
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.FILE]: async () => {
@@ -117,7 +93,9 @@ const useBroadcast = () => {
         return await wa.send.file(contact.number, file.file, {
           type: 'document',
           caption: broadcast.message,
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.MEDIA]: async () => {
@@ -128,24 +106,32 @@ const useBroadcast = () => {
         return await wa.send.file(contact.number, file.file, {
           type: 'auto-detect',
           caption: broadcast.message,
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.LOCATION]: async () => {
         return await wa.send.location(contact.number, {
           ...broadcast.message,
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.POLL]: async () => {
         const { name, choices } = broadcast.message
         return await wa.send.poll(contact.number, name, choices, {
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
       [Message.VCARD]: async () => {
         return await wa.send.vcard(contact.number, broadcast.message, {
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
     }
@@ -155,31 +141,21 @@ const useBroadcast = () => {
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
-    // Validasi status sebelum mengirim
-    const currentContact = await db.broadcastContacts.get(contact.id)
-    if (currentContact.status !== Status.RUNNING) {
-      console.log(
-        `Contact ${contact.id} skipped: status is ${currentContact.status}`,
-      )
-      return
-    }
-    console.log(`Running broadcast for contact ${contact.id}`)
     await delay(generateRandomDelay(3000, 6000))
     await broadcastActions(broadcast, contact)[broadcast.type]?.()
   }
 
   const checkScheduled = async () => {
-    if (await hasRunningBroadcast()) {
-      console.log('Scheduled check skipped: running broadcast detected')
-      return
-    }
+    if (await hasRunningBroadcast()) return
     const now = new Date()
     await db.broadcastContacts
       .where('status')
       .equals(Status.SCHEDULER)
       .and((contact) => dayjs(contact.scheduledAt).isBefore(now))
-      .modify({ status: Status.PENDING })
-    console.log('Checked scheduled contacts')
+      .modify({
+        status: Status.PENDING,
+      })
+
     await init()
   }
 
@@ -230,8 +206,14 @@ const useBroadcast = () => {
 
   const cancel = async (broadcastId: number) => {
     await db.broadcastContacts
-      .where({ broadcastId, status: Status.PENDING })
-      .modify({ status: Status.FAILED, error: 'Cancelled' })
+      .where({
+        broadcastId,
+        status: Status.PENDING,
+      })
+      .modify({
+        status: Status.FAILED,
+        error: 'Cancelled',
+      })
   }
 
   return {
