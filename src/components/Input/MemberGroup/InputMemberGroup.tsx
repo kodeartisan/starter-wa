@@ -62,10 +62,15 @@ const InputMemberGroup: React.FC<Props> = ({
             </Table.Thead>
             <Table.Tbody>
               {form.values?.numbers?.map(
-                ({ number, name, group }: any, index: number) => (
+                (
+                  { savedName, publicName, number, group }: any,
+                  index: number,
+                ) => (
                   <Table.Tr key={number}>
                     <Table.Td>{number}</Table.Td>
-                    <Table.Td>{name}</Table.Td>
+                    <Table.Td>
+                      {savedName === '-' ? publicName : savedName}
+                    </Table.Td>
                     <Table.Td>{group}</Table.Td>
                     <Table.Td>
                       <ActionIcon
