@@ -131,22 +131,21 @@ const useBroadcast = () => {
         })
       },
       [Message.MEDIA]: async () => {
-        // Likely handles audio or auto-detect based on your setup
         const file = await BroadcastFileModel.firstByBroadcastId(broadcast.id)
         if (!file) {
           throwError.mediaNotFound()
         }
         console.log(`Sending MEDIA (auto-detect) to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
-          type: 'auto-detect', // Or specific type if known
-          caption: broadcast.message, // Adjust based on how MEDIA message is stored
+          type: 'auto-detect',
+          caption: broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
       [Message.LOCATION]: async () => {
         console.log(`Sending LOCATION to ${contact.number}`)
         return await wa.send.location(contact.number, {
-          ...broadcast.message, // Expects { lat, lng, name?, address?, url? }
+          ...broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
@@ -159,7 +158,6 @@ const useBroadcast = () => {
       },
       [Message.VCARD]: async () => {
         console.log(`Sending VCARD to ${contact.number}`)
-        // Assuming broadcast.message holds the contact info needed for vcard
         return await wa.send.vcard(contact.number, broadcast.message, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
@@ -176,12 +174,7 @@ const useBroadcast = () => {
       `Waiting for ${randomDelay}ms before sending to ${contact.number}`,
     )
     await delay(randomDelay)
-    const action = broadcastActions(broadcast, contact)[broadcast.type]
-    if (action) {
-      await action()
-    } else {
-      throw new Error(`Unsupported broadcast message type: ${broadcast.type}`)
-    }
+    broadcastActions(broadcast, contact)[broadcast.type]?.()
   }
 
   const checkScheduled = async () => {
