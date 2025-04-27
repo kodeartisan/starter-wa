@@ -1,9 +1,12 @@
 import useLicense from '@/hooks/useLicense'
+import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Button,
   Card,
+  Center,
+  Group,
   ScrollArea,
   Table,
   Tooltip,
@@ -30,11 +33,20 @@ const InputMemberGroup: React.FC<Props> = ({
 
   const handleAddNumbers = (newNumbers: number[]) => {
     const numbers = _.uniqBy([...form.values.numbers, ...newNumbers], 'number')
+    if (license.isFree() && numbers.length > 5) {
+      form.setFieldValue('numbers', _.take(numbers, 5))
+      showModalUpgrade()
+      return
+    }
     form.setFieldValue('numbers', numbers)
   }
 
   const handleDelete = (index: number) => {
     form.removeListItem('numbers', index)
+  }
+
+  const handleClearAll = () => {
+    form.setFieldValue('numbers', [])
   }
 
   const renderTable = () => {
@@ -47,16 +59,29 @@ const InputMemberGroup: React.FC<Props> = ({
                 <Table.Th>{`Number (${form.values.numbers.length})`}</Table.Th>
                 <Table.Th>Name</Table.Th>
                 <Table.Th>Group</Table.Th>
-                <Table.Th w={50}>
-                  <Tooltip label="Add Numbers" position="top">
-                    <Button
-                      size={'compact-xs'}
-                      variant="outline"
-                      onClick={() => modalGroup.toggle()}
-                    >
-                      <Icon icon={'tabler:plus'} fontSize={20} />
-                    </Button>
-                  </Tooltip>
+                <Table.Th w={98}>
+                  <Group gap={4}>
+                    <Tooltip label="Clear All" position="top">
+                      <Button
+                        size={'compact-xs'}
+                        variant="outline"
+                        color="red"
+                        onClick={handleClearAll}
+                        disabled={_.isEmpty(form.values.numbers)}
+                      >
+                        <Icon icon={'tabler:x'} fontSize={20} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip label="Add Numbers" position="top">
+                      <Button
+                        size={'compact-xs'}
+                        variant="outline"
+                        onClick={() => modalGroup.toggle()}
+                      >
+                        <Icon icon={'tabler:plus'} fontSize={20} />
+                      </Button>
+                    </Tooltip>
+                  </Group>
                 </Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -73,13 +98,15 @@ const InputMemberGroup: React.FC<Props> = ({
                     </Table.Td>
                     <Table.Td>{group}</Table.Td>
                     <Table.Td>
-                      <ActionIcon
-                        variant="transparent"
-                        color="red"
-                        onClick={() => handleDelete(index)}
-                      >
-                        <Icon icon="tabler:trash" fontSize={18} />
-                      </ActionIcon>
+                      <Center>
+                        <ActionIcon
+                          variant="transparent"
+                          color="red"
+                          onClick={() => handleDelete(index)}
+                        >
+                          <Icon icon="tabler:trash" fontSize={18} />
+                        </ActionIcon>
+                      </Center>
                     </Table.Td>
                   </Table.Tr>
                 ),
