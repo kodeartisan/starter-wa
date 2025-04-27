@@ -11,35 +11,25 @@ import throwError from '@/utils/throwError'
 import { delay, generateRandomDelay, isPersonal } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
-// --- ADDED ---
 import { useRef } from 'react'
 
-// --- END ADDED ---
-
 const useBroadcast = () => {
-  // --- ADDED ---
-  // Flag to prevent concurrent processing
   const isProcessing = useRef(false)
-  // --- END ADDED ---
 
   const init = async () => {
-    // --- ADDED ---
-    // Prevent concurrent execution
     if (isProcessing.current) {
       console.log('Broadcast init skipped: Already processing.')
       return
     }
     isProcessing.current = true
     console.log('Broadcast init started.')
-    // --- END ADDED ---
 
     try {
       const contact = await BroadcastContactModel.getFirstStatusPending()
       if (!contact) {
         console.log('No pending contacts found.')
-        // --- MODIFIED --- Set processing to false only when no contact is found
         isProcessing.current = false
-        return // Nothing to process
+        return
       }
 
       console.log(
@@ -54,9 +44,7 @@ const useBroadcast = () => {
           contact.id,
           'Broadcast record missing',
         )
-        // --- MODIFIED --- Set processing to false before potentially calling init again
-        // isProcessing.current = false; // Keep it true, next init will handle it
-        await init() // Try next contact
+        await init()
         return
       }
 
@@ -66,10 +54,8 @@ const useBroadcast = () => {
         'Error during broadcast initialization or processing:',
         error,
       )
-      // --- ADDED --- Ensure processing flag is reset on top-level error
       isProcessing.current = false
     }
-    // --- REMOVED --- No finally block needed here as it's handled within sendMessage or if no contact is found
   }
 
   const sendMessage = async (
@@ -78,11 +64,6 @@ const useBroadcast = () => {
   ) => {
     try {
       await setBroadcastRunning(broadcast, contact)
-
-      // Optional: Add check if the group/contact still exists before sending
-      // Removed the `isPersonal` check for simplicity, assuming groups are primary use case
-      // if (isPersonal(contact.number)) { ... }
-
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
       console.log(`Successfully sent to contact ID: ${contact.id}`)
@@ -93,18 +74,14 @@ const useBroadcast = () => {
       )
       await BroadcastContactModel.failed(contact.id, error.message)
     } finally {
-      // --- MODIFIED --- Always attempt to process the next message regardless of success/failure
-      // Crucially, we release the lock *before* calling init again,
-      // allowing the next init call to acquire it.
       console.log(
         `Releasing lock and calling init after processing contact ID: ${contact.id}`,
       )
       isProcessing.current = false
-      await init() // Process the next contact
+      await init()
     }
   }
 
-  // ... (broadcastActions remains the same) ...
   const broadcastActions = (
     broadcast: Broadcast,
     contact: BroadcastContact,
@@ -209,11 +186,9 @@ const useBroadcast = () => {
 
   const checkScheduled = async () => {
     if (isProcessing.current) {
-      // Don't interfere if a message is actively being sent
       console.log('checkScheduled skipped: Broadcast is processing.')
       return
     }
-    // Check if there's *any* broadcast marked as RUNNING (even if isProcessing is false, DB might be slightly behind)
     if (await hasRunningBroadcast()) {
       console.log('checkScheduled skipped: Found RUNNING broadcast in DB.')
       return
@@ -228,26 +203,22 @@ const useBroadcast = () => {
 
     if (updatedCount > 0) {
       console.log(`${updatedCount} scheduled messages moved to PENDING.`)
-      await init() // Trigger processing if new pending messages exist
+      await init()
     }
   }
-
-  // --- REMOVED --- No longer needed here, handled in sendMessage->finally
-  // const setContactNotFound = async (...) => { ... }
 
   const setBroadcastSuccess = async (
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
     await BroadcastContactModel.success(contact.id)
-    await checkAllContactsDone(broadcast) // Check if the whole broadcast is finished
+    await checkAllContactsDone(broadcast)
   }
 
   const setBroadcastRunning = async (
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
-    // Set broadcast to running only if it's not already running
     if (broadcast.status !== Status.RUNNING) {
       await BroadcastModel.running(broadcast.id)
     }
@@ -272,7 +243,6 @@ const useBroadcast = () => {
   }
 
   const isAllContactsDone = async (broadcastId: number) => {
-    // A broadcast is done if there are no PENDING or RUNNING contacts left for it
     const pendingCount = await db.broadcastContacts
       .where({ broadcastId, status: Status.PENDING })
       .count()
@@ -283,31 +253,22 @@ const useBroadcast = () => {
   }
 
   const cancel = async (broadcastId: number) => {
-    // --- ADDED --- Stop processing before cancelling
-    isProcessing.current = true // Prevent new messages from starting while cancelling
+    isProcessing.current = true
     console.log(`Attempting to cancel broadcast ID: ${broadcastId}`)
-
-    // Cancel pending messages
     const updatedPending = await db.broadcastContacts
       .where({ broadcastId, status: Status.PENDING })
-      .modify({ status: Status.CANCELLED, error: 'Cancelled by user' })
+      .modify({ status: Status.CANCELLED, error: 'Cancelled' })
 
-    // Cancel scheduled messages
     const updatedScheduled = await db.broadcastContacts
       .where({ broadcastId, status: Status.SCHEDULER })
-      .modify({ status: Status.CANCELLED, error: 'Cancelled by user' })
+      .modify({ status: Status.CANCELLED, error: 'Cancelled' })
 
-    // Note: We don't cancel RUNNING messages as they might be in the middle of sending.
-    // They will either succeed or fail naturally.
-
-    // Update the main broadcast status
-    await BroadcastModel.cancel(broadcastId) // Assuming this sets status to CANCELLED
+    await BroadcastModel.cancel(broadcastId)
 
     console.log(
       `Cancelled ${updatedPending} PENDING and ${updatedScheduled} SCHEDULER contacts for broadcast ID: ${broadcastId}.`,
     )
 
-    // Check if this cancellation makes the broadcast fully done
     if (await isAllContactsDone(broadcastId)) {
       console.log(
         `Broadcast ID ${broadcastId} is fully done after cancellation.`,
@@ -318,22 +279,17 @@ const useBroadcast = () => {
       )
     }
 
-    // --- ADDED --- Release lock after cancellation
     isProcessing.current = false
-    await init() // Check if there's anything else to process (from other broadcasts)
+    await init()
   }
 
-  // --- ADDED --- Function to handle initialization including status reset
   const initializeBroadcaster = async () => {
     await BroadcastContactModel.resetRunningStatuses()
-    await init() // Start the main processing loop
+    await init()
   }
-  // --- END ADDED ---
 
   return {
-    // --- MODIFIED --- Expose the new initializer
     init: initializeBroadcaster,
-    // --- END MODIFIED ---
     checkScheduled,
     cancel,
   }
