@@ -1,5 +1,10 @@
+// src/stores/app.ts
 import type { License } from '@/types'
+// --- ADDED ---
+import type { MantineColorScheme } from '@mantine/core'
 import { create } from 'zustand'
+
+// --- END ADDED ---
 
 interface AppState {
   isReady: boolean
@@ -12,6 +17,10 @@ interface AppState {
   setGroups: (groups: []) => void
   isLoading: boolean
   setIsLoading: (state: boolean) => void
+  // --- ADDED ---
+  colorScheme: MantineColorScheme
+  setColorScheme: (scheme: MantineColorScheme) => void
+  // --- END ADDED ---
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -25,4 +34,8 @@ export const useAppStore = create<AppState>((set) => ({
   setProfile: (profile: any) => set({ profile }),
   isLoading: true,
   setIsLoading: (state: any) => set({ isLoading: state }),
+  // --- ADDED ---
+  colorScheme: 'light', // Default to light initially
+  setColorScheme: (scheme: MantineColorScheme) => set({ colorScheme: scheme }),
+  // --- END ADDED ---
 }))
