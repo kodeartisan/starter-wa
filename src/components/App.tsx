@@ -23,7 +23,6 @@ const App: React.FC = () => {
   const wa = useWa()
   const { setIsReady, setGroups, setProfile } = useAppStore()
   const license = useLicense()
-  const [showMainModel, mainModal] = useDisclosure(env.isDevelopment())
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
   const [activeTab, setActiveTab] = useState<string | null>(null)
@@ -35,9 +34,6 @@ const App: React.FC = () => {
     switch (action) {
       case Action.Window.READY:
         setIsReady(true)
-        break
-      case Action.Window.SHOW_MODAL_MAIN:
-        mainModal.toggle()
         break
       case Action.Window.SHOW_MODAL_UPGRADE:
         modalUpgrade.toggle()
