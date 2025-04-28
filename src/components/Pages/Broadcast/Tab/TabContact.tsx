@@ -3,7 +3,6 @@ import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
-import LayoutPage from '@/components/Layout/LayoutPage'
 import { BroadcastFile, Message, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useLicense from '@/hooks/useLicense'
@@ -28,7 +27,6 @@ const defaultValues = {
 }
 
 const TabContact: React.FC = () => {
-  const { groups } = useAppStore()
   const broadcast = useBroadcast()
   const license = useLicense()
 
