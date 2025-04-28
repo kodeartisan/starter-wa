@@ -17,28 +17,19 @@ const useBroadcast = () => {
 
   const init = async () => {
     if (isProcessing.current) {
-      console.log('Broadcast init skipped: Already processing.')
       return
     }
     isProcessing.current = true
-    console.log('Broadcast init started.')
 
     try {
       const contact = await BroadcastContactModel.getFirstStatusPending()
       if (!contact) {
-        console.log('No pending contacts found.')
         isProcessing.current = false
         return
       }
 
-      console.log(
-        `Processing contact ID: ${contact.id}, Number: ${contact.number}`,
-      )
       const broadcast = await BroadcastModel.get(contact.broadcastId)
       if (!broadcast) {
-        console.error(
-          `Broadcast not found for contact ID: ${contact.id}, Broadcast ID: ${contact.broadcastId}`,
-        )
         await BroadcastContactModel.failed(
           contact.id,
           'Broadcast record missing',
@@ -65,7 +56,6 @@ const useBroadcast = () => {
       await setBroadcastRunning(broadcast, contact)
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
-      console.log(`Successfully sent to contact ID: ${contact.id}`)
     } catch (error) {
       console.error(
         `Failed to send to contact ID: ${contact.id}. Error:`,
@@ -88,7 +78,6 @@ const useBroadcast = () => {
     return {
       [Message.TEXT]: async () => {
         const text = await parse.text(broadcast.message, contact.number)
-        console.log(`Sending TEXT to ${contact.number}`)
         return await wa.send.text(contact.number, text, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
@@ -98,7 +87,6 @@ const useBroadcast = () => {
         if (!file) {
           throwError.mediaNotFound()
         }
-        console.log(`Sending IMAGE to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
           type: 'image',
           caption: broadcast.message.caption,
@@ -110,7 +98,6 @@ const useBroadcast = () => {
         if (!file) {
           throwError.mediaNotFound()
         }
-        console.log(`Sending VIDEO to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
           type: 'video',
           caption: broadcast.message.caption,
@@ -122,7 +109,6 @@ const useBroadcast = () => {
         if (!file) {
           throwError.mediaNotFound()
         }
-        console.log(`Sending FILE to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
           type: 'document',
           caption: broadcast.message, // Assuming caption is the message itself for documents
@@ -134,7 +120,6 @@ const useBroadcast = () => {
         if (!file) {
           throwError.mediaNotFound()
         }
-        console.log(`Sending MEDIA (auto-detect) to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
           type: 'auto-detect',
           caption: broadcast.message,
@@ -142,7 +127,6 @@ const useBroadcast = () => {
         })
       },
       [Message.LOCATION]: async () => {
-        console.log(`Sending LOCATION to ${contact.number}`)
         return await wa.send.location(contact.number, {
           ...broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
@@ -150,13 +134,11 @@ const useBroadcast = () => {
       },
       [Message.POLL]: async () => {
         const { name, choices } = broadcast.message
-        console.log(`Sending POLL to ${contact.number}`)
         return await wa.send.poll(contact.number, name, choices, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
       [Message.VCARD]: async () => {
-        console.log(`Sending VCARD to ${contact.number}`)
         return await wa.send.vcard(contact.number, broadcast.message, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
@@ -169,20 +151,15 @@ const useBroadcast = () => {
     contact: BroadcastContact,
   ) => {
     const randomDelay = generateRandomDelay(3000, 6000)
-    console.log(
-      `Waiting for ${randomDelay}ms before sending to ${contact.number}`,
-    )
     await delay(randomDelay)
     broadcastActions(broadcast, contact)[broadcast.type]?.()
   }
 
   const checkScheduled = async () => {
     if (isProcessing.current) {
-      console.log('checkScheduled skipped: Broadcast is processing.')
       return
     }
     if (await hasRunningBroadcast()) {
-      console.log('checkScheduled skipped: Found RUNNING broadcast in DB.')
       return
     }
 
@@ -194,7 +171,6 @@ const useBroadcast = () => {
       .modify({ status: Status.PENDING })
 
     if (updatedCount > 0) {
-      console.log(`${updatedCount} scheduled messages moved to PENDING.`)
       await init()
     }
   }
@@ -215,9 +191,6 @@ const useBroadcast = () => {
       await BroadcastModel.running(broadcast.id)
     }
     await BroadcastContactModel.running(contact.id)
-    console.log(
-      `Set contact ID ${contact.id} and broadcast ID ${broadcast.id} to RUNNING`,
-    )
   }
 
   const hasRunningBroadcast = async () => {
@@ -227,9 +200,6 @@ const useBroadcast = () => {
 
   const checkAllContactsDone = async (broadcast: Broadcast) => {
     if (await isAllContactsDone(broadcast.id)) {
-      console.log(
-        `All contacts processed for broadcast ID: ${broadcast.id}. Setting to SUCCESS.`,
-      )
       await BroadcastModel.success(broadcast.id)
     }
   }
@@ -246,7 +216,6 @@ const useBroadcast = () => {
 
   const cancel = async (broadcastId: number) => {
     isProcessing.current = true
-    console.log(`Attempting to cancel broadcast ID: ${broadcastId}`)
     const updatedPending = await db.broadcastContacts
       .where({ broadcastId, status: Status.PENDING })
       .modify({ status: Status.CANCELLED, error: 'Cancelled' })
@@ -256,10 +225,6 @@ const useBroadcast = () => {
       .modify({ status: Status.CANCELLED, error: 'Cancelled' })
 
     await BroadcastModel.cancel(broadcastId)
-
-    console.log(
-      `Cancelled ${updatedPending} PENDING and ${updatedScheduled} SCHEDULER contacts for broadcast ID: ${broadcastId}.`,
-    )
 
     if (await isAllContactsDone(broadcastId)) {
       console.log(

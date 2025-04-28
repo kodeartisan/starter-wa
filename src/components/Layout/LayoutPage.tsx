@@ -24,6 +24,7 @@ interface Props {
   width?: StyleProp<React.CSSProperties['width']> | null
   height?: StyleProp<React.CSSProperties['height']> | null
   p?: StyleProp<MantineSpacing>
+  title?: string | null
   children: React.ReactNode
 }
 
@@ -32,6 +33,7 @@ const LayoutPage: React.FC<Props> = ({
   height = 555,
   p = 'md',
   children,
+  title = null,
 }: Props) => {
   const license = useLicense()
   const { isLoading } = useAppStore()
@@ -70,7 +72,7 @@ const LayoutPage: React.FC<Props> = ({
               }}
             />
             <Title order={3} ml={2}>
-              {packageJson.displayName}
+              {title ? title : packageJson.displayName}
             </Title>
             <When condition={license.isPro() && env.isProduction()}>
               <Button
