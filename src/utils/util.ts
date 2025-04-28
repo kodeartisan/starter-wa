@@ -1,4 +1,4 @@
-import { Action } from '@/constants'
+import { Action, Message } from '@/constants'
 import { Window } from '@/constants/action'
 import type { UseFormReturnType } from '@mantine/form'
 import _ from 'lodash'
@@ -87,4 +87,10 @@ export const isPersonal = (number: string) => {
 
 export const closePage = () => {
   postMessage(Window.CLOSE_PAGE)
+}
+
+export const isTypeMessageMedia = (type: string) => {
+  return [Message.MEDIA, Message.IMAGE, Message.VIDEO, Message.FILE].includes(
+    type,
+  )
 }

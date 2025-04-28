@@ -245,10 +245,13 @@ const useBroadcast = () => {
     await init()
   }
 
+  const insert = () => {}
+
   return {
     init: initializeBroadcaster,
     checkScheduled,
     cancel,
+    insert,
   }
 }
 

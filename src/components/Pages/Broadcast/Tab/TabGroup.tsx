@@ -3,12 +3,17 @@ import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
-import { BroadcastFile, Message, Status } from '@/constants'
+import { BroadcastFile, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
 import { useAppStore } from '@/stores/app'
-import { formHasErrors, resetForms, showModalUpgrade } from '@/utils/util'
+import {
+  formHasErrors,
+  isTypeMessageMedia,
+  resetForms,
+  showModalUpgrade,
+} from '@/utils/util'
 import { Icon } from '@iconify/react'
 import { Button, Group, Stack } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -46,13 +51,6 @@ const TabGroup: React.FC = () => {
 
         return null
       },
-      isTyping: (value) => {
-        if (value && license.isFree()) {
-          form.setFieldValue('isTyping', false)
-          showModalUpgrade()
-        }
-        return null
-      },
       scheduler: {
         enabled: (value) => {
           if (value && license.isFree()) {
@@ -64,7 +62,7 @@ const TabGroup: React.FC = () => {
         },
       },
     },
-    validateInputOnChange: ['numbers', 'scheduler.enabled', 'isTyping'],
+    validateInputOnChange: ['numbers', 'scheduler.enabled'],
   })
   const {
     form: inputMessageForm,
@@ -75,13 +73,15 @@ const TabGroup: React.FC = () => {
   const insertBroadcast = async () => {
     const { type } = inputMessageForm.values
     const { numbers, isTyping, scheduler } = form.values
-    const broadcastId = await db.broadcasts.add({
+    const message = getMessage()
+    const broadcast = {
       type,
-      message: getMessage(),
+      message,
       isTyping,
       isScheduler: scheduler.enabled,
       status: scheduler.enabled ? Status.SCHEDULER : Status.PENDING,
-    })
+    }
+    const broadcastId = await db.broadcasts.add(broadcast)
     const mappedContacts = numbers.map((number) => ({
       broadcastId,
       number,
@@ -91,9 +91,7 @@ const TabGroup: React.FC = () => {
       sendAt: null,
     }))
     await db.broadcastContacts.bulkAdd(mappedContacts)
-    if (
-      [Message.MEDIA, Message.IMAGE, Message.VIDEO, Message.FILE].includes(type)
-    ) {
+    if (isTypeMessageMedia(type)) {
       await insertBroadcastFile(broadcastId, BroadcastFile.BROADCAST)
     }
   }
