@@ -67,12 +67,6 @@ const InputContact: React.FC<Props> = ({
                   </Button>
                 </Tooltip>
               </When>
-
-              {/* <Tooltip label="Input from excel" position="top">
-                  <Button size={'compact-sm'} variant="outline">
-                    <Icon icon={'tabler:file-excel'} fontSize={26} />
-                  </Button>
-                </Tooltip> */}
             </Group>
           </Group>
         }

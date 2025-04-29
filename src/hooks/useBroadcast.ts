@@ -1,4 +1,3 @@
-// src/hooks/useBroadcast.ts
 import { Message, Status } from '@/constants'
 import type { Broadcast, BroadcastContact } from '@/libs/db'
 import db from '@/libs/db'
@@ -8,7 +7,7 @@ import BroadcastFileModel from '@/models/BroadcastFileModel'
 import BroadcastModel from '@/models/BroadcastModel'
 import parse from '@/utils/parse'
 import throwError from '@/utils/throwError'
-import { delay, generateRandomDelay, isPersonal } from '@/utils/util'
+import { delay, generateRandomDelay } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
 import { useRef } from 'react'
