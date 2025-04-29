@@ -8,7 +8,12 @@ import useBroadcast from '@/hooks/useBroadcast'
 import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
 import { useAppStore } from '@/stores/app'
-import { formHasErrors, resetForms, showModalUpgrade } from '@/utils/util'
+import {
+  formHasErrors,
+  isTypeMessageMedia,
+  resetForms,
+  showModalUpgrade,
+} from '@/utils/util'
 import { Icon } from '@iconify/react'
 import { Button, Group, Stack } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -88,7 +93,7 @@ const TabContact: React.FC = () => {
       sendAt: null,
     }))
     await db.broadcastContacts.bulkAdd(mappedContacts)
-    if ([Message.MEDIA].includes(type)) {
+    if (isTypeMessageMedia(type)) {
       await insertBroadcastFile(broadcastId, BroadcastFile.BROADCAST)
     }
   }

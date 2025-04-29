@@ -4,15 +4,18 @@ import InputTyping from '@/components/Input/InputTyping'
 import InputMemberGroup from '@/components/Input/MemberGroup/InputMemberGroup'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
-import LayoutPage from '@/components/Layout/LayoutPage'
 import { BroadcastFile, Message, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
 import { useAppStore } from '@/stores/app'
-import { formHasErrors, resetForms, showModalUpgrade } from '@/utils/util'
-import { Icon } from '@iconify/react'
-import { Button, Group, Stack } from '@mantine/core'
+import {
+  formHasErrors,
+  isTypeMessageMedia,
+  resetForms,
+  showModalUpgrade,
+} from '@/utils/util'
+import { Stack } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { addMinutes } from 'date-fns'
 import _ from 'lodash'
@@ -29,7 +32,6 @@ const defaultValues = {
 }
 
 const TabMemberGroup: React.FC = () => {
-  const { groups } = useAppStore()
   const broadcast = useBroadcast()
   const license = useLicense()
 
@@ -62,7 +64,6 @@ const TabMemberGroup: React.FC = () => {
   } = useInputMessage()
 
   const insertBroadcast = async () => {
-    return
     const { type } = inputMessageForm.values
     const { numbers, isTyping, scheduler } = form.values
     const broadcastId = await db.broadcasts.add({
@@ -80,7 +81,7 @@ const TabMemberGroup: React.FC = () => {
       sendAt: null,
     }))
     await db.broadcastContacts.bulkAdd(mappedContacts)
-    if ([Message.MEDIA].includes(type)) {
+    if (isTypeMessageMedia(type)) {
       await insertBroadcastFile(broadcastId, BroadcastFile.BROADCAST)
     }
   }
