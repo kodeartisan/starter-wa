@@ -3,7 +3,6 @@ import lemonSqueezy from '@/libs/ls'
 import { storage } from '@/libs/storage'
 import { useAppStore } from '@/stores/app'
 import { getStoreId } from '@/utils/util'
-import { notifications } from '@mantine/notifications'
 import { isPast } from 'date-fns'
 import pkg from '../../package.json'
 
@@ -83,11 +82,7 @@ const useLicense = () => {
     const customerId = license.meta.customer_id
     const response = await lemonSqueezy.getCustomer(customerId)
     if (response.error) {
-      notifications.show({
-        color: 'red',
-        title: '',
-        message: '',
-      })
+      alert('Something went wrong')
 
       return
     }
