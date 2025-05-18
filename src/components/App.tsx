@@ -5,7 +5,16 @@ import useWindowMessage from '@/hooks/useWindowMessage'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
 import { Icon } from '@iconify/react'
-import { Box, Group, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
+import {
+  Box,
+  Group,
+  Menu,
+  Paper,
+  Stack,
+  Tabs,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
@@ -14,6 +23,10 @@ import BroadcastListener from './Listeners/BroadcastListener'
 import Modal from './Modal/Modal'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
+import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
+import PageBroadcastGroup from './Pages/Broadcast/Group/PageBroadcastGroup'
+import PageBroadcastHistory from './Pages/Broadcast/History/PageBroadcastHistory'
+import PageBroadcastMemberGroup from './Pages/Broadcast/MemberGroup/PageBroadcastMemberGroup'
 import PageBroadcast from './Pages/Broadcast/PageBroadcast'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
@@ -44,6 +57,9 @@ const App: React.FC = () => {
       case Action.Window.CLOSE_PAGE:
         setActiveTab(null)
         break
+      case Action.Window.GO_TO_HISTORY_PAGE:
+        setActiveTab(Page.BROADCAST_HISTORY)
+        break
     }
   })
 
@@ -64,6 +80,9 @@ const App: React.FC = () => {
   }, [wa.isReady])
 
   const handleChangeTab = (value: string) => {
+    if (Page.BROADCAST === value) {
+      return
+    }
     if (Page.UPGRADE === value) {
       modalUpgrade.toggle()
       return
@@ -86,11 +105,41 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
-          <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
-            <Tooltip label="Broadcast">
-              <Icon icon="tabler:broadcast" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
+          <Menu position="left-start">
+            <Menu.Target>
+              <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
+                <Tooltip label="Broadcast">
+                  <Icon icon="tabler:broadcast" color="white" fontSize={26} />
+                </Tooltip>
+              </Tabs.Tab>
+            </Menu.Target>
+            <Menu.Dropdown px={'sm'}>
+              <Menu.Item
+                onClick={() => setActiveTab(Page.BROADCAST_CONTACT)}
+                leftSection={<Icon icon={'tabler:user'} fontSize={20} />}
+              >
+                <Text fw={500}>Contact</Text>
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => setActiveTab(Page.BROADCAST_GROUP)}
+                leftSection={<Icon icon={'tabler:users-group'} fontSize={20} />}
+              >
+                <Text fw={500}>Group</Text>
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => setActiveTab(Page.BROADCAST_MEMBER_GROUP)}
+                leftSection={<Icon icon={'tabler:users'} fontSize={20} />}
+              >
+                <Text fw={500}>Member Group</Text>
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => setActiveTab(Page.BROADCAST_HISTORY)}
+                leftSection={<Icon icon={'tabler:logs'} fontSize={20} />}
+              >
+                <Text fw={500}>History</Text>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
 
           <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
             <Tooltip label="History">
@@ -130,8 +179,17 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
-      <Tabs.Panel value={Page.BROADCAST}>
-        <PageBroadcast />
+      <Tabs.Panel value={Page.BROADCAST_CONTACT}>
+        <PageBroadcastContact />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.BROADCAST_GROUP}>
+        <PageBroadcastGroup />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.BROADCAST_MEMBER_GROUP}>
+        <PageBroadcastMemberGroup />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.BROADCAST_HISTORY}>
+        <PageBroadcastHistory />
       </Tabs.Panel>
       <Tabs.Panel value={Page.FAQ}>
         <PageFaq />

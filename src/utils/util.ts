@@ -94,3 +94,7 @@ export const isTypeMessageMedia = (type: string) => {
     type,
   )
 }
+
+export const goToBroadcastHistory = () => {
+  postMessage(Window.GO_TO_HISTORY_PAGE)
+}

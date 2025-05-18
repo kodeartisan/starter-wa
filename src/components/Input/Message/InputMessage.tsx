@@ -246,7 +246,7 @@ const InputMessage: React.FC<Props> = ({
       <Stack>
         <Group justify="space-between">
           <Text fw={500}>Message</Text>
-          <When condition={!disabledTemplateButton}>
+          {/* <When condition={!disabledTemplateButton}>
             <Popover width={300} position="top" withArrow shadow="md">
               <Popover.Target>
                 <Tooltip label="Get template" position="top">
@@ -265,7 +265,7 @@ const InputMessage: React.FC<Props> = ({
                 />
               </Popover.Dropdown>
             </Popover>
-          </When>
+          </When> */}
         </Group>
       </Stack>
       {renderMenuMessage()}

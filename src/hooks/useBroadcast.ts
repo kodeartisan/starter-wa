@@ -17,16 +17,13 @@ const useBroadcast = () => {
 
   const init = async () => {
     if (isProcessing.current) {
-      console.log('Broadcast init skipped: Already processing.')
       return
     }
     isProcessing.current = true
-    console.log('Broadcast init started.')
 
     try {
       const contact = await BroadcastContactModel.getFirstStatusPending()
       if (!contact) {
-        console.log('No pending contacts found.')
         isProcessing.current = false
         return
       }
@@ -194,16 +191,12 @@ const useBroadcast = () => {
     }
 
     const now = new Date()
-    const updatedCount = await db.broadcastContacts
+    await db.broadcastContacts
       .where('status')
       .equals(Status.SCHEDULER)
       .and((contact) => dayjs(contact.scheduledAt).isBefore(now))
       .modify({ status: Status.PENDING })
-
-    if (updatedCount > 0) {
-      console.log(`${updatedCount} scheduled messages moved to PENDING.`)
-      await init()
-    }
+    await init()
   }
 
   const setBroadcastSuccess = async (

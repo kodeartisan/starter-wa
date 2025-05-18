@@ -46,17 +46,13 @@ const InputContact: React.FC<Props> = ({
                   size={'compact-sm'}
                   variant="outline"
                   onClick={() => {
-                    if (license.isFree()) {
-                      showModalUpgrade()
-                      return
-                    }
                     modalMyContact.toggle()
                   }}
                 >
                   <Icon icon={'tabler:address-book'} fontSize={26} />
                 </Button>
               </Tooltip>
-              <When condition={showSegmentation}>
+              {/* <When condition={showSegmentation}>
                 <Tooltip label="Input from segmentation" position="top">
                   <Button
                     size={'compact-sm'}
@@ -66,7 +62,7 @@ const InputContact: React.FC<Props> = ({
                     <Icon icon={'tabler:filter'} fontSize={24} />
                   </Button>
                 </Tooltip>
-              </When>
+              </When> */}
             </Group>
           </Group>
         }
