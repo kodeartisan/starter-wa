@@ -1,12 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import packageJson from '../../package.json'
 
-export interface Template {
-  id: number
-  name: string
-  message: string
-}
-
 export interface Broadcast {
   id: number
   type: string
@@ -46,26 +40,36 @@ export interface BroadcastTemplate {
 export interface BroadcastSegmentation {
   id: number
   name: string
+  type: string
   numbers: string[]
 }
 
+export interface Label {
+  id: number
+  label: string
+  value: string
+  show: boolean
+  custom: boolean
+  numbers: []
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
-  templates: EntityTable<Template, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
   broadcastContacts: EntityTable<BroadcastContact, 'id'>
   broadcastFiles: EntityTable<BroadcastFile, 'id'>
   broadcastTemplates: EntityTable<BroadcastTemplate, 'id'>
   broadcastSegmentations: EntityTable<BroadcastSegmentation, 'id'>
+  labels: EntityTable<Label, 'id'>
 }
 
 db.version(1).stores({
-  templates: '++id, name, message',
   broadcasts: '++id, type, message, isTyping, isScheduler, status',
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastFiles: '++id, parentId, type, name, file, ext',
   broadcastTemplates: '++id, name, type, message',
-  broadcastSegmentations: '++id, name, numbers',
+  broadcastSegmentations: '++id, name, type, numbers',
+  labels: '++id, label, value, show, custom, numbers',
 })
 
 export default db

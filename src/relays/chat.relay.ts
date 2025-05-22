@@ -48,10 +48,27 @@ const openChatBottom = () => {
   )
 }
 
+const setChatList = () => {
+  relay(
+    {
+      name: Action.Chat.SET_CHAT_LIST,
+    },
+    async (req) => {
+      try {
+        const { type, ids } = req.body
+        await WPP.chat.setChatList(type, ids)
+      } catch (error) {
+        console.error(`setChatList: ${error}`)
+      }
+    },
+  )
+}
+
 const initChatRelay = () => {
   list()
   find()
   openChatBottom()
+  setChatList()
 }
 
 export default initChatRelay

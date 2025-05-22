@@ -10,6 +10,7 @@ export const Page = {
   BROADCAST_HISTORY: 'BROADCAST_HISTORY',
   DIRECT_CHAT: 'DIRECT_CHAT',
   QUICK_REPLY: 'QUICK_REPLY',
+  PRIVACY: 'PRIVACY',
   TEMPLATE: 'TEMPLATE',
   SEGMENTATION: 'SEGMENTATION',
   SCHEDULER: 'SCHEDULER',
@@ -82,4 +83,19 @@ export const MessageType = {
   ALL: 'MESSAGE_TYPE_ALL',
   HAVE_UNREAD_MESSAGES: 'MESSAGE_TYPE_HAVE_UNREAD_MESSAGES',
   NO_UNREAD_MESSAGES: 'MESSAGE_TYPE_NO_UNREAD_MESSAGES',
+}
+
+export const FilterChatListType = {
+  ALL: 'all',
+  CUSTOM: 'custom',
+  UNREAD: 'unread',
+  PERSONAL: 'personal',
+  NON_CONTACT: 'non_contact',
+  GROUP: 'group',
+  FAVORITES: 'favorites',
+  CONTACT: 'contact',
+  BUSINESS: 'business',
+  BROADCAST: 'broadcast',
+  LABELS: 'labels',
+  ASSIGNED_TO_YOU: 'assigned_to_you',
 }

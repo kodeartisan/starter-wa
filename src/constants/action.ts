@@ -8,6 +8,7 @@ export const Chat = {
   FIND: 'Chat.FIND',
   OPEN_CHAT_BOTTOM: 'Chat.OPEN_CHAT_BOTTOM',
   LIST: 'Chat.LIST',
+  SET_CHAT_LIST: 'Chat.SET_CHAT_LIST',
 }
 
 export const Contact = {

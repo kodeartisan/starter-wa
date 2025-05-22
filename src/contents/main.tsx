@@ -3,8 +3,10 @@ import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
 import { MantineProvider } from '@mantine/core'
-import type { PlasmoCSConfig } from 'plasmo'
+import type { PlasmoCSConfig, PlasmoGetShadowHostId } from 'plasmo'
 import { useEffect } from 'react'
+
+export const getShadowHostId: PlasmoGetShadowHostId = () => `crm-main`
 
 export const config: PlasmoCSConfig = {
   matches: ['https://web.whatsapp.com/*'],
@@ -73,7 +75,7 @@ const Main = () => {
         cssVariablesSelector="div.plasmo-csui-container"
         getRootElement={() =>
           document
-            .querySelector('plasmo-csui')
+            .getElementById('crm-main')
             ?.shadowRoot?.querySelector('div.plasmo-csui-container') ||
           undefined
         }

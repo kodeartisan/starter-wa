@@ -2,6 +2,7 @@ import { Action } from '@/constants'
 import type { Response } from '@/types'
 import { sendToBackgroundViaRelay } from '@plasmohq/messaging'
 import type { ChatListOptions } from '@wppconnect/wa-js/dist/chat'
+import type { FilterChatListTypes } from '@wppconnect/wa-js/dist/chat/functions/setChatList'
 import type { Wid } from '@wppconnect/wa-js/dist/whatsapp'
 
 export const find = async (chatId: string | Wid): Promise<Response<any>> => {
@@ -27,5 +28,13 @@ export const list = async (options: ChatListOptions = {}): Promise<any> => {
     //@ts-ignore
     name: Action.Chat.LIST,
     body: { options },
+  })
+}
+
+export const setChatList = async (type: string, ids?: string | string[]) => {
+  return await sendToBackgroundViaRelay({
+    //@ts-ignore
+    name: Action.Chat.SET_CHAT_LIST,
+    body: { type, ids },
   })
 }

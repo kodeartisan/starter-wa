@@ -4,7 +4,12 @@ import { storage } from '@/libs/storage'
 
 browser.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
-    await storage.set(Setting.LICENSE_KEY, null)
-    browser.tab.openWa().then().catch(console.error)
+    await onInstall()
   }
 })
+
+const onInstall = async () => {
+  await storage.set(Setting.LICENSE_KEY, null)
+  await storage.set(Setting.IS_FIRST_TIME, true)
+  browser.tab.openWa().then().catch(console.error)
+}

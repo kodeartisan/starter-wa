@@ -1,7 +1,8 @@
-import { Action, Page } from '@/constants'
+import { Action, Page, Setting } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import useWindowMessage from '@/hooks/useWindowMessage'
+import seed from '@/libs/seed'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
 import { Icon } from '@iconify/react'
@@ -16,21 +17,23 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { useStorage } from '@plasmohq/storage/hook'
 import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
-import Modal from './Modal/Modal'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
 import PageBroadcastGroup from './Pages/Broadcast/Group/PageBroadcastGroup'
 import PageBroadcastHistory from './Pages/Broadcast/History/PageBroadcastHistory'
 import PageBroadcastMemberGroup from './Pages/Broadcast/MemberGroup/PageBroadcastMemberGroup'
-import PageBroadcast from './Pages/Broadcast/PageBroadcast'
+import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
+import PagePrivacy from './Pages/Privacy/PagePrivacy'
 import PageProfile from './Pages/Profile/PageProfile'
+import PageQuickReply from './Pages/QuickReply/PageQuickReply'
 
 const App: React.FC = () => {
   const wa = useWa()
@@ -38,7 +41,9 @@ const App: React.FC = () => {
   const license = useLicense()
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
+  const [showModalDirectChat, modalDirectChat] = useDisclosure(false)
   const [activeTab, setActiveTab] = useState<string | null>(null)
+  const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -68,6 +73,13 @@ const App: React.FC = () => {
   }, [])
 
   useEffect(() => {
+    if (isFirstTime) {
+      seed.run().then().catch(console.error)
+      setIsFirstTime(false).then().catch(console.error)
+    }
+  }, [isFirstTime])
+
+  useEffect(() => {
     ;(async function () {
       if (!wa.isReady) return
       const profile = await wa.conn.getProfile()
@@ -89,6 +101,11 @@ const App: React.FC = () => {
     }
     if (Page.ACTIVATE === value) {
       modalActivation.toggle()
+      return
+    }
+
+    if (Page.DIRECT_CHAT === value) {
+      modalDirectChat.toggle()
       return
     }
     setActiveTab(value)
@@ -140,7 +157,21 @@ const App: React.FC = () => {
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
-
+          <Tabs.Tab value={Page.DIRECT_CHAT} className={classes.tab}>
+            <Tooltip label="Start chatting without saving number">
+              <Icon icon="tabler:message-search" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
+          <Tabs.Tab value={Page.QUICK_REPLY} className={classes.tab}>
+            <Tooltip label="Quick Reply">
+              <Icon icon="tabler:send" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
+          <Tabs.Tab value={Page.PRIVACY} className={classes.tab}>
+            <Tooltip label="Privacy">
+              <Icon icon="tabler:eye" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
             <Tooltip label="History">
               <Icon icon="tabler:database-export" color="white" fontSize={26} />
@@ -188,6 +219,12 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.BROADCAST_MEMBER_GROUP}>
         <PageBroadcastMemberGroup />
       </Tabs.Panel>
+      <Tabs.Panel value={Page.QUICK_REPLY}>
+        <PageQuickReply />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.PRIVACY}>
+        <PagePrivacy />
+      </Tabs.Panel>
       <Tabs.Panel value={Page.BROADCAST_HISTORY}>
         <PageBroadcastHistory />
       </Tabs.Panel>
@@ -228,6 +265,10 @@ const App: React.FC = () => {
       <ModalActivation
         opened={showModalActivation}
         onClose={modalActivation.close}
+      />
+      <ModalDirectChat
+        opened={showModalDirectChat}
+        onClose={modalDirectChat.close}
       />
       <BroadcastListener />
     </>
