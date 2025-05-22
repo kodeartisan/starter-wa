@@ -59,6 +59,10 @@ const Header = () => {
     await wa.chat.setChatList(label.value)
   }
 
+  const handleLableShowHide = async (label: Label) => {
+    await db.labels.update(label.id, { show: !label.show })
+  }
+
   const renderLabel = (label: Label) => {
     return (
       <When condition={label.show} key={label.id}>
@@ -78,9 +82,22 @@ const Header = () => {
     return (
       <Group justify="space-between">
         <Text>{label.label}</Text>
-        <Group>
-          <ActionIcon variant="transparent">
-            <Icon fontSize={18} icon={'tabler:eye'} />
+        <Group gap={1}>
+          <ActionIcon
+            variant="transparent"
+            onClick={async () => await handleLableShowHide(label)}
+          >
+            <Icon
+              fontSize={18}
+              icon={label.show ? 'tabler:eye' : 'tabler:eye-closed'}
+            />
+          </ActionIcon>
+
+          <ActionIcon
+            variant="transparent"
+            color={label.custom ? 'red' : 'gray'}
+          >
+            <Icon fontSize={18} icon={'tabler:trash'} />
           </ActionIcon>
         </Group>
       </Group>
