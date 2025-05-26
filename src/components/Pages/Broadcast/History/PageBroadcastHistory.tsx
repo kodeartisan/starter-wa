@@ -1,6 +1,6 @@
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { BroadcastFile, Status } from '@/constants'
+import { Media, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
@@ -152,9 +152,9 @@ const PageBroadcastHistory: React.FC = () => {
         broadcastId,
       })
       .delete()
-    await db.broadcastFiles
+    await db.media
       .where({
-        type: BroadcastFile.BROADCAST,
+        type: Media.BROADCAST,
         parentId: broadcastId,
       })
       .delete()

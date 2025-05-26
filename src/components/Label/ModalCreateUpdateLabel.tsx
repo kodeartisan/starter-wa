@@ -36,8 +36,8 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
     await db.labels.add({
       label: name,
       value: name,
-      show: true,
-      custom: true,
+      show: 1,
+      custom: 1,
       numbers: [],
     })
     form.reset()

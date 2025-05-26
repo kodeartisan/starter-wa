@@ -1,5 +1,4 @@
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
-import { FilterChatListType } from '@/constants'
 import useWa from '@/hooks/useWa'
 import db, { type Label } from '@/libs/db'
 import theme from '@/libs/theme'
@@ -7,16 +6,14 @@ import style from '@/utils/style'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
-  Badge,
+  Box,
   Button,
-  Chip,
   Group,
   MantineProvider,
   Popover,
+  ScrollArea,
   Stack,
-  Tabs,
   Text,
-  Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -54,13 +51,18 @@ const Header = () => {
 
   const handleFilterChat = async (label: Label) => {
     if (label.custom) {
+      await wa.chat.setChatList('custom', label.numbers)
       return
     }
     await wa.chat.setChatList(label.value)
   }
 
   const handleLableShowHide = async (label: Label) => {
-    await db.labels.update(label.id, { show: !label.show })
+    await db.labels.update(label.id, { show: label.show ? 0 : 1 })
+  }
+
+  const handleDeleteLabel = async (label: Label) => {
+    await db.labels.delete(label.id)
   }
 
   const renderLabel = (label: Label) => {
@@ -71,6 +73,7 @@ const Header = () => {
           variant="light"
           radius={'md'}
           onClick={() => handleFilterChat(label)}
+          mr={'sm'}
         >
           {label.label}
         </Button>
@@ -80,7 +83,7 @@ const Header = () => {
 
   const renderLabelAdjustment = (label: Label) => {
     return (
-      <Group justify="space-between">
+      <Group justify="space-between" key={`adjustment-${label.id}`}>
         <Text>{label.label}</Text>
         <Group gap={1}>
           <ActionIcon
@@ -96,6 +99,7 @@ const Header = () => {
           <ActionIcon
             variant="transparent"
             color={label.custom ? 'red' : 'gray'}
+            onClick={() => handleDeleteLabel(label)}
           >
             <Icon fontSize={18} icon={'tabler:trash'} />
           </ActionIcon>
@@ -118,15 +122,26 @@ const Header = () => {
       >
         <Group
           style={{
-            width: '100%',
             backgroundColor: '#ffffff',
             borderBottom: '1px solid var(--mantine-color-gray-3)',
           }}
+          w={'100%'}
           px="lg"
-          py={'sm'}
+          pt={12}
+          pb={13}
           justify="space-between"
         >
-          <Group>{labels?.map(renderLabel)}</Group>
+          <ScrollArea w={'80%'}>
+            <Box
+              w={'100%'}
+              style={{
+                textWrap: 'nowrap',
+              }}
+            >
+              {labels?.map(renderLabel)}
+            </Box>
+          </ScrollArea>
+
           <Group mr={60}>
             <ActionIcon variant="transparent" onClick={modalLabel.toggle}>
               <Icon fontSize={22} icon={'tabler:plus'} />
@@ -138,7 +153,9 @@ const Header = () => {
                 </ActionIcon>
               </Popover.Target>
               <Popover.Dropdown>
-                <Stack gap={'xs'}>{labels?.map(renderLabelAdjustment)}</Stack>
+                <ScrollArea h={300}>
+                  <Stack gap={'xs'}>{labels?.map(renderLabelAdjustment)}</Stack>
+                </ScrollArea>
               </Popover.Dropdown>
             </Popover>
           </Group>

@@ -1,7 +1,7 @@
 import Modal from '@/components/Modal/Modal'
-import { BroadcastFile, Message } from '@/constants'
+import { Media, Message } from '@/constants'
 import db from '@/libs/db'
-import { formHasErrors, resetForms } from '@/utils/util'
+import { formHasErrors, isTypeMessageMedia, resetForms } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
 import React from 'react'
@@ -44,10 +44,8 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
       message: getMessage(),
     })
 
-    if (
-      [Message.MEDIA, Message.IMAGE, Message.VIDEO, Message.FILE].includes(type)
-    ) {
-      await insertBroadcastFile(templateId, BroadcastFile.TEMPLATE)
+    if (isTypeMessageMedia(type)) {
+      await insertBroadcastFile(templateId, Media.BROADCAST_TEMPLATE)
     }
 
     onClose()

@@ -1,36 +1,40 @@
 import db from '@/libs/db'
 
 const labelsSeeder = async () => {
+  const hasSeeded = (await db.labels.toArray()).length
+  if (hasSeeded) {
+    return
+  }
   const data = [
     {
       label: 'All',
       value: 'all',
-      show: true,
-      custom: false,
+      show: 1,
+      custom: 0,
     },
     {
       label: 'Unread',
       value: 'unread',
-      show: true,
-      custom: false,
+      show: 1,
+      custom: 0,
     },
     {
       label: 'Non Contact',
       value: 'non_contact',
-      show: true,
-      custom: false,
+      show: 1,
+      custom: 0,
     },
     {
       label: 'Contact',
       value: 'contact',
-      show: true,
-      custom: false,
+      show: 1,
+      custom: 0,
     },
     {
       label: 'Group',
       value: 'group',
-      show: true,
-      custom: false,
+      show: 1,
+      custom: 0,
     },
   ]
   await db.labels.bulkAdd(data)

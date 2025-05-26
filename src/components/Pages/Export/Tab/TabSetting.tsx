@@ -69,7 +69,7 @@ const TabSetting: React.FC = () => {
   }
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" p={'md'}>
       <Title order={4}>Select Columns to Export</Title>
       <Text size="sm" c="gray">
         Choose which columns will be included in your exported files

@@ -15,6 +15,8 @@ interface AppState {
   setIsLoading: (state: boolean) => void
   colorScheme: MantineColorScheme
   setColorScheme: (scheme: MantineColorScheme) => void
+  activeChat: any
+  setActiveChat: (chat: any) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -30,4 +32,6 @@ export const useAppStore = create<AppState>((set) => ({
   setIsLoading: (state: any) => set({ isLoading: state }),
   colorScheme: 'light',
   setColorScheme: (scheme: MantineColorScheme) => set({ colorScheme: scheme }),
+  activeChat: {},
+  setActiveChat: (chat: any) => set({ activeChat: chat }),
 }))

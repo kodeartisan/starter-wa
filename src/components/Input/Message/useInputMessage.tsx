@@ -147,7 +147,7 @@ const useInputMessage = () => {
       [Message.FILE]: inputFile.file,
     }
     const file = inputTypes[type] as File
-    await db.broadcastFiles.add({
+    await db.media.add({
       parentId,
       type: broadcastFileType,
       name: file.name,

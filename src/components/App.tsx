@@ -27,17 +27,20 @@ import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
 import PageBroadcastGroup from './Pages/Broadcast/Group/PageBroadcastGroup'
 import PageBroadcastHistory from './Pages/Broadcast/History/PageBroadcastHistory'
-import PageBroadcastMemberGroup from './Pages/Broadcast/MemberGroup/PageBroadcastMemberGroup'
+import PageBroadcastSegmentation from './Pages/Broadcast/Segmentation/PageBroadcastSegmentation'
+import PageBroadcastTemplate from './Pages/Broadcast/Template/PageTemplate'
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
 import PagePrivacy from './Pages/Privacy/PagePrivacy'
 import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
+import PageStatus from './Pages/Status/PageStatus'
+import PageTools from './Pages/Tools/PageTools'
 
 const App: React.FC = () => {
   const wa = useWa()
-  const { setIsReady, setGroups, setProfile } = useAppStore()
+  const { setIsReady, setGroups, setProfile, setActiveChat } = useAppStore()
   const license = useLicense()
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
@@ -47,11 +50,14 @@ const App: React.FC = () => {
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
-      data: { action },
+      data: { action, body },
     } = event
     switch (action) {
       case Action.Window.READY:
         setIsReady(true)
+        break
+      case Action.Window.ACTIVE_CHAT:
+        setActiveChat(body)
         break
       case Action.Window.SHOW_MODAL_UPGRADE:
         modalUpgrade.toggle()
@@ -144,10 +150,16 @@ const App: React.FC = () => {
                 <Text fw={500}>Group</Text>
               </Menu.Item>
               <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_MEMBER_GROUP)}
-                leftSection={<Icon icon={'tabler:users'} fontSize={20} />}
+                onClick={() => setActiveTab(Page.BROADCAST_TEMPLATE)}
+                leftSection={<Icon icon={'tabler:template'} fontSize={20} />}
               >
-                <Text fw={500}>Member Group</Text>
+                <Text fw={500}>Templates</Text>
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => setActiveTab(Page.BROADCAST_SEGMENTATION)}
+                leftSection={<Icon icon={'tabler:filter'} fontSize={20} />}
+              >
+                <Text fw={500}>Segmentations</Text>
               </Menu.Item>
               <Menu.Item
                 onClick={() => setActiveTab(Page.BROADCAST_HISTORY)}
@@ -157,14 +169,29 @@ const App: React.FC = () => {
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
+          <Tabs.Tab value={Page.STATUS} className={classes.tab}>
+            <Tooltip label="Status">
+              <Icon icon="tabler:history-toggle" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.DIRECT_CHAT} className={classes.tab}>
             <Tooltip label="Start chatting without saving number">
               <Icon icon="tabler:message-search" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.QUICK_REPLY} className={classes.tab}>
             <Tooltip label="Quick Reply">
-              <Icon icon="tabler:send" color="white" fontSize={26} />
+              <Icon
+                icon="tabler:message-circle-bolt"
+                color="white"
+                fontSize={26}
+              />
+            </Tooltip>
+          </Tabs.Tab>
+          <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
+            <Tooltip label="Export">
+              <Icon icon="tabler:database-export" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
           <Tabs.Tab value={Page.PRIVACY} className={classes.tab}>
@@ -172,9 +199,9 @@ const App: React.FC = () => {
               <Icon icon="tabler:eye" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-          <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
-            <Tooltip label="History">
-              <Icon icon="tabler:database-export" color="white" fontSize={26} />
+          <Tabs.Tab value={Page.TOOL} className={classes.tab}>
+            <Tooltip label="Tools">
+              <Icon icon="tabler:tools" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
         </Box>
@@ -216,24 +243,35 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.BROADCAST_GROUP}>
         <PageBroadcastGroup />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.BROADCAST_MEMBER_GROUP}>
-        <PageBroadcastMemberGroup />
+      <Tabs.Panel value={Page.BROADCAST_TEMPLATE}>
+        <PageBroadcastTemplate />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.QUICK_REPLY}>
-        <PageQuickReply />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.PRIVACY}>
-        <PagePrivacy />
+      <Tabs.Panel value={Page.BROADCAST_SEGMENTATION}>
+        <PageBroadcastSegmentation />
       </Tabs.Panel>
       <Tabs.Panel value={Page.BROADCAST_HISTORY}>
         <PageBroadcastHistory />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.FAQ}>
-        <PageFaq />
+      <Tabs.Panel value={Page.STATUS}>
+        <PageStatus />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.QUICK_REPLY}>
+        <PageQuickReply />
       </Tabs.Panel>
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
+      <Tabs.Panel value={Page.TOOL}>
+        <PageTools />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.PRIVACY}>
+        <PagePrivacy />
+      </Tabs.Panel>
+
+      <Tabs.Panel value={Page.FAQ}>
+        <PageFaq />
+      </Tabs.Panel>
+
       <Tabs.Panel value={Page.PROFILE}>
         <PageProfile />
       </Tabs.Panel>

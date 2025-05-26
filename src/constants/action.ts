@@ -9,6 +9,7 @@ export const Chat = {
   OPEN_CHAT_BOTTOM: 'Chat.OPEN_CHAT_BOTTOM',
   LIST: 'Chat.LIST',
   SET_CHAT_LIST: 'Chat.SET_CHAT_LIST',
+  GET_ACTIVE_CHAT: 'Chat.GET_ACTIVE_CHAT',
 }
 
 export const Contact = {
@@ -38,6 +39,7 @@ export const Send = {
 
 export const Window = {
   READY: 'Window.READY',
+  ACTIVE_CHAT: 'Window.ACTIVE_CHAT',
   SEND_BROADCAST: 'Window.SEND_BROADCAST',
   SHOW_MODAL_MAIN: 'Window.SHOW_MODAL_MAIN',
   SHOW_MODAL_UPGRADE: 'Window.SHOW_MODAL_UPGRADE',

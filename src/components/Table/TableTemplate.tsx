@@ -1,5 +1,5 @@
 import MessageType from '@/components/Datatable/MessageType'
-import { BroadcastFile, Message } from '@/constants'
+import { Media, Message } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastTemplate } from '@/libs/db'
@@ -20,9 +20,9 @@ const TableTemplate: React.FC = () => {
   const handleDelete = async (template: BroadcastTemplate) => {
     if (!confirm('Are you sure?')) return
     await db.broadcastTemplates.delete(template.id)
-    await db.broadcastFiles
+    await db.media
       .where({
-        type: BroadcastFile.TEMPLATE,
+        type: Media.BROADCAST_TEMPLATE,
         parentId: template.id,
       })
       .delete()

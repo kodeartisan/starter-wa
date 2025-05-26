@@ -57,7 +57,7 @@ const TabChat: React.FC = () => {
   }
   return (
     <>
-      <Stack justify="space-between" h={420}>
+      <Stack justify="space-between" h={420} pb={'md'}>
         <Stack>
           <InputMessageType form={form} />
           <InputAccountType form={form} />

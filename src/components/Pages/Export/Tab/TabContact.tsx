@@ -56,7 +56,7 @@ const TabContact: React.FC = () => {
   }
   return (
     <>
-      <Stack justify="space-between" h={420}>
+      <Stack justify="space-between" h={420} p={'md'}>
         <Stack>
           <InputContactType form={form} />
           <InputMessageType form={form} />

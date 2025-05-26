@@ -1,11 +1,11 @@
-import { BroadcastFile } from '@/constants'
+import { Media } from '@/constants'
 import db from '@/libs/db'
 
 const firstByBroadcastId = async (broadcastId: number) => {
-  return await db.broadcastFiles
+  return await db.media
     .where({
       parentId: broadcastId,
-      type: BroadcastFile.BROADCAST,
+      type: Media.BROADCAST,
     })
     .first()
 }

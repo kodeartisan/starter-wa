@@ -64,11 +64,31 @@ const setChatList = () => {
   )
 }
 
+const getActiveChat = () => {
+  relay(
+    {
+      name: Action.Chat.GET_ACTIVE_CHAT,
+    },
+    async (req) => {
+      try {
+        const chat = WPP.chat.getActiveChat()
+        if (!chat) {
+          return null
+        }
+        return serialize.chat(chat)
+      } catch (error) {
+        return null
+      }
+    },
+  )
+}
+
 const initChatRelay = () => {
   list()
   find()
   openChatBottom()
   setChatList()
+  getActiveChat()
 }
 
 export default initChatRelay

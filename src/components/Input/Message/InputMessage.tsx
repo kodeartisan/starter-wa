@@ -1,4 +1,4 @@
-import { BroadcastFile, Message } from '@/constants'
+import { Media, Message } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastTemplate } from '@/libs/db'
 import { showModalUpgrade } from '@/utils/util'
@@ -52,9 +52,9 @@ const InputMessage: React.FC<Props> = ({
         inputText: message,
       }),
       [Message.MEDIA]: async () => {
-        const broadcastFile = await db.broadcastFiles
+        const broadcastFile = await db.media
           .where({
-            type: BroadcastFile.TEMPLATE,
+            type: Media.BROADCAST_TEMPLATE,
             parentId: id,
           })
           .first()
@@ -67,9 +67,9 @@ const InputMessage: React.FC<Props> = ({
         }
       },
       [Message.IMAGE]: async () => {
-        const broadcastFile = await db.broadcastFiles
+        const broadcastFile = await db.media
           .where({
-            type: BroadcastFile.TEMPLATE,
+            type: Media.BROADCAST_TEMPLATE,
             parentId: id,
           })
           .first()
@@ -82,9 +82,9 @@ const InputMessage: React.FC<Props> = ({
         }
       },
       [Message.VIDEO]: async () => {
-        const broadcastFile = await db.broadcastFiles
+        const broadcastFile = await db.media
           .where({
-            type: BroadcastFile.TEMPLATE,
+            type: Media.BROADCAST_TEMPLATE,
             parentId: id,
           })
           .first()
@@ -97,9 +97,9 @@ const InputMessage: React.FC<Props> = ({
         }
       },
       [Message.FILE]: async () => {
-        const broadcastFile = await db.broadcastFiles
+        const broadcastFile = await db.media
           .where({
-            type: BroadcastFile.TEMPLATE,
+            type: Media.BROADCAST_TEMPLATE,
             parentId: id,
           })
           .first()

@@ -9,12 +9,14 @@ import React, { useMemo } from 'react'
 interface Props {
   opened: boolean
   onClose: () => void
+  type: 'contact' | 'group'
   onSubmit: (numbers: any[]) => void
 }
 
 const ModalSourceSegmentation: React.FC<Props> = ({
   opened,
   onClose,
+  type,
   onSubmit,
 }: Props) => {
   const form = useForm({
@@ -26,10 +28,12 @@ const ModalSourceSegmentation: React.FC<Props> = ({
     async () => await db.broadcastSegmentations.toArray(),
   )
   const labelValueSegmentations = useMemo(() => {
-    return segmentations?.map((segmentation: BroadcastSegmentation, index) => ({
-      label: segmentation.name,
-      value: index.toString(),
-    }))
+    return segmentations
+      ?.filter((segmentation) => segmentation.type === type)
+      .map((segmentation: BroadcastSegmentation, index) => ({
+        label: segmentation.name,
+        value: index.toString(),
+      }))
   }, [segmentations])
 
   const getNumbers = () => {

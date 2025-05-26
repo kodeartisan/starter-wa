@@ -1,0 +1,131 @@
+import useWa from '@/hooks/useWa'
+import db, { type Label } from '@/libs/db'
+import theme from '@/libs/theme'
+import { useAppStore } from '@/stores/app'
+import style from '@/utils/style'
+import { Icon } from '@iconify/react'
+import {
+  ActionIcon,
+  Checkbox,
+  Group,
+  MantineProvider,
+  Popover,
+  ScrollArea,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
+import { useClipboard } from '@mantine/hooks'
+import { useLiveQuery } from 'dexie-react-hooks'
+import $ from 'jquery'
+import _ from 'lodash'
+import type {
+  PlasmoCSConfig,
+  PlasmoGetInlineAnchor,
+  PlasmoGetShadowHostId,
+} from 'plasmo'
+import { When } from 'react-if'
+
+export const getShadowHostId: PlasmoGetShadowHostId = () => `crm-chat`
+
+export const config: PlasmoCSConfig = {
+  matches: ['https://web.whatsapp.com/*'],
+}
+
+export const getStyle = () => {
+  const $style = document.createElement('style')
+  $style.textContent = style.generate()
+  return $style
+}
+
+export const getInlineAnchor: PlasmoGetInlineAnchor = async () => ({
+  element: $(
+    'div[class="x78zum5 xdt5ytf x1iyjqo2 xl56j7k xeuugli xtnn1bt x9v5kkp xmw7ebm xrdum7p"]',
+  )[0],
+})
+
+const Chat = () => {
+  const wa = useWa()
+  const { activeChat } = useAppStore()
+  const clipboard = useClipboard()
+  const labels = useLiveQuery(() =>
+    db.labels
+      .where({
+        show: 1,
+        custom: 1,
+      })
+      .toArray(),
+  )
+
+  const handleCopy = () => {
+    clipboard.copy(activeChat.number)
+  }
+
+  const handleIncludeExclude = async (label: Label) => {
+    const number = activeChat.formattedNumber
+    const numbers = label.numbers
+    const updatedNumbers = _.xor(numbers, [number])
+    await db.labels.update(label.id, { numbers: updatedNumbers })
+  }
+
+  const renderLabel = (label: Label) => {
+    return (
+      <Group key={`popup-chat-${label.id}`}>
+        <Checkbox
+          size="sm"
+          defaultChecked={label.numbers.includes(activeChat.formattedNumber)}
+          onChange={async (event) => {
+            await handleIncludeExclude(label)
+          }}
+        />
+        <Text fw={500}>{label.label}</Text>
+      </Group>
+    )
+  }
+
+  return (
+    <>
+      <MantineProvider
+        theme={theme}
+        cssVariablesSelector="div.plasmo-csui-container"
+        getRootElement={() =>
+          document
+            .getElementById('crm-chat')
+            ?.shadowRoot?.querySelector('div.plasmo-csui-container') ||
+          undefined
+        }
+      >
+        <When condition={activeChat?.isUser}>
+          <Group
+            style={{
+              borderRight: '2px solid var(--mantine-color-gray-3)',
+            }}
+            pr={'lg'}
+          >
+            <Tooltip label="Copy number" position="top">
+              <ActionIcon variant="subtle" onClick={handleCopy}>
+                <Icon fontSize={24} icon={'tabler:copy'} />
+              </ActionIcon>
+            </Tooltip>
+            <Popover width={300}>
+              <Popover.Target>
+                <Tooltip label="Add to label" position="top">
+                  <ActionIcon variant="subtle">
+                    <Icon fontSize={24} icon={'tabler:folder-symlink'} />
+                  </ActionIcon>
+                </Tooltip>
+              </Popover.Target>
+              <Popover.Dropdown>
+                <ScrollArea h={300}>
+                  <Stack>{labels?.map(renderLabel)}</Stack>
+                </ScrollArea>
+              </Popover.Dropdown>
+            </Popover>
+          </Group>
+        </When>
+      </MantineProvider>
+    </>
+  )
+}
+
+export default Chat

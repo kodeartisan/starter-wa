@@ -3,8 +3,8 @@ import type { Broadcast, BroadcastContact } from '@/libs/db'
 import db from '@/libs/db'
 import wa from '@/libs/wa'
 import BroadcastContactModel from '@/models/BroadcastContactModel'
-import BroadcastFileModel from '@/models/BroadcastFileModel'
 import BroadcastModel from '@/models/BroadcastModel'
+import MediaModel from '@/models/MediaModel'
 import parse from '@/utils/parse'
 import throwError from '@/utils/throwError'
 import { delay, generateRandomDelay } from '@/utils/util'
@@ -91,7 +91,7 @@ const useBroadcast = () => {
         })
       },
       [Message.IMAGE]: async () => {
-        const file = await BroadcastFileModel.firstByBroadcastId(broadcast.id)
+        const file = await MediaModel.firstByBroadcastId(broadcast.id)
         if (!file) {
           throwError.mediaNotFound()
         }
@@ -103,7 +103,7 @@ const useBroadcast = () => {
         })
       },
       [Message.VIDEO]: async () => {
-        const file = await BroadcastFileModel.firstByBroadcastId(broadcast.id)
+        const file = await MediaModel.firstByBroadcastId(broadcast.id)
         if (!file) {
           throwError.mediaNotFound()
         }
@@ -115,34 +115,33 @@ const useBroadcast = () => {
         })
       },
       [Message.FILE]: async () => {
-        const file = await BroadcastFileModel.firstByBroadcastId(broadcast.id)
+        const file = await MediaModel.firstByBroadcastId(broadcast.id)
         if (!file) {
           throwError.mediaNotFound()
         }
         console.log(`Sending FILE to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
           type: 'document',
-          caption: broadcast.message, // Assuming caption is the message itself for documents
+          caption: broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
       [Message.MEDIA]: async () => {
-        // Likely handles audio or auto-detect based on your setup
-        const file = await BroadcastFileModel.firstByBroadcastId(broadcast.id)
+        const file = await MediaModel.firstByBroadcastId(broadcast.id)
         if (!file) {
           throwError.mediaNotFound()
         }
         console.log(`Sending MEDIA (auto-detect) to ${contact.number}`)
         return await wa.send.file(contact.number, file.file, {
-          type: 'auto-detect', // Or specific type if known
-          caption: broadcast.message, // Adjust based on how MEDIA message is stored
+          type: 'auto-detect',
+          caption: broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
       [Message.LOCATION]: async () => {
         console.log(`Sending LOCATION to ${contact.number}`)
         return await wa.send.location(contact.number, {
-          ...broadcast.message, // Expects { lat, lng, name?, address?, url? }
+          ...broadcast.message,
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
       },
@@ -155,7 +154,7 @@ const useBroadcast = () => {
       },
       [Message.VCARD]: async () => {
         console.log(`Sending VCARD to ${contact.number}`)
-        // Assuming broadcast.message holds the contact info needed for vcard
+
         return await wa.send.vcard(contact.number, broadcast.message, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })

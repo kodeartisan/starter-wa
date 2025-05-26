@@ -79,7 +79,7 @@ const TabGroup: React.FC = () => {
   }
   return (
     <>
-      <Stack justify="space-between" h={420}>
+      <Stack justify="space-between" h={420} p={'md'}>
         <Stack>
           <InputGroup form={form} />
           <InputAccountType form={form} />

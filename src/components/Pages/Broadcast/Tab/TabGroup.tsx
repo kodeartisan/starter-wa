@@ -3,7 +3,7 @@ import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
-import { BroadcastFile, Message, Status } from '@/constants'
+import { Media, Message, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
@@ -97,7 +97,7 @@ const TabGroup: React.FC = () => {
     }))
     await db.broadcastContacts.bulkAdd(mappedContacts)
     if (isTypeMessageMedia(type)) {
-      await insertBroadcastFile(broadcastId, BroadcastFile.BROADCAST)
+      await insertBroadcastFile(broadcastId, Media.BROADCAST)
     }
   }
 

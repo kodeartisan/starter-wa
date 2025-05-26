@@ -16,7 +16,7 @@ const Tab = {
 const PageExport: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string | null>(Tab.CONTACT)
   return (
-    <LayoutPage p={0}>
+    <LayoutPage p={0} title="Export">
       <Tabs
         variant="default"
         radius={0}
