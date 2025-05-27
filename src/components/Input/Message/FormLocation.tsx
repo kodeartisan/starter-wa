@@ -1,40 +1,37 @@
+import { Group, TextInput } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
-import React, { useEffect, useState } from 'react'
-import InputTextarea from '../InputTextarea'
-import Upload from './Upload'
+import React from 'react'
 
 interface Props {
   form: UseFormReturnType<any>
 }
 
-const FormImage: React.FC<Props> = ({ form }: Props) => {
-  const [preview, setPreview] = useState<string | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (preview) {
-        URL.revokeObjectURL(preview)
-      }
-    }
-  }, [preview])
-
+const FormLocation: React.FC<Props> = ({ form }: Props) => {
   return (
     <>
-      <Upload
-        type="image"
-        value={form.values.inputImage.file}
-        onDrop={(file) => {
-          form.setFieldValue('inputImage.file', file)
-        }}
-      />
+      <Group grow>
+        <TextInput
+          required
+          label="Latitude"
+          placeholder="-22.95201"
+          {...form.getInputProps('inputLocation.lat')}
+        />
+        <TextInput
+          required
+          label="Longitude"
+          placeholder="-43.2102601"
+          {...form.getInputProps('inputLocation.lng')}
+        />
+      </Group>
 
-      <InputTextarea
-        value={form.values.inputImage.caption}
-        onChange={(data) => form.setFieldValue('inputImage.caption', data)}
-        placeholder="Enter your caption here"
+      <TextInput label="Name" {...form.getInputProps('inputLocation.name')} />
+      <TextInput
+        label="Address"
+        {...form.getInputProps('inputLocation.address')}
       />
+      <TextInput label="Url" {...form.getInputProps('inputLocation.url')} />
     </>
   )
 }
 
-export default FormImage
+export default FormLocation

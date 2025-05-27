@@ -31,6 +31,7 @@ const sendFile = () => {
       name: Action.Send.FILE,
     },
     async (req) => {
+      console.log('req', req)
       try {
         const { chatId, content, options } = req.body
         const { sendMsgResult } = await WPP.chat.sendFileMessage(

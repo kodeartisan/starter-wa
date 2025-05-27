@@ -4,7 +4,6 @@ import useWa from '@/hooks/useWa'
 import useWindowMessage from '@/hooks/useWindowMessage'
 import seed from '@/libs/seed'
 import { useAppStore } from '@/stores/app'
-import env from '@/utils/env'
 import { Icon } from '@iconify/react'
 import {
   Box,
@@ -28,7 +27,7 @@ import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact
 import PageBroadcastGroup from './Pages/Broadcast/Group/PageBroadcastGroup'
 import PageBroadcastHistory from './Pages/Broadcast/History/PageBroadcastHistory'
 import PageBroadcastSegmentation from './Pages/Broadcast/Segmentation/PageBroadcastSegmentation'
-import PageBroadcastTemplate from './Pages/Broadcast/Template/PageTemplate'
+import PageBroadcastTemplate from './Pages/Broadcast/Template/PageBroadcastTemplate'
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'

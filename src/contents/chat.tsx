@@ -107,6 +107,11 @@ const Chat = () => {
                 <Icon fontSize={24} icon={'tabler:copy'} />
               </ActionIcon>
             </Tooltip>
+            <Tooltip label="Contact Info" position="top">
+              <ActionIcon variant="subtle">
+                <Icon fontSize={28} icon={'tabler:address-book'} />
+              </ActionIcon>
+            </Tooltip>
             <Popover width={300}>
               <Popover.Target>
                 <Tooltip label="Add to label" position="top">

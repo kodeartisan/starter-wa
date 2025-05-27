@@ -1,4 +1,5 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
+import { Icon } from '@iconify/react'
 import { Box, Tabs, Text } from '@mantine/core'
 import React, { useState } from 'react'
 import TabChat from './Tab/TabChat'
@@ -24,17 +25,29 @@ const PageExport: React.FC = () => {
         onChange={setActiveTab}
       >
         <Tabs.List grow>
-          <Tabs.Tab value={Tab.CONTACT}>
+          <Tabs.Tab
+            value={Tab.CONTACT}
+            leftSection={<Icon fontSize={24} icon={'tabler:address-book'} />}
+          >
             <Text fw={500}>Contact</Text>
           </Tabs.Tab>
-          <Tabs.Tab value={Tab.CHAT}>
+          <Tabs.Tab
+            value={Tab.CHAT}
+            leftSection={<Icon fontSize={24} icon={'tabler:message'} />}
+          >
             <Text fw={500}>Chat</Text>
           </Tabs.Tab>
-          <Tabs.Tab value={Tab.GROUP}>
+          <Tabs.Tab
+            value={Tab.GROUP}
+            leftSection={<Icon fontSize={24} icon={'tabler:users-group'} />}
+          >
             <Text fw={500}>Group</Text>
           </Tabs.Tab>
 
-          <Tabs.Tab value={Tab.SETTING}>
+          <Tabs.Tab
+            value={Tab.SETTING}
+            leftSection={<Icon fontSize={24} icon={'tabler:settings'} />}
+          >
             <Text fw={500}>Settings</Text>
           </Tabs.Tab>
         </Tabs.List>
