@@ -70,12 +70,13 @@ const Modal: React.FC<Props> = ({
               variant="transparent"
               style={{
                 position: 'absolute',
-                right: 10,
-                top: 10,
+                right: 3,
+                top: 1,
               }}
             >
-              <Icon icon="tabler:x" fontSize={22} />
+              <Icon icon="tabler:x" fontSize={16} />
             </ActionIcon>
+            <Box mb={'md'} />
           </When>
 
           {children}

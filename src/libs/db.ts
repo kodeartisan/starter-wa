@@ -60,6 +60,27 @@ export interface QuickReply {
   message: any
 }
 
+export interface Contact {
+  id: number
+  number?: string | null
+  name?: string | null
+  note?: string | null
+}
+
+export interface CustomField {
+  id: number
+  name: string
+  type: string
+  options?: string[]
+}
+
+export interface ContactCustomField {
+  id: number
+  contactId: number
+  customFieldId: number
+  value?: string | boolean | Date | null
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -68,6 +89,9 @@ const db = new Dexie(packageJson.name) as Dexie & {
   broadcastSegmentations: EntityTable<BroadcastSegmentation, 'id'>
   labels: EntityTable<Label, 'id'>
   quickReplies: EntityTable<QuickReply, 'id'>
+  contacts: EntityTable<Contact, 'id'>
+  customFields: EntityTable<CustomField, 'id'>
+  contactCustomFields: EntityTable<ContactCustomField, 'id'>
 }
 
 db.version(1).stores({
@@ -79,6 +103,9 @@ db.version(1).stores({
   broadcastSegmentations: '++id, name, type, numbers',
   labels: '++id, label, value, show, custom, numbers',
   quickReplies: '++id, name, type, message',
+  contacts: '++id, number, name, note',
+  customFields: '++id, name, type',
+  contactCustomFields: '++id, contactId, customFieldId, value',
 })
 
 export default db

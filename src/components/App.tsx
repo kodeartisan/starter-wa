@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
+import PrivacyListener from './Listeners/PrivacyListener'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
@@ -31,6 +32,8 @@ import PageBroadcastTemplate from './Pages/Broadcast/Template/PageBroadcastTempl
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
+import PageContactInfo from './Pages/MyContact/PageContactInfo'
+import PageMyContact from './Pages/MyContact/PageMyContact'
 import PagePrivacy from './Pages/Privacy/PagePrivacy'
 import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
@@ -63,6 +66,9 @@ const App: React.FC = () => {
         break
       case Action.Window.SHOW_MODAL_ACTIVATION:
         modalActivation.toggle()
+        break
+      case Action.Window.SHOW_CONTACT_INFO:
+        setActiveTab(Page.CONTACT_INFO)
         break
       case Action.Window.CLOSE_PAGE:
         setActiveTab(null)
@@ -254,6 +260,12 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.STATUS}>
         <PageStatus />
       </Tabs.Panel>
+      <Tabs.Panel value={Page.MY_CONTACT}>
+        <PageMyContact />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.CONTACT_INFO}>
+        <PageContactInfo />
+      </Tabs.Panel>
       <Tabs.Panel value={Page.QUICK_REPLY}>
         <PageQuickReply />
       </Tabs.Panel>
@@ -308,6 +320,7 @@ const App: React.FC = () => {
         onClose={modalDirectChat.close}
       />
       <BroadcastListener />
+      <PrivacyListener />
     </>
   )
 }

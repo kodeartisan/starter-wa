@@ -1,8 +1,10 @@
+import { Action } from '@/constants'
 import useWa from '@/hooks/useWa'
 import db, { type Label } from '@/libs/db'
 import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
+import { postMessage } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -61,6 +63,22 @@ const Chat = () => {
     clipboard.copy(activeChat.number)
   }
 
+  const handleContactInfo = async () => {
+    console.log('activeChat', activeChat)
+    const isExist = await db.contacts
+      .where({ number: activeChat.number })
+      .first()
+    if (!isExist) {
+      await db.contacts.add({
+        name: activeChat.name,
+        number: activeChat.number,
+        note: '',
+      })
+    }
+
+    postMessage(Action.Window.SHOW_CONTACT_INFO)
+  }
+
   const handleIncludeExclude = async (label: Label) => {
     const number = activeChat.formattedNumber
     const numbers = label.numbers
@@ -107,7 +125,11 @@ const Chat = () => {
                 <Icon fontSize={24} icon={'tabler:copy'} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Contact Info" position="top">
+            <Tooltip
+              label="Contact Info"
+              position="top"
+              onClick={handleContactInfo}
+            >
               <ActionIcon variant="subtle">
                 <Icon fontSize={28} icon={'tabler:address-book'} />
               </ActionIcon>
