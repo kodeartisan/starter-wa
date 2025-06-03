@@ -64,7 +64,6 @@ export interface Contact {
   id: number
   number?: string | null
   name?: string | null
-  note?: string | null
 }
 
 export interface CustomField {
@@ -103,7 +102,7 @@ db.version(1).stores({
   broadcastSegmentations: '++id, name, type, numbers',
   labels: '++id, label, value, show, custom, numbers',
   quickReplies: '++id, name, type, message',
-  contacts: '++id, number, name, note',
+  contacts: '++id, number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, contactId, customFieldId, value',
 })

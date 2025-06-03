@@ -184,7 +184,6 @@ const App: React.FC = () => {
               <Icon icon="tabler:message-search" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.QUICK_REPLY} className={classes.tab}>
             <Tooltip label="Quick Reply">
               <Icon
@@ -192,6 +191,11 @@ const App: React.FC = () => {
                 color="white"
                 fontSize={26}
               />
+            </Tooltip>
+          </Tabs.Tab>
+          <Tabs.Tab value={Page.MY_CONTACT} className={classes.tab}>
+            <Tooltip label="Contacts">
+              <Icon icon="tabler:address-book" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
           <Tabs.Tab value={Page.EXPORT} className={classes.tab}>

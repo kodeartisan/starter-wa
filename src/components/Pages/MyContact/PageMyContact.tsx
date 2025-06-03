@@ -1,13 +1,328 @@
+// src/components/Pages/MyContact/PageMyContact.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
-import React from 'react'
+import useDataQuery from '@/hooks/useDataQuery'
+import useLicense from '@/hooks/useLicense'
+import type { Contact } from '@/libs/db' // ContactCustomField and CustomField are implicitly used via relationships
+import db from '@/libs/db'
+import { Icon } from '@iconify/react'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Menu,
+  ScrollArea,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { useLiveQuery } from 'dexie-react-hooks'
+import FileSaver from 'file-saver'
+import _ from 'lodash'
+import { DataTable, type DataTableColumn } from 'mantine-datatable'
+import React, { useMemo } from 'react'
+import * as XLSX from 'xlsx'
 
 const PageMyContact: React.FC = () => {
+  const dataQuery = useDataQuery<Contact>({
+    table: db.contacts,
+    searchField: 'name',
+  })
+  const license = useLicense()
+
+  const allCustomFields =
+    useLiveQuery(async () => {
+      return await db.customFields.orderBy('name').toArray()
+    }, []) || []
+
+  const allContactCustomFieldValues =
+    useLiveQuery(async () => {
+      return await db.contactCustomFields.toArray()
+    }, []) || []
+
+  const handleDelete = async (contact: Contact) => {
+    if (contact.id) {
+      const isConfirmed = confirm(
+        'Are you sure you want to delete this contact and all its associated data? This action cannot be undone.',
+      )
+      if (isConfirmed) {
+        try {
+          await db.transaction(
+            'rw',
+            db.contacts,
+            db.contactCustomFields,
+            async () => {
+              await db.contactCustomFields
+                .where({ contactId: contact.id! })
+                .delete()
+              await db.contacts.delete(contact.id!)
+            },
+          )
+          // dataQuery.refresh(); // if needed
+        } catch (error) {
+          console.error('Failed to delete contact or its custom fields:', error)
+          alert('Failed to delete contact. Please try again.')
+        }
+      }
+    }
+  }
+
+  const { processedData, dynamicColumns } = useMemo(() => {
+    if (!dataQuery.data || !allCustomFields || !allContactCustomFieldValues) {
+      return { processedData: [], dynamicColumns: [] }
+    }
+
+    const customFieldMap = new Map(allCustomFields.map((cf) => [cf.id, cf]))
+
+    const newProcessedData = dataQuery.data.map((contact) => {
+      const contactValues: Record<string, any> = {}
+      const relevantValues = allContactCustomFieldValues.filter(
+        (cfv) => cfv.contactId === contact.id,
+      )
+      relevantValues.forEach((cfv) => {
+        const customField = customFieldMap.get(cfv.customFieldId)
+        if (customField) {
+          contactValues[`cf_${customField.id}`] = cfv.value
+        }
+      })
+      return { ...contact, ...contactValues }
+    })
+
+    const newDynamicColumns: DataTableColumn<Contact & Record<string, any>>[] =
+      allCustomFields.map((cf) => ({
+        accessor: `cf_${cf.id}` as any,
+        title: cf.name,
+        sortable: true,
+        render: (record) => {
+          const value = record[`cf_${cf.id}`]
+          // MODIFIKASI DI SINI UNTUK TIPE PASSWORD
+          if (cf.type === 'password') {
+            return <Text c="dimmed">********</Text>
+          }
+          // AKHIR MODIFIKASI
+          if (value === null || typeof value === 'undefined')
+            return <Text c="dimmed">N/A</Text>
+          if (typeof value === 'boolean')
+            return <Text>{value ? 'Yes' : 'No'}</Text>
+          if (
+            typeof value === 'string' &&
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
+          ) {
+            try {
+              return <Text>{new Date(value).toLocaleDateString()}</Text>
+            } catch (e) {
+              /* Fallback */
+            }
+          }
+          if (value instanceof Date)
+            return <Text>{value.toLocaleDateString()}</Text>
+          return <Text truncate>{String(value)}</Text>
+        },
+        width: 150,
+      }))
+
+    return {
+      processedData: newProcessedData,
+      dynamicColumns: newDynamicColumns,
+    }
+  }, [dataQuery.data, allCustomFields, allContactCustomFieldValues])
+
+  const staticColumns: DataTableColumn<Contact & Record<string, any>>[] = [
+    {
+      accessor: 'name',
+      title: 'Name',
+      width: 180,
+      sortable: true,
+      ellipsis: true,
+    },
+    {
+      accessor: 'number',
+      title: 'Number',
+      width: 150,
+      sortable: true,
+      ellipsis: true,
+    },
+  ]
+
+  const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
+    accessor: 'actions',
+    title: 'Actions',
+    textAlign: 'right',
+    width: 100,
+    render: (contact) => (
+      <Group gap="xs" justify="flex-end" wrap="nowrap">
+        <ActionIcon
+          title="Delete Contact"
+          color="red"
+          variant="subtle"
+          size={'sm'}
+          onClick={() => handleDelete(contact)}
+        >
+          <Icon icon="tabler:trash" fontSize={20} />
+        </ActionIcon>
+      </Group>
+    ),
+  }
+
+  const allColumns = useMemo(() => {
+    return [...staticColumns, ...dynamicColumns, actionColumn]
+  }, [staticColumns, dynamicColumns, actionColumn])
+
+  const layoutPageWidth = useMemo(() => {
+    const baseWidth = 350 // Lebar dasar untuk kolom statis dan actions
+    const dynamicColumnTotalWidth = dynamicColumns.length * 150 // Asumsi setiap kolom dinamis ~150px
+    const calculatedWidth = baseWidth + dynamicColumnTotalWidth
+    return Math.min(Math.max(calculatedWidth, 850), 1600) // Min 720px, Max 1600px
+  }, [dynamicColumns.length])
+
+  const handleExportData = (format: 'csv' | 'xlsx') => {
+    if (!processedData.length) {
+      alert('No data to export.')
+      return
+    }
+
+    let dataForExport = processedData.map((record) => {
+      const exportRecord: Record<string, any> = {}
+      ;[...staticColumns, ...dynamicColumns].forEach((col) => {
+        // Hanya gunakan kolom statis dan dinamis, abaikan 'actions'
+        const accessorKey =
+          typeof col.accessor === 'string' ? col.accessor : null
+        if (accessorKey) {
+          const columnTitle =
+            typeof col.title === 'string' && col.title.trim() !== ''
+              ? col.title
+              : accessorKey
+          let value = record[accessorKey]
+
+          // Jika kolom adalah password (berdasarkan custom field type), ganti dengan '********'
+          const customFieldDef = allCustomFields.find(
+            (cf) => `cf_${cf.id}` === accessorKey,
+          )
+          if (customFieldDef && customFieldDef.type === 'password') {
+            value = '********'
+          } else if (value instanceof Date) {
+            value = value.toLocaleDateString()
+          } else if (typeof value === 'boolean') {
+            value = value ? 'Yes' : 'No'
+          } else if (value === null || typeof value === 'undefined') {
+            value = ''
+          }
+          exportRecord[columnTitle] = value
+        }
+      })
+      return exportRecord
+    })
+
+    if (license.isFree()) {
+      dataForExport = dataForExport.map((item, index) =>
+        index >= 10 ? _.mapValues(item, () => '********') : item,
+      )
+    }
+
+    const filenameTimestamp = new Date()
+      .toISOString()
+      .slice(0, 10)
+      .replace(/-/g, '')
+    const filename = `contacts_${filenameTimestamp}`
+
+    if (format === 'csv') {
+      if (dataForExport.length === 0) return
+      const headers = Object.keys(dataForExport[0] || {})
+      const csvContent = [
+        headers.join(','),
+        ...dataForExport.map((row) =>
+          headers.map((header) => String(row[header] ?? '')).join(','),
+        ),
+      ].join('\n')
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      FileSaver.saveAs(blob, `${filename}.csv`)
+    } else if (format === 'xlsx') {
+      if (dataForExport.length === 0) return
+      const worksheet = XLSX.utils.json_to_sheet(dataForExport)
+      if (dataForExport.length > 0) {
+        const colWidths = Object.keys(dataForExport[0]).map((key) => ({
+          wch:
+            Math.max(
+              key.length,
+              ...dataForExport.map((row) => String(row[key] ?? '').length),
+            ) + 2,
+        }))
+        worksheet['!cols'] = colWidths
+      }
+      const workbook = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Contacts')
+      XLSX.writeFile(workbook, `${filename}.xlsx`)
+    }
+  }
+
   return (
-    <LayoutPage title="My Contact">
-      Lorem ipsum dolor, sit amet consectetur adipisicing elit. Ipsa harum
-      similique iste maxime ea ab placeat consequuntur eum facere porro
-      aspernatur doloribus hic temporibus sunt tenetur sed eligendi, deserunt
-      nam.
+    <LayoutPage title="Contacts" width={layoutPageWidth}>
+      <Stack>
+        <Group justify="space-between">
+          <TextInput
+            placeholder="Search by name..."
+            size="sm"
+            value={dataQuery.search}
+            onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
+            leftSection={<Icon icon="tabler:search" fontSize={16} />}
+          />
+          <Menu shadow="md" width={180}>
+            <Menu.Target>
+              <Button
+                leftSection={<Icon icon="tabler:download" fontSize={16} />}
+                variant="light"
+                disabled={processedData.length === 0}
+              >
+                Export
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                onClick={() => handleExportData('csv')}
+                leftSection={<Icon icon="tabler:file-type-csv" fontSize={14} />}
+              >
+                Export as CSV
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => handleExportData('xlsx')}
+                leftSection={<Icon icon="tabler:file-type-xls" fontSize={14} />}
+              >
+                Export as XLSX
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
+        <ScrollArea style={{ flexGrow: 1 }}>
+          <DataTable
+            records={processedData}
+            columns={allColumns}
+            totalRecords={dataQuery.totalRecords}
+            recordsPerPage={dataQuery.pageSize}
+            page={dataQuery.page}
+            onPageChange={dataQuery.setPage}
+            fetching={dataQuery.data === undefined} // atau dataQuery.isLoading
+            sortStatus={
+              dataQuery.sort
+                ? {
+                    columnAccessor: dataQuery.sort.field,
+                    direction: dataQuery.sort.direction,
+                  }
+                : undefined
+            }
+            onSortStatusChange={(status) => {
+              if (typeof status.columnAccessor === 'string') {
+                dataQuery.toggleSort(status.columnAccessor)
+              }
+            }}
+            minHeight={300}
+            noRecordsText="No contacts found"
+            striped
+            highlightOnHover
+            withTableBorder
+            borderRadius="sm"
+            shadow="xs"
+          />
+        </ScrollArea>
+      </Stack>
     </LayoutPage>
   )
 }

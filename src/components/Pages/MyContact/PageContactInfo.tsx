@@ -1,12 +1,19 @@
+// src/components/Pages/MyContact/PageContactInfo.tsx
+import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useWa from '@/hooks/useWa'
-import db from '@/libs/db'
+import db, { type Label } from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
+import { Icon } from '@iconify/react'
 import {
+  ActionIcon,
   Button,
   Group,
+  MultiSelect,
+  PasswordInput,
   Select,
   Switch,
+  Text, // <-- IMPORT Text
   Textarea,
   TextInput,
 } from '@mantine/core'
@@ -15,23 +22,24 @@ import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import ModalCustomField from './Modal/ModalCustomField'
 
 const PageContactInfo: React.FC = () => {
   const wa = useWa()
   const [showModalCustomField, modalCustomField] = useDisclosure(false)
+  const [showModalCreateLabel, modalCreateLabel] = useDisclosure(false)
 
   const contactInfo = useLiveQuery(async () => {
-    if (_.isEmpty(wa.activeChat)) return {}
+    if (_.isEmpty(wa.activeChat) || !wa.activeChat.number) return {} as any
     return (
-      (await db.contacts.where({ number: wa.activeChat.number }).first()) ?? {}
+      (await db.contacts.where({ number: wa.activeChat.number }).first()) ??
+      ({} as any)
     )
   }, [wa.activeChat])
 
   const customFields = useLiveQuery(async () => {
-    if (_.isEmpty(contactInfo)) return []
-    //@ts-ignore
+    if (_.isEmpty(contactInfo) || !contactInfo.id) return []
     return await CustomFieldModel.getByContactId(contactInfo.id)
   }, [contactInfo])
 
@@ -43,16 +51,88 @@ const PageContactInfo: React.FC = () => {
 
   useEffect(() => {
     if (!_.isEmpty(customFields)) {
-      console.log('customFields', customFields)
       customFieldsForm.setFieldValue('customFields', customFields)
     }
   }, [customFields])
 
-  const form = useForm({})
+  const form = useForm({
+    initialValues: {
+      name: '',
+      number: '',
+    },
+  })
+
   useEffect(() => {
-    if (_.isEmpty(contactInfo)) return
-    form.setValues(contactInfo)
+    if (!_.isEmpty(contactInfo)) {
+      form.setValues({
+        name: contactInfo.name || '',
+        number: contactInfo.number || '',
+      })
+    } else {
+      form.reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactInfo])
+
+  const allLabels = useLiveQuery(
+    async () => await db.labels.where({ show: 1, custom: 1 }).toArray(),
+    [],
+  )
+
+  const multiSelectLabelsData = useMemo(() => {
+    return (
+      allLabels?.map((label) => ({
+        value: label.id.toString(),
+        label: label.label,
+      })) || []
+    )
+  }, [allLabels])
+
+  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])
+
+  useEffect(() => {
+    if (allLabels && wa.activeChat?.formattedNumber) {
+      const contactNumber = wa.activeChat.formattedNumber
+      const currentSelectedIds =
+        allLabels
+          .filter(
+            (label) => label.numbers && label.numbers.includes(contactNumber),
+          )
+          .map((label) => label.id.toString()) || []
+      setSelectedLabelIds(currentSelectedIds)
+    } else {
+      setSelectedLabelIds([])
+    }
+  }, [allLabels, wa.activeChat])
+
+  const handleLabelChange = async (newSelectedIds: string[]) => {
+    if (!allLabels || !wa.activeChat?.formattedNumber) return
+    const contactNumber = wa.activeChat.formattedNumber
+    const previousSelectedIds = [...selectedLabelIds]
+
+    for (const label of allLabels) {
+      const labelIdStr = label.id.toString()
+      const isNowSelected = newSelectedIds.includes(labelIdStr)
+      const wasPreviouslySelected = previousSelectedIds.includes(labelIdStr)
+      let currentNumbers = Array.isArray(label.numbers)
+        ? [...label.numbers]
+        : []
+
+      if (isNowSelected && !wasPreviouslySelected) {
+        if (!currentNumbers.includes(contactNumber)) {
+          currentNumbers.push(contactNumber)
+          await db.labels.update(label.id, { numbers: currentNumbers })
+        }
+      } else if (!isNowSelected && wasPreviouslySelected) {
+        const index = currentNumbers.indexOf(contactNumber)
+        if (index > -1) {
+          currentNumbers.splice(index, 1)
+          await db.labels.update(label.id, { numbers: currentNumbers })
+        }
+      }
+    }
+    setSelectedLabelIds(newSelectedIds)
+  }
 
   const handleUpdateValue = async (
     contactId: number,
@@ -63,23 +143,27 @@ const PageContactInfo: React.FC = () => {
   }
 
   const renderCustomField = (field: any, index: number) => {
+    if (!contactInfo || !contactInfo.id) return null
+    const contactId = contactInfo.id as number
     switch (field.type) {
       case 'text':
-        return renderText(field, index)
+        return renderText(field, index, contactId)
       case 'textarea':
-        return renderTextarea(field, index)
+        return renderTextarea(field, index, contactId)
+      case 'password':
+        return renderPassword(field, index, contactId)
       case 'date':
-        return renderDate(field, index)
+        return renderDate(field, index, contactId)
       case 'select':
-        return renderSelect(field, index)
+        return renderSelect(field, index, contactId)
       case 'toggle':
-        return renderToggle(field, index)
+        return renderToggle(field, index, contactId)
       default:
         break
     }
   }
 
-  const renderText = (field: any, index: number) => {
+  const renderText = (field: any, index: number, contactId: number) => {
     return (
       <TextInput
         key={field.id}
@@ -94,8 +178,7 @@ const PageContactInfo: React.FC = () => {
         }}
         onBlur={async () => {
           await handleUpdateValue(
-            //@ts-ignore
-            contactInfo.id,
+            contactId,
             field.id,
             customFieldsForm.values.customFields[index]?.value,
           )
@@ -104,7 +187,30 @@ const PageContactInfo: React.FC = () => {
     )
   }
 
-  const renderTextarea = (field: any, index: number) => {
+  const renderPassword = (field: any, index: number, contactId: number) => {
+    return (
+      <PasswordInput
+        key={field.id}
+        label={field.name}
+        value={customFieldsForm.values.customFields[index]?.value || ''}
+        onChange={(event) => {
+          customFieldsForm.setFieldValue(
+            `customFields.${index}.value`,
+            event.currentTarget.value,
+          )
+        }}
+        onBlur={async () => {
+          await handleUpdateValue(
+            contactId,
+            field.id,
+            customFieldsForm.values.customFields[index]?.value,
+          )
+        }}
+      />
+    )
+  }
+
+  const renderTextarea = (field: any, index: number, contactId: number) => {
     return (
       <Textarea
         key={field.id}
@@ -118,8 +224,7 @@ const PageContactInfo: React.FC = () => {
         }}
         onBlur={async () => {
           await handleUpdateValue(
-            //@ts-ignore
-            contactInfo.id,
+            contactId,
             field.id,
             customFieldsForm.values.customFields[index]?.value,
           )
@@ -130,26 +235,27 @@ const PageContactInfo: React.FC = () => {
     )
   }
 
-  const renderDate = (field: any, index: number) => {
+  const renderDate = (field: any, index: number, contactId: number) => {
+    let dateValue = customFieldsForm.values.customFields[index]?.value
+    if (dateValue && typeof dateValue === 'string') {
+      dateValue = new Date(dateValue)
+    } else if (!(dateValue instanceof Date)) {
+      dateValue = null
+    }
     return (
       <DatePickerInput
         key={field.id}
         label={field.name}
-        value={customFieldsForm.values.customFields[index]?.value}
+        value={dateValue}
         onChange={async (date) => {
           customFieldsForm.setFieldValue(`customFields.${index}.value`, date)
-          await handleUpdateValue(
-            //@ts-ignore
-            contactInfo.id,
-            field.id,
-            date,
-          )
+          await handleUpdateValue(contactId, field.id, date)
         }}
       />
     )
   }
 
-  const renderSelect = (field: any, index: number) => {
+  const renderSelect = (field: any, index: number, contactId: number) => {
     return (
       <Select
         key={field.id}
@@ -161,42 +267,30 @@ const PageContactInfo: React.FC = () => {
             `customFields.${index}.value`,
             selectedValue,
           )
-
-          await handleUpdateValue(
-            //@ts-ignore
-            contactInfo.id,
-            field.id,
-            selectedValue,
-          )
+          await handleUpdateValue(contactId, field.id, selectedValue)
         }}
         clearable
       />
     )
   }
 
-  const renderToggle = (field: any, index: number) => {
+  const renderToggle = (field: any, index: number, contactId: number) => {
     const currentValue = customFieldsForm.values.customFields[index]?.value
-    const isChecked = currentValue === true
-
+    const isChecked = currentValue === true || currentValue === 'true'
     return (
       <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
         <Switch
+          labelPosition="left"
+          style={{ flex: 1 }}
           label={field.name}
           checked={isChecked}
-          withThumbIndicator={false}
-          labelPosition="left"
           onChange={async (event) => {
             const newValue = event.currentTarget.checked
             customFieldsForm.setFieldValue(
               `customFields.${index}.value`,
               newValue,
             )
-            await handleUpdateValue(
-              //@ts-ignore
-              contactInfo.id,
-              field.id,
-              newValue,
-            )
+            await handleUpdateValue(contactId, field.id, newValue)
           }}
         />
       </Group>
@@ -212,13 +306,46 @@ const PageContactInfo: React.FC = () => {
           </Button>
         </Group>
         <TextInput label="Name" {...form.getInputProps('name')} />
-        <TextInput value={form.values.number} label="Number" />
-        {customFields?.map(renderCustomField)}
+        <TextInput value={form.values.number} label="Number" readOnly />
+        {!_.isEmpty(wa.activeChat?.formattedNumber) &&
+          allLabels &&
+          allLabels.length > 0 && (
+            <MultiSelect
+              mt="md" // Keep margin top for spacing from the element above
+              label={
+                // <-- MODIFIED LABEL PROP
+                <Group justify="space-between" w="100%">
+                  <Text fw={500}>Labels</Text>
+                  <ActionIcon
+                    variant="subtle"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation() // Prevent MultiSelect from opening if icon is clicked
+                      modalCreateLabel.open()
+                    }}
+                    title="Add new label"
+                  >
+                    <Icon icon="tabler:plus" />
+                  </ActionIcon>
+                </Group>
+              }
+              placeholder="Select labels"
+              data={multiSelectLabelsData}
+              value={selectedLabelIds}
+              onChange={handleLabelChange}
+              searchable
+              clearable
+            />
+          )}
+        {customFields?.map((field, index) => renderCustomField(field, index))}
       </LayoutPage>
-
       <ModalCustomField
         opened={showModalCustomField}
         onClose={modalCustomField.close}
+      />
+      <ModalCreateUpdateLabel
+        opened={showModalCreateLabel}
+        onClose={modalCreateLabel.close}
       />
     </>
   )

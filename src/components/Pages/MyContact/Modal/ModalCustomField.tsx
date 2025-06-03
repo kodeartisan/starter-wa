@@ -1,4 +1,3 @@
-// src/components/Pages/MyContact/Modal/ModalCustomField.tsx
 import Modal from '@/components/Modal/Modal'
 import useDataQuery from '@/hooks/useDataQuery'
 import db, { type CustomField } from '@/libs/db'
@@ -17,6 +16,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
 import ModalDateCustomField from './ModalDateCustomField'
+import ModalPasswordCustomField from './ModalPasswordCustomField' // <-- IMPORT BARU
 import ModalSelectCustomField from './ModalSelectCustomField'
 import ModalTextareaCustomField from './ModalTextareaCustomField'
 import ModalTextCustomField from './ModalTextCustomField'
@@ -28,16 +28,13 @@ interface Props {
 }
 
 const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
-  const dataQuery = useDataQuery<CustomField>({
-    table: db.customFields,
-  })
+  const dataQuery = useDataQuery<CustomField>({ table: db.customFields })
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
   const [showModalDate, modalDate] = useDisclosure(false)
   const [showModalSelect, modalSelect] = useDisclosure(false)
   const [showModalToggle, modalToggle] = useDisclosure(false)
-
-  const handleEdit = (customField: CustomField) => {}
+  const [showModalPassword, modalPassword] = useDisclosure(false) // <-- STATE BARU
 
   const handleDelete = async (customField: CustomField) => {
     if (
@@ -73,12 +70,14 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       case 'toggle':
         iconName = 'tabler:toggle-left'
         break
+      case 'password': // <-- CASE BARU
+        iconName = 'tabler:lock' // Contoh ikon
+        break
       default:
         iconName = 'tabler:question-mark' // Fallback icon
     }
     const capitalizedType =
       customField.type.charAt(0).toUpperCase() + customField.type.slice(1)
-
     return (
       <Group gap="xs" wrap="nowrap">
         <Icon icon={iconName} fontSize={20} />
@@ -120,6 +119,12 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 >
                   <Text fw={500}>Textarea</Text>
                 </Menu.Item>
+                {/* <Menu.Item // <-- ITEM MENU BARU UNTUK PASSWORD
+                  onClick={modalPassword.toggle}
+                  leftSection={<Icon icon={'tabler:lock'} fontSize={22} />} // Ganti ikon jika perlu
+                >
+                  <Text fw={500}>Password</Text>
+                </Menu.Item> */}
                 <Menu.Item
                   onClick={modalDate.toggle}
                   leftSection={<Icon icon={'tabler:calendar'} fontSize={22} />}
@@ -186,6 +191,11 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
         opened={showModalTextarea}
         onClose={modalTextarea.close}
         onSubmit={modalTextarea.close}
+      />
+      <ModalPasswordCustomField
+        opened={showModalPassword}
+        onClose={modalPassword.close}
+        onSubmit={modalPassword.close}
       />
       <ModalDateCustomField
         opened={showModalDate}
