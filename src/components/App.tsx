@@ -133,47 +133,11 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
-          <Menu position="left-start">
-            <Menu.Target>
-              <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
-                <Tooltip label="Broadcast">
-                  <Icon icon="tabler:broadcast" color="white" fontSize={26} />
-                </Tooltip>
-              </Tabs.Tab>
-            </Menu.Target>
-            <Menu.Dropdown px={'sm'}>
-              <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_CONTACT)}
-                leftSection={<Icon icon={'tabler:user'} fontSize={20} />}
-              >
-                <Text fw={500}>Contact</Text>
-              </Menu.Item>
-              <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_GROUP)}
-                leftSection={<Icon icon={'tabler:users-group'} fontSize={20} />}
-              >
-                <Text fw={500}>Group</Text>
-              </Menu.Item>
-              <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_TEMPLATE)}
-                leftSection={<Icon icon={'tabler:template'} fontSize={20} />}
-              >
-                <Text fw={500}>Templates</Text>
-              </Menu.Item>
-              <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_SEGMENTATION)}
-                leftSection={<Icon icon={'tabler:filter'} fontSize={20} />}
-              >
-                <Text fw={500}>Segmentations</Text>
-              </Menu.Item>
-              <Menu.Item
-                onClick={() => setActiveTab(Page.BROADCAST_HISTORY)}
-                leftSection={<Icon icon={'tabler:logs'} fontSize={20} />}
-              >
-                <Text fw={500}>History</Text>
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
+            <Tooltip label="Broadcast">
+              <Icon icon="tabler:broadcast" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.STATUS} className={classes.tab}>
             <Tooltip label="Status">
               <Icon icon="tabler:history-toggle" color="white" fontSize={26} />

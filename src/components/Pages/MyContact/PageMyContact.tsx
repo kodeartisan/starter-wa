@@ -264,7 +264,6 @@ const PageMyContact: React.FC = () => {
             <Menu.Target>
               <Button
                 leftSection={<Icon icon="tabler:download" fontSize={16} />}
-                variant="light"
                 disabled={processedData.length === 0}
               >
                 Export
