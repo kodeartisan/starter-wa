@@ -1,7 +1,6 @@
-// src/hooks/useStatusScheduler.ts
 import { Media, Status as StatusState, StatusType } from '@/constants'
 import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
-import wa from '@/libs/wa' // Asumsi wa.status sudah ada dan berfungsi
+import wa from '@/libs/wa'
 import { delay, generateRandomDelay } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
@@ -12,7 +11,7 @@ const useStatusScheduler = () => {
 
   const initializeScheduler = async () => {
     console.log('Initializing Status Scheduler...')
-    // Reset status RUNNING yang mungkin macet menjadi PENDING
+
     const stuckStatuses = await db.userStatuses
       .where('status')
       .equals(StatusState.RUNNING)
@@ -20,15 +19,14 @@ const useStatusScheduler = () => {
     if (stuckStatuses > 0) {
       console.log(`Reset ${stuckStatuses} stuck RUNNING statuses to PENDING.`)
     }
-    await checkScheduled() // Langsung cek jadwal setelah inisialisasi
+    await checkScheduled()
   }
 
   const checkScheduled = async () => {
     if (isProcessing.current) {
-      console.log('StatusScheduler: checkScheduled skipped, processing busy.')
       return
     }
-    console.log('StatusScheduler: Checking for scheduled statuses...')
+
     const now = new Date()
     const dueScheduled = await db.userStatuses
       .where('status')
@@ -50,11 +48,9 @@ const useStatusScheduler = () => {
 
   const init = async () => {
     if (isProcessing.current) {
-      console.log('StatusScheduler: init skipped, already processing.')
       return
     }
     isProcessing.current = true
-    console.log('StatusScheduler: Looking for PENDING status...')
 
     try {
       const statusToPost = await db.userStatuses
@@ -63,14 +59,10 @@ const useStatusScheduler = () => {
         .first()
 
       if (!statusToPost) {
-        console.log('StatusScheduler: No PENDING status found.')
         isProcessing.current = false
         return
       }
 
-      console.log(
-        `StatusScheduler: Processing status ID: ${statusToPost.id}, Name: ${statusToPost.name || 'Unnamed'}`,
-      )
       await postStatus(statusToPost)
     } catch (error) {
       console.error('StatusScheduler: Error during init or posting:', error)
@@ -88,9 +80,8 @@ const useStatusScheduler = () => {
   const postStatus = async (status: UserStatus) => {
     try {
       await db.userStatuses.update(status.id, { status: StatusState.RUNNING })
-      console.log(`StatusScheduler: Status ID ${status.id} set to RUNNING.`)
 
-      await delay(generateRandomDelay(1000, 3000)) // Delay acak sebelum mengirim
+      await delay(generateRandomDelay(1000, 3000))
 
       let result: any
       if (status.type === StatusType.TEXT) {
@@ -135,9 +126,6 @@ const useStatusScheduler = () => {
           status: StatusState.POSTED,
           postedAt: new Date(),
         })
-        console.log(
-          `StatusScheduler: Status ID ${status.id} posted successfully.`,
-        )
       } else {
         throw new Error(
           `Failed to post status ID ${status.id}: ${result?.error || result?.message || 'Unknown WPP error'}`,
@@ -150,21 +138,15 @@ const useStatusScheduler = () => {
       )
       await db.userStatuses.update(status.id, {
         status: StatusState.FAILED,
-        // error: error.message, // Anda mungkin ingin menambahkan field 'error' ke UserStatus
       })
     } finally {
       isProcessing.current = false // Lepas lock
-      console.log(
-        `StatusScheduler: Released lock for status ID ${status.id}. Calling init for next...`,
-      )
+
       await init() // Coba proses item berikutnya
     }
   }
 
   const cancelScheduledStatus = async (statusId: number) => {
-    console.log(
-      `StatusScheduler: Attempting to cancel scheduled status ID: ${statusId}`,
-    )
     const updated = await db.userStatuses
       .where({ id: statusId, status: StatusState.SCHEDULER })
       .modify({
@@ -174,9 +156,6 @@ const useStatusScheduler = () => {
       })
 
     if (updated > 0) {
-      console.log(
-        `StatusScheduler: Status ID ${statusId} cancelled and moved to DRAFT.`,
-      )
     } else {
       console.log(
         `StatusScheduler: Status ID ${statusId} not found or not in SCHEDULER state.`,
@@ -188,7 +167,6 @@ const useStatusScheduler = () => {
     initializeScheduler,
     checkScheduled,
     cancelScheduledStatus,
-    // init, // init mungkin tidak perlu diekspos jika checkScheduled sudah memanggilnya
   }
 }
 
