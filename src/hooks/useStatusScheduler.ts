@@ -10,15 +10,11 @@ const useStatusScheduler = () => {
   const isProcessing = useRef(false)
 
   const initializeScheduler = async () => {
-    console.log('Initializing Status Scheduler...')
-
-    const stuckStatuses = await db.userStatuses
+    await db.userStatuses
       .where('status')
       .equals(StatusState.RUNNING)
       .modify({ status: StatusState.PENDING })
-    if (stuckStatuses > 0) {
-      console.log(`Reset ${stuckStatuses} stuck RUNNING statuses to PENDING.`)
-    }
+
     await checkScheduled()
   }
 

@@ -1,9 +1,7 @@
-// src/components/Pages/Status/Modal/ModalCreateUpdateStatus.tsx
-import InputSendLater from '@/components/Input/InputSendLater' // Impor
+import InputSendLater from '@/components/Input/InputSendLater'
 import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
-import useWa from '@/hooks/useWa'
 import db, { type UserStatus } from '@/libs/db'
 import { Icon } from '@iconify/react'
 import {
@@ -18,16 +16,11 @@ import {
   Text,
   Textarea,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
-import { addMinutes, isFuture } from 'date-fns' // Added isFuture
-import dayjs from 'dayjs' // Untuk mempermudah perbandingan tanggal
+import { addMinutes, isFuture } from 'date-fns'
 import React, { useEffect, useState } from 'react'
 import * as yup from 'yup'
-
-//Diasumsikan useStatusScheduler akan dibuat dan memiliki fungsi triggerProcessing
-// import useStatusScheduler from '@/hooks/useStatusScheduler'; // Placeholder
 
 interface Props {
   opened: boolean
@@ -72,8 +65,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   onClose,
   data = null,
 }) => {
-  const wa = useWa()
-  // const statusScheduler = useStatusScheduler(); // Placeholder
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const form = useForm({
@@ -151,15 +142,13 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       targetDbStatus = StatusState.SCHEDULER
     }
 
-    // Jika "Post Now" atau waktu schedule sudah lewat dan attemptToPost=true
     if (attemptToPost) {
       if (
         !isActuallyScheduled ||
         (isActuallyScheduled && !isFuture(actualScheduledAt!))
       ) {
-        targetDbStatus = StatusState.PENDING // Akan diproses segera
+        targetDbStatus = StatusState.PENDING
       }
-      // Jika dijadwalkan untuk masa depan dan attemptToPost=true, tetap SCHEDULER
     }
 
     let statusPayload: Omit<
@@ -172,7 +161,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           ? text.substring(0, 30)
           : caption?.substring(0, 30) || 'Media Status'),
       type,
-      message: '', // Akan diisi di bawah
+      message: '',
       backgroundColor: type === StatusType.TEXT ? backgroundColor : undefined,
       font: type === StatusType.TEXT ? font : undefined,
       isScheduled: isActuallyScheduled,
@@ -188,7 +177,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         file
       ) {
         const mediaId = await db.media.add({
-          parentId: 0, // Akan diupdate nanti
+          parentId: 0,
           type: Media.STATUS_CONTENT,
           name: file.name,
           file: file,
@@ -201,7 +190,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
         (data.message as any)?.fileId
       ) {
-        // Tidak ada file baru, gunakan media lama
         mediaFileId = (data.message as any).fileId
         statusPayload.message = {
           caption: caption || '',
@@ -255,16 +243,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         ) {
           await db.media.update(mediaFileId, { parentId: statusId })
         }
-      }
-
-      if (attemptToPost && targetDbStatus === StatusState.PENDING) {
-        // statusScheduler.triggerProcessing(); // Placeholder
-        alert('Status will be posted shortly!')
-      } else if (targetDbStatus === StatusState.SCHEDULER) {
-        alert(data ? 'Status re-scheduled!' : 'Status scheduled!')
-      } else {
-        // DRAFT
-        alert(data ? 'Status updated as draft!' : 'Status saved as draft!')
       }
 
       form.reset()
