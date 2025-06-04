@@ -119,12 +119,6 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 >
                   <Text fw={500}>Textarea</Text>
                 </Menu.Item>
-                {/* <Menu.Item // <-- ITEM MENU BARU UNTUK PASSWORD
-                  onClick={modalPassword.toggle}
-                  leftSection={<Icon icon={'tabler:lock'} fontSize={22} />} // Ganti ikon jika perlu
-                >
-                  <Text fw={500}>Password</Text>
-                </Menu.Item> */}
                 <Menu.Item
                   onClick={modalDate.toggle}
                   leftSection={<Icon icon={'tabler:calendar'} fontSize={22} />}

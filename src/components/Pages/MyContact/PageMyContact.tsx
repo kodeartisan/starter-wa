@@ -1,8 +1,7 @@
-// src/components/Pages/MyContact/PageMyContact.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
-import type { Contact } from '@/libs/db' // ContactCustomField and CustomField are implicitly used via relationships
+import type { Contact } from '@/libs/db'
 import db from '@/libs/db'
 import { Icon } from '@iconify/react'
 import {
@@ -168,10 +167,10 @@ const PageMyContact: React.FC = () => {
   }, [staticColumns, dynamicColumns, actionColumn])
 
   const layoutPageWidth = useMemo(() => {
-    const baseWidth = 350 // Lebar dasar untuk kolom statis dan actions
-    const dynamicColumnTotalWidth = dynamicColumns.length * 150 // Asumsi setiap kolom dinamis ~150px
+    const baseWidth = 350
+    const dynamicColumnTotalWidth = dynamicColumns.length * 150
     const calculatedWidth = baseWidth + dynamicColumnTotalWidth
-    return Math.min(Math.max(calculatedWidth, 850), 1600) // Min 720px, Max 1600px
+    return Math.min(Math.max(calculatedWidth, 850), 1600)
   }, [dynamicColumns.length])
 
   const handleExportData = (format: 'csv' | 'xlsx') => {
@@ -183,7 +182,6 @@ const PageMyContact: React.FC = () => {
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
-        // Hanya gunakan kolom statis dan dinamis, abaikan 'actions'
         const accessorKey =
           typeof col.accessor === 'string' ? col.accessor : null
         if (accessorKey) {
@@ -192,8 +190,6 @@ const PageMyContact: React.FC = () => {
               ? col.title
               : accessorKey
           let value = record[accessorKey]
-
-          // Jika kolom adalah password (berdasarkan custom field type), ganti dengan '********'
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )

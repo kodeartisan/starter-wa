@@ -2,7 +2,7 @@
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useWa from '@/hooks/useWa'
-import db, { type Label } from '@/libs/db'
+import db from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
 import { Icon } from '@iconify/react'
 import {
@@ -13,7 +13,7 @@ import {
   PasswordInput,
   Select,
   Switch,
-  Text, // <-- IMPORT Text
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
@@ -311,16 +311,15 @@ const PageContactInfo: React.FC = () => {
           allLabels &&
           allLabels.length > 0 && (
             <MultiSelect
-              mt="md" // Keep margin top for spacing from the element above
+              mt="md"
               label={
-                // <-- MODIFIED LABEL PROP
                 <Group justify="space-between" w="100%">
                   <Text fw={500}>Labels</Text>
                   <ActionIcon
                     variant="subtle"
                     size="sm"
                     onClick={(e) => {
-                      e.stopPropagation() // Prevent MultiSelect from opening if icon is clicked
+                      e.stopPropagation()
                       modalCreateLabel.open()
                     }}
                     title="Add new label"
