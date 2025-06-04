@@ -80,6 +80,17 @@ export interface ContactCustomField {
   value?: string | boolean | Date | null
 }
 
+export interface UserStatus {
+  id: number
+  name?: string
+  type: string
+  message: any
+  createdAt: Date
+  status: string
+  backgroundColor?: string
+  font?: number
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -91,6 +102,7 @@ const db = new Dexie(packageJson.name) as Dexie & {
   contacts: EntityTable<Contact, 'id'>
   customFields: EntityTable<CustomField, 'id'>
   contactCustomFields: EntityTable<ContactCustomField, 'id'>
+  userStatuses: EntityTable<UserStatus, 'id'> // New table for statuses
 }
 
 db.version(1).stores({
@@ -105,6 +117,7 @@ db.version(1).stores({
   contacts: '++id, number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, contactId, customFieldId, value',
+  userStatuses: '++id, name, type, createdAt, status',
 })
 
 export default db

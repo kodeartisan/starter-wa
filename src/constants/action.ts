@@ -1,3 +1,4 @@
+// src/constants/action.ts
 import packageJson from '../../package.json'
 
 export const App = {
@@ -35,6 +36,12 @@ export const Send = {
   FILE: 'Send.FILE',
   POLL: 'Send.POLL',
   VCARD: 'Send.VCARD',
+}
+
+export const Status = {
+  SEND_TEXT_STATUS: 'Status.SEND_TEXT_STATUS',
+  SEND_IMAGE_STATUS: 'Status.SEND_IMAGE_STATUS',
+  SEND_VIDEO_STATUS: 'Status.SEND_VIDEO_STATUS',
 }
 
 export const Window = {
