@@ -199,7 +199,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
       let statusId: number
       if (data && data.id) {
-        // Editing
         statusId = data.id
         const updateData: Partial<UserStatus> = {
           ...statusPayload,
@@ -384,13 +383,13 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </>
             )}
-            <InputSendLater form={form} /> {/* Tambahkan ini */}
+            <InputSendLater form={form} />
           </Stack>
         </Grid.Col>
       </Grid>
       <Group justify="flex-end" mt="xl">
         <Button
-          onClick={() => handleSubmit(false)} // false: Save Draft/Schedule
+          onClick={() => handleSubmit(false)}
           loading={isSubmitting}
           disabled={isSubmitting}
         >

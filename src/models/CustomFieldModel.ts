@@ -30,7 +30,7 @@ const getByContactId = async (contactId: number) => {
     ...field,
     value:
       contactCustomFields.find((c) => c.customFieldId === field.id)?.value ??
-      (field.type === 'toggle' ? false : null), // Pastikan toggle punya default false jika null
+      (field.type === 'toggle' ? false : null),
   }))
 }
 

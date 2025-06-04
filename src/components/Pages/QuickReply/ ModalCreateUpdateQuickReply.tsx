@@ -104,7 +104,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
     const messagePayload = getMessage()
 
     if (data && data.id !== undefined) {
-      // Mode Edit
       await db.quickReplies.update(data.id, {
         name,
         type,
@@ -129,7 +128,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
           .delete()
       }
     } else {
-      // Mode Create
       const quickReplyId = await db.quickReplies.add({
         name,
         type,

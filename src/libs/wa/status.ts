@@ -1,5 +1,4 @@
-// src/libs/wa/status.ts
-import { Action } from '@/constants' // Updated Action constants
+import { Action } from '@/constants'
 import type { Response } from '@/types'
 import { sendToBackgroundViaRelay } from '@plasmohq/messaging'
 import type {

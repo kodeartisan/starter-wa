@@ -1,4 +1,4 @@
-import { Media, Status as StatusState, StatusType } from '@/constants'
+import { Status as StatusState, StatusType } from '@/constants'
 import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
 import wa from '@/libs/wa'
 import { delay, generateRandomDelay } from '@/utils/util'
@@ -39,7 +39,7 @@ const useStatusScheduler = () => {
         `StatusScheduler: Found ${dueScheduled} scheduled statuses due. Changed to PENDING.`,
       )
     }
-    await init() // Coba proses status PENDING
+    await init()
   }
 
   const init = async () => {
@@ -110,7 +110,6 @@ const useStatusScheduler = () => {
           result.status === 'SUCCESS' ||
           (typeof result === 'object' && Object.keys(result).length > 0))
       ) {
-        // Sukses jika ada ID atau ACK OK (WPP.chat.sendTextMessage)
         await db.userStatuses.update(status.id, {
           status: StatusState.POSTED,
           postedAt: new Date(),

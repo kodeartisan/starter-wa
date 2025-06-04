@@ -45,9 +45,9 @@ const includeAdmin = (data: any, isIncludeAdmin: boolean) => {
 
 const onlyMyContact = (data: any, onlyMyContact: boolean) => {
   if (onlyMyContact) {
-    return data.isMyContact === true // Hanya kontakku yang lolos
+    return data.isMyContact === true
   } else {
-    return data.isMyContact !== true // Bukan kontakku yang lolos
+    return data.isMyContact !== true
   }
 }
 

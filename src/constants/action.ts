@@ -1,6 +1,3 @@
-// src/constants/action.ts
-import packageJson from '../../package.json'
-
 export const App = {
   HTTP: 'App.HTPP',
 }

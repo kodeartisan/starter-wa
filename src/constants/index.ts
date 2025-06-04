@@ -1,4 +1,3 @@
-// src/constants/index.ts
 export * as Action from './action'
 export * as Setting from './setting'
 
@@ -10,7 +9,7 @@ export const Page = {
   BROADCAST_TEMPLATE: 'BROADCAST_TEMPLATE',
   BROADCAST_SEGMENTATION: 'BROADCAST_SEGMENTATION',
   BROADCAST_HISTORY: 'BROADCAST_HISTORY',
-  STATUS: 'STATUS', // Existing
+  STATUS: 'STATUS',
   DIRECT_CHAT: 'DIRECT_CHAT',
   QUICK_REPLY: 'QUICK_REPLY',
   MY_CONTACT: 'MY_CONTACT',
@@ -38,7 +37,6 @@ export const Message = {
   POLL: 'POLL',
 }
 
-// Add new StatusType
 export const StatusType = {
   TEXT: 'TEXT_STATUS',
   IMAGE: 'IMAGE_STATUS',
@@ -54,7 +52,7 @@ export const Media = {
   BROADCAST: 'BROADCAST',
   BROADCAST_TEMPLATE: 'BROADCAST_TEMPLATE',
   QUICK_REPLY: 'QUICK_REPLY',
-  STATUS_CONTENT: 'STATUS_CONTENT', // New media type for statuses
+  STATUS_CONTENT: 'STATUS_CONTENT',
 }
 
 export const Status = {
@@ -66,7 +64,6 @@ export const Status = {
   SCHEDULER: 'SCHEDULER',
   CANCELLED: 'CANCELLED',
   PAUSED: 'PAUSED',
-  // Add status states for user-created statuses if needed (e.g., DRAFT, POSTED)
   DRAFT: 'DRAFT',
   POSTED: 'POSTED',
 }

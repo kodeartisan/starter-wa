@@ -1,6 +1,5 @@
-import { Action } from '@/constants' // Action constants
-
-import { response } from '@/utils/response' // Utility for consistent response structure
+import { Action } from '@/constants'
+import { response } from '@/utils/response'
 import { relay } from '@plasmohq/messaging/relay'
 
 const sendTextStatusRelay = () => {
@@ -47,7 +46,7 @@ const sendVideoStatusRelay = () => {
     },
     async (req) => {
       try {
-        const { video, options } = req.body // Similar to image, assuming video is File or base64
+        const { video, options } = req.body
         await WPP.status.sendVideoStatus(video, options)
         return response.success()
       } catch (error: any) {

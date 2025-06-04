@@ -83,15 +83,15 @@ export interface ContactCustomField {
 export interface UserStatus {
   id: number
   name?: string
-  type: string // StatusType
-  message: any // string for TEXT, { caption?: string, fileId?: number } for IMAGE/VIDEO
+  type: string
+  message: any
   createdAt: Date
-  status: string // StatusState: DRAFT, PENDING, RUNNING, POSTED, FAILED, SCHEDULER, CANCELLED
+  status: string
   backgroundColor?: string
   font?: number
-  isScheduled?: boolean // Baru
-  scheduledAt?: Date | null // Baru
-  postedAt?: Date | null // Baru
+  isScheduled?: boolean
+  scheduledAt?: Date | null
+  postedAt?: Date | null
 }
 
 const db = new Dexie(packageJson.name) as Dexie & {
@@ -121,7 +121,7 @@ db.version(1).stores({
   customFields: '++id, name, type',
   contactCustomFields: '++id, contactId, customFieldId, value',
   userStatuses:
-    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt', // Tambahkan field baru
+    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',
 })
 
 export default db
