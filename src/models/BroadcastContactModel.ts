@@ -34,10 +34,7 @@ const getAllStatusPending = async () => {
     .toArray()
 }
 
-// --- MODIFIED ---
-// Removed the reset logic from here
 const getFirstStatusPending = async () => {
-  // Just fetch the first pending contact
   return await db.broadcastContacts
     .where('status')
     .equals(Status.PENDING)

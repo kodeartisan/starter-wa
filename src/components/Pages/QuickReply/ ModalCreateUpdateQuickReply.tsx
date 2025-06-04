@@ -5,19 +5,15 @@ import { Media, Message } from '@/constants'
 import db, { type QuickReply } from '@/libs/db'
 import { formHasErrors, isTypeMessageMedia } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form'
+import _ from 'lodash'
 import React, { useEffect } from 'react'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
   onClose: () => void
   data?: QuickReply | null
 }
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Required'),
-})
 
 const ModalCreateUpdateQuickReply: React.FC<Props> = ({
   opened,
@@ -34,21 +30,20 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
     initialValues: {
       name: '',
     },
-    validate: yupResolver(schema),
+    validate: {
+      // Replaced yupResolver
+      name: (value) => (_.isEmpty(value) ? 'Required' : null),
+    },
   })
 
   useEffect(() => {
     if (opened) {
       if (data) {
         form.setValues({ name: data.name })
-
         const messageData = data.message as any
         const type = data.type
-
         inputMessageForm.reset()
-
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -58,7 +53,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
               'inputImage.caption',
               messageData?.caption || '',
             )
-
             inputMessageForm.setFieldValue('inputImage.file', null)
             break
           case Message.VIDEO:
@@ -73,7 +67,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
               'inputFile.caption',
               messageData?.caption || '',
             )
-
             inputMessageForm.setFieldValue('inputFile.file', null)
             break
           case Message.LOCATION:
@@ -109,7 +102,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
         type,
         message: messagePayload,
       })
-
       const newFileIsSelected =
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||

@@ -263,6 +263,7 @@ const PageMyContact: React.FC = () => {
           <Menu shadow="md" width={180}>
             <Menu.Target>
               <Button
+                size="xs"
                 leftSection={<Icon icon="tabler:download" fontSize={16} />}
                 disabled={processedData.length === 0}
               >

@@ -17,10 +17,10 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form' // yupResolver removed
 import { addMinutes, isFuture } from 'date-fns'
+import _ from 'lodash' // Import lodash
 import React, { useEffect, useState } from 'react'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
@@ -28,45 +28,12 @@ interface Props {
   data?: UserStatus | null
 }
 
-const schema = yup.object().shape({
-  name: yup.string().optional(),
-  type: yup.string().required('Status type is required'),
-  text: yup.string().when('type', {
-    is: StatusType.TEXT,
-    then: (s) => s.required('Text content is required'),
-    otherwise: (s) => s.optional(),
-  }),
-  caption: yup.string().optional(),
-  file: yup.mixed().when('type', {
-    is: (typeVal) =>
-      typeVal === StatusType.IMAGE || typeVal === StatusType.VIDEO,
-    then: (s) =>
-      s.test('file-required', 'File is required', function (value) {
-        if (
-          this.options.context?.editing &&
-          this.options.context?.existingFileId
-        ) {
-          return true
-        }
-        return !!value
-      }),
-    otherwise: (s) => s.optional().nullable(),
-  }),
-  backgroundColor: yup.string().optional(),
-  font: yup.number().optional().min(0).max(10),
-  scheduler: yup.object().shape({
-    enabled: yup.boolean(),
-    scheduledAt: yup.date().nullable(),
-  }),
-})
-
 const ModalCreateUpdateStatus: React.FC<Props> = ({
   opened,
   onClose,
   data = null,
-}) => {
+}: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
-
   const form = useForm({
     initialValues: {
       name: '',
@@ -81,7 +48,22 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         scheduledAt: addMinutes(new Date(), 5),
       },
     },
-    validate: yupResolver(schema),
+    validate: {
+      type: (value) => (_.isEmpty(value) ? 'Status type is required' : null),
+      text: (value, values) =>
+        values.type === StatusType.TEXT && _.isEmpty(value)
+          ? 'Text content is required'
+          : null,
+      file: (value, values) => {
+        if (
+          values.type === StatusType.IMAGE ||
+          values.type === StatusType.VIDEO
+        ) {
+          return !value ? 'File is required' : null
+        }
+        return null
+      },
+    },
   })
 
   useEffect(() => {
@@ -95,7 +77,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
             data.type === StatusType.IMAGE || data.type === StatusType.VIDEO
               ? (data.message as { caption?: string })?.caption || ''
               : '',
-          file: null,
+          file: null, // File is reset, user must re-upload if changing
           backgroundColor: data.backgroundColor || '#008069',
           font: data.font || 1,
           scheduler: {
@@ -116,6 +98,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
+
     setIsSubmitting(true)
     const {
       type,
@@ -169,6 +152,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
     }
 
     let mediaFileId: number | undefined = undefined
+
     try {
       if (type === StatusType.TEXT) {
         statusPayload.message = text
@@ -177,7 +161,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         file
       ) {
         const mediaId = await db.media.add({
-          parentId: 0,
+          parentId: 0, // Temporary, will be updated after status is saved
           type: Media.STATUS_CONTENT,
           name: file.name,
           file: file,
@@ -190,6 +174,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
         (data.message as any)?.fileId
       ) {
+        // No new file uploaded, keep existing fileId
         mediaFileId = (data.message as any).fileId
         statusPayload.message = {
           caption: caption || '',
@@ -199,6 +184,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
       let statusId: number
       if (data && data.id) {
+        // Editing existing status
         statusId = data.id
         const updateData: Partial<UserStatus> = {
           ...statusPayload,
@@ -216,17 +202,20 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
-          file
+          file // A new file was actually uploaded
         ) {
+          // New file uploaded, delete old one if it exists and is different
           const oldFileId = (data.message as any)?.fileId
           if (oldFileId && oldFileId !== mediaFileId) {
             await db.media.delete(oldFileId)
           }
+          // Update parentId of the new media record
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       } else {
+        // Creating new status
         statusId = await db.userStatuses.add({
-          ...(statusPayload as UserStatus),
+          ...(statusPayload as UserStatus), // Cast needed as it's not yet a full UserStatus
           createdAt: new Date(),
           status: targetDbStatus,
           postedAt: targetDbStatus === StatusState.POSTED ? new Date() : null,
@@ -239,10 +228,10 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
         ) {
+          // Update parentId of the new media record
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       }
-
       form.reset()
       onClose()
     } catch (error: any) {
@@ -252,7 +241,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       setIsSubmitting(false)
     }
   }
-
   const fontOptions = [
     { value: '0', label: 'Default (Sans Serif)' },
     { value: '1', label: 'Serif' },
@@ -266,6 +254,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       form.values.scheduler.enabled &&
       form.values.scheduler.scheduledAt &&
       isFuture(form.values.scheduler.scheduledAt)
+
     if (isScheduledForFuture) {
       return data && data.status === StatusState.POSTED
         ? 'Schedule Again'
@@ -330,6 +319,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </Group>
             </Radio.Group>
+
             {form.values.type === StatusType.TEXT && (
               <>
                 <Textarea
@@ -350,13 +340,14 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   placeholder="Select font"
                   data={fontOptions}
                   {...form.getInputProps('font')}
-                  value={form.values.font?.toString()}
+                  value={form.values.font?.toString()} // Ensure value is string for Select
                   onChange={(value) =>
                     form.setFieldValue('font', value ? parseInt(value) : 0)
                   }
                 />
               </>
             )}
+
             {(form.values.type === StatusType.IMAGE ||
               form.values.type === StatusType.VIDEO) && (
               <>

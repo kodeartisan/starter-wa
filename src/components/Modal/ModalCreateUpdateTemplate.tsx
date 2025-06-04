@@ -3,9 +3,9 @@ import { Media, Message } from '@/constants'
 import db, { type BroadcastTemplate } from '@/libs/db'
 import { formHasErrors, isTypeMessageMedia } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form'
+import _ from 'lodash'
 import React, { useEffect } from 'react'
-import * as yup from 'yup'
 import InputMessage from '../Input/Message/InputMessage'
 import useInputMessage from '../Input/Message/useInputMessage'
 
@@ -14,10 +14,6 @@ interface Props {
   onClose: () => void
   data?: BroadcastTemplate | null
 }
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Required'),
-})
 
 const ModalCreateUpdateTemplate: React.FC<Props> = ({
   opened,
@@ -33,7 +29,9 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
     initialValues: {
       name: '',
     },
-    validate: yupResolver(schema),
+    validate: {
+      name: (value) => (_.isEmpty(value) ? 'Required' : null),
+    },
   })
 
   useEffect(() => {
@@ -42,10 +40,8 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
         form.setValues({ name: data.name })
         const messageData = data.message as any
         const type = data.type
-
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -104,7 +100,6 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
         type,
         message: messagePayload,
       })
-
       const newFileIsSelected =
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
@@ -140,14 +135,10 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
         }
       }
     }
-    onClose() // This will trigger the reset in useEffect if opened state changes or use a specific handleClose
+    onClose()
   }
 
   const handleClose = () => {
-    // It's good practice to ensure forms are reset when modal is explicitly closed
-    // The useEffect already handles reset on 'opened' and 'data' change,
-    // but direct onClose call might need it if useEffect doesn't re-trigger correctly for all scenarios.
-    // For this setup, useEffect should cover it.
     onClose()
   }
 

@@ -28,6 +28,7 @@ import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
 import PageBroadcastGroup from './Pages/Broadcast/Group/PageBroadcastGroup'
 import PageBroadcastHistory from './Pages/Broadcast/History/PageBroadcastHistory'
+import PageBroadcast from './Pages/Broadcast/PageBroadcast'
 import PageBroadcastSegmentation from './Pages/Broadcast/Segmentation/PageBroadcastSegmentation'
 import PageBroadcastTemplate from './Pages/Broadcast/Template/PageBroadcastTemplate'
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
@@ -104,9 +105,6 @@ const App: React.FC = () => {
   }, [wa.isReady])
 
   const handleChangeTab = (value: string | null) => {
-    if (Page.BROADCAST === value) {
-      return
-    }
     if (Page.UPGRADE === value) {
       modalUpgrade.toggle()
       return
@@ -210,20 +208,8 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
-      <Tabs.Panel value={Page.BROADCAST_CONTACT}>
-        <PageBroadcastContact />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.BROADCAST_GROUP}>
-        <PageBroadcastGroup />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.BROADCAST_TEMPLATE}>
-        <PageBroadcastTemplate />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.BROADCAST_SEGMENTATION}>
-        <PageBroadcastSegmentation />
-      </Tabs.Panel>
-      <Tabs.Panel value={Page.BROADCAST_HISTORY}>
-        <PageBroadcastHistory />
+      <Tabs.Panel value={Page.BROADCAST}>
+        <PageBroadcast />
       </Tabs.Panel>
       <Tabs.Panel value={Page.STATUS}>
         <PageStatus />

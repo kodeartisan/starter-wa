@@ -12,22 +12,16 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form'
 import _ from 'lodash'
 import React, { useEffect } from 'react'
 import { When } from 'react-if'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
   onClose: () => void
   data?: BroadcastSegmentation | null
 }
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Required'),
-  numbers: yup.array().min(1, 'Required'),
-})
 
 const ModalCreateUpdateSegmentation: React.FC<Props> = ({
   opened,
@@ -40,7 +34,10 @@ const ModalCreateUpdateSegmentation: React.FC<Props> = ({
       type: 'contact',
       numbers: [],
     },
-    validate: yupResolver(schema),
+    validate: {
+      name: (value) => (_.isEmpty(value) ? 'Required' : null),
+      numbers: (value) => (_.isEmpty(value) ? 'Required' : null),
+    },
   })
 
   useEffect(() => {
@@ -59,6 +56,7 @@ const ModalCreateUpdateSegmentation: React.FC<Props> = ({
   }
 
   const handleUpdate = async () => {
+    //@ts-ignore
     const { id, ...rest } = form.values
     await db.broadcastSegmentations.update(id, rest)
   }

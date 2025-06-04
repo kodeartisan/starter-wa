@@ -2,9 +2,9 @@ import Modal from '@/components/Modal/Modal'
 import useLicense from '@/hooks/useLicense'
 import { getStoreId } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form'
+import _ from 'lodash'
 import React, { useState } from 'react'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
@@ -15,15 +15,13 @@ const defaultValues = {
   license: '',
 }
 
-const schema = yup.object().shape({
-  license: yup.string().required('Required'),
-})
-
 const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
   const license = useLicense()
   const form = useForm({
     initialValues: defaultValues,
-    validate: yupResolver(schema),
+    validate: {
+      license: (value) => (_.isEmpty(value) ? 'Required' : null),
+    },
   })
   const [loading, setLoading] = useState<boolean>(false)
 

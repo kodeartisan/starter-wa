@@ -1,10 +1,10 @@
 import Modal from '@/components/Modal/Modal'
 import plans from '@/config/plans'
-import { Button, Card, Chip, Group, Stack, Text, Title } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { Button, Card, Group, Stack, Text, Title } from '@mantine/core'
+import { useForm } from '@mantine/form'
+import _ from 'lodash'
 import React from 'react'
 import { When } from 'react-if'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
@@ -15,14 +15,9 @@ const defaultValues = {
   license: '',
 }
 
-const schema = yup.object().shape({
-  license: yup.string().required(),
-})
-
 const ModalUpgrade: React.FC<Props> = ({ opened, onClose }: Props) => {
   const form = useForm({
     initialValues: defaultValues,
-    validate: yupResolver(schema),
   })
 
   const handleOnClose = () => {
@@ -43,7 +38,6 @@ const ModalUpgrade: React.FC<Props> = ({ opened, onClose }: Props) => {
                     <Text fw={500}>{plan.description}</Text>
                   </Stack>
                 </Group>
-
                 <Group gap={0} align={'flex-end'}>
                   <When condition={plan.placeholderPrice}>
                     <Title

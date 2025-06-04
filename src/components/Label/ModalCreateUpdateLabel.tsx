@@ -2,19 +2,15 @@ import Modal from '@/components/Modal/Modal'
 import type { Label } from '@/libs/db'
 import db from '@/libs/db'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
-import { useForm, yupResolver } from '@mantine/form'
+import { useForm } from '@mantine/form'
+import _ from 'lodash'
 import React from 'react'
-import * as yup from 'yup'
 
 interface Props {
   opened: boolean
   data?: Label | null
   onClose: () => void
 }
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Required').max(12, 'Max 12 characters'),
-})
 
 const ModalCreateUpdateLabel: React.FC<Props> = ({
   opened,
@@ -25,7 +21,18 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
     initialValues: {
       name: '',
     },
-    validate: yupResolver(schema),
+    validate: {
+      // Replaced yupResolver
+      name: (value) => {
+        if (_.isEmpty(value)) {
+          return 'Required'
+        }
+        if (value.length > 12) {
+          return 'Max 12 characters'
+        }
+        return null
+      },
+    },
   })
 
   const handleSubmit = async () => {
