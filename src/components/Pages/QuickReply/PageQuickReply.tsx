@@ -3,7 +3,6 @@ import { Media, Message } from '@/constants'
 import useWa from '@/hooks/useWa'
 import type { QuickReply } from '@/libs/db'
 import db from '@/libs/db'
-// import MediaModel from '@/models/MediaModel'; // Sudah tidak digunakan secara langsung di sini
 import parse from '@/utils/parse'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
@@ -19,24 +18,23 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
-import React, { useState } from 'react' // Import useState
+import React, { useState } from 'react'
 import ModalCreateUpdateQuickReply from './ ModalCreateUpdateQuickReply'
 
 const PageQuickReply: React.FC = () => {
   const wa = useWa()
   const quickReplies = useLiveQuery(() =>
     db.quickReplies.orderBy('name').toArray(),
-  ) // Urutkan berdasarkan nama
+  )
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
   const [editingQuickReply, setEditingQuickReply] = useState<QuickReply | null>(
     null,
-  ) // State untuk edit
+  )
 
   const actions = (quickReply: QuickReply, chat: any) => {
     const formattedNumber = `${chat.phoneNumber}@${chat.id.server}`
     return {
       [Message.TEXT]: async () => {
-        // Pastikan message adalah string untuk Message.TEXT
         const text = await parse.text(
           quickReply.message as string,
           chat.phoneNumber,
@@ -79,10 +77,10 @@ const PageQuickReply: React.FC = () => {
           alert('Document not found')
           return
         }
-        // Untuk FILE, message adalah caption (string)
+
         const caption = quickReply.message as string
         return await wa.send.file(formattedNumber, file.file, {
-          type: 'document', // Seharusnya document, bukan file jika merujuk ke send.file options
+          type: 'document',
           caption: caption,
         })
       },
@@ -112,7 +110,7 @@ const PageQuickReply: React.FC = () => {
       alert('Please select chat')
       return
     }
-    // Pastikan tipe quickReply ada dalam actions sebelum memanggil
+
     if (actions(quickReply, activeChat)[quickReply.type]) {
       const result = await actions(quickReply, activeChat)[quickReply.type]?.()
       console.log('result', result)
@@ -126,27 +124,25 @@ const PageQuickReply: React.FC = () => {
 
   const handleDelete = async (quickReply: QuickReply) => {
     if (!confirm('Are you sure you want to delete this quick reply?')) return
-    if (quickReply.id === undefined) return // Pastikan id ada
+    if (quickReply.id === undefined) return
     await db.quickReplies.delete(quickReply.id)
     await db.media
       .where({ type: Media.QUICK_REPLY, parentId: quickReply.id })
       .delete()
   }
 
-  // Fungsi untuk membuka modal dalam mode edit
   const handleEdit = (quickReply: QuickReply) => {
     setEditingQuickReply(quickReply)
     modalCreateUpdate.open()
   }
 
-  // Fungsi untuk membuka modal dalam mode create
   const handleOpenCreateModal = () => {
-    setEditingQuickReply(null) // Pastikan tidak ada data edit
+    setEditingQuickReply(null)
     modalCreateUpdate.open()
   }
 
   const renderQuickReply = (quickReply: QuickReply) => {
-    if (quickReply.id === undefined) return null // Pastikan id ada
+    if (quickReply.id === undefined) return null
     return (
       <Card withBorder h={120} key={quickReply.id}>
         <Stack justify="space-between" h={'100%'}>
@@ -154,7 +150,6 @@ const PageQuickReply: React.FC = () => {
           <Group justify="space-between">
             <Group gap={4}>
               {' '}
-              {/* Mengurangi gap agar lebih compact */}
               <Badge>{quickReply.type}</Badge>
             </Group>
             <Group gap={0}>
@@ -165,7 +160,7 @@ const PageQuickReply: React.FC = () => {
               >
                 <Icon fontSize={22} icon={'tabler:send'} />
               </ActionIcon>
-              <ActionIcon // Tombol Edit
+              <ActionIcon
                 variant="subtle"
                 color="blue"
                 onClick={() => handleEdit(quickReply)}
@@ -196,7 +191,7 @@ const PageQuickReply: React.FC = () => {
           <Button
             size="xs"
             leftSection={<Icon icon="tabler:plus" fontSize={20} />}
-            onClick={handleOpenCreateModal} // Gunakan fungsi baru
+            onClick={handleOpenCreateModal}
           >
             Add
           </Button>
@@ -207,9 +202,9 @@ const PageQuickReply: React.FC = () => {
         opened={showModalCreateUpdate}
         onClose={() => {
           modalCreateUpdate.close()
-          setEditingQuickReply(null) // Bersihkan state edit saat modal ditutup
+          setEditingQuickReply(null)
         }}
-        data={editingQuickReply} // Kirim data ke modal
+        data={editingQuickReply}
       />
     </LayoutPage>
   )

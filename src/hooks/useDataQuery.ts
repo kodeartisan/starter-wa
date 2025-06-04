@@ -22,7 +22,7 @@ interface Filter {
   field: string
   operator: FilterOperator
   value: any
-  secondValue?: any // For 'between' operator
+  secondValue?: any
 }
 
 interface useDataQueryOptions<T> {

@@ -26,7 +26,7 @@ const ModalPasswordCustomField: React.FC<Props> = ({
 
   const handleSubmit = async () => {
     if (form.validate().hasErrors) return
-    await CustomFieldModel.add(form.values.fieldName, 'password') // Menggunakan tipe 'password'
+    await CustomFieldModel.add(form.values.fieldName, 'password')
     onSubmit()
     onClose()
     form.reset()

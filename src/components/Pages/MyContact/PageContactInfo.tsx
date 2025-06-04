@@ -1,4 +1,3 @@
-// src/components/Pages/MyContact/PageContactInfo.tsx
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useWa from '@/hooks/useWa'

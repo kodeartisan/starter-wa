@@ -62,14 +62,7 @@ const useStatusScheduler = () => {
       await postStatus(statusToPost)
     } catch (error) {
       console.error('StatusScheduler: Error during init or posting:', error)
-      // Jika error terjadi di sini, pastikan status tidak terjebak
-      // Mungkin perlu menandai status sebagai FAILED jika error tidak tertangani di postStatus
     } finally {
-      // Penting untuk memastikan init dipanggil lagi untuk item berikutnya jika ada
-      // Namun, ini sudah ditangani di dalam postStatus.
-      // Jika postStatus melempar error sebelum selesai, isProcessing mungkin perlu di-reset di sini juga.
-      // Untuk sekarang, asumsikan postStatus akan handle reset isProcessing.
-      // Jika init() keluar karena !statusToPost, maka isProcessing di-set false.
     }
   }
 
@@ -136,9 +129,9 @@ const useStatusScheduler = () => {
         status: StatusState.FAILED,
       })
     } finally {
-      isProcessing.current = false // Lepas lock
+      isProcessing.current = false
 
-      await init() // Coba proses item berikutnya
+      await init()
     }
   }
 

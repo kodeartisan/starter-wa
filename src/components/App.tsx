@@ -22,7 +22,7 @@ import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
 import PrivacyListener from './Listeners/PrivacyListener'
-import StatusListener from './Listeners/StatusListener' // <-- BARU: Impor StatusListener
+import StatusListener from './Listeners/StatusListener'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
@@ -89,7 +89,7 @@ const App: React.FC = () => {
       seed.run().then().catch(console.error)
       setIsFirstTime(false).then().catch(console.error)
     }
-  }, [isFirstTime, setIsFirstTime]) // Tambahkan setIsFirstTime ke dependencies
+  }, [isFirstTime])
 
   useEffect(() => {
     ;(async function () {

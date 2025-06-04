@@ -1,11 +1,10 @@
-// src/components/Modal/ModalCreateUpdateTemplate.tsx
 import Modal from '@/components/Modal/Modal'
 import { Media, Message } from '@/constants'
 import db, { type BroadcastTemplate } from '@/libs/db'
-import { formHasErrors, isTypeMessageMedia, resetForms } from '@/utils/util'
+import { formHasErrors, isTypeMessageMedia } from '@/utils/util'
 import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
-import React, { useEffect } from 'react' // Import useEffect
+import React, { useEffect } from 'react'
 import * as yup from 'yup'
 import InputMessage from '../Input/Message/InputMessage'
 import useInputMessage from '../Input/Message/useInputMessage'
@@ -13,7 +12,7 @@ import useInputMessage from '../Input/Message/useInputMessage'
 interface Props {
   opened: boolean
   onClose: () => void
-  data?: BroadcastTemplate | null // Prop for existing template data
+  data?: BroadcastTemplate | null
 }
 
 const schema = yup.object().shape({
@@ -40,12 +39,11 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
   useEffect(() => {
     if (opened) {
       if (data) {
-        // Mode Edit: Modal terbuka dan ada data
         form.setValues({ name: data.name })
         const messageData = data.message as any
         const type = data.type
 
-        inputMessageForm.reset() // Reset to clear previous state, especially file inputs
+        inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
 
         switch (type) {
@@ -57,7 +55,7 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
               'inputImage.caption',
               messageData?.caption || '',
             )
-            inputMessageForm.setFieldValue('inputImage.file', null) // File needs re-upload if changed
+            inputMessageForm.setFieldValue('inputImage.file', null)
             break
           case Message.VIDEO:
             inputMessageForm.setFieldValue(
@@ -67,10 +65,9 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
             inputMessageForm.setFieldValue('inputVideo.file', null)
             break
           case Message.FILE:
-            // Assuming caption is directly message for FILE type based on original save logic
             inputMessageForm.setFieldValue(
               'inputFile.caption',
-              messageData as string, // If messageData is an object: messageData?.caption || ''
+              messageData as string,
             )
             inputMessageForm.setFieldValue('inputFile.file', null)
             break
@@ -81,14 +78,12 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
             inputMessageForm.setFieldValue('inputPoll', messageData)
             break
           default:
-            // Fallback for types not explicitly handled or if messageData is a simple string
             if (typeof messageData === 'string' && !isTypeMessageMedia(type)) {
               inputMessageForm.setFieldValue('inputText', messageData)
             }
             break
         }
       } else {
-        // Mode Create: Modal terbuka, tapi tidak ada data
         form.reset()
         inputMessageForm.reset()
       }
@@ -104,7 +99,6 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
     const messagePayload = getMessage()
 
     if (data && data.id !== undefined) {
-      // Mode Edit
       await db.broadcastTemplates.update(data.id, {
         name,
         type,

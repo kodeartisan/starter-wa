@@ -16,7 +16,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
 import ModalDateCustomField from './ModalDateCustomField'
-import ModalPasswordCustomField from './ModalPasswordCustomField' // <-- IMPORT BARU
+import ModalPasswordCustomField from './ModalPasswordCustomField'
 import ModalSelectCustomField from './ModalSelectCustomField'
 import ModalTextareaCustomField from './ModalTextareaCustomField'
 import ModalTextCustomField from './ModalTextCustomField'
@@ -34,7 +34,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalDate, modalDate] = useDisclosure(false)
   const [showModalSelect, modalSelect] = useDisclosure(false)
   const [showModalToggle, modalToggle] = useDisclosure(false)
-  const [showModalPassword, modalPassword] = useDisclosure(false) // <-- STATE BARU
+  const [showModalPassword, modalPassword] = useDisclosure(false)
 
   const handleDelete = async (customField: CustomField) => {
     if (
@@ -70,11 +70,11 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       case 'toggle':
         iconName = 'tabler:toggle-left'
         break
-      case 'password': // <-- CASE BARU
-        iconName = 'tabler:lock' // Contoh ikon
+      case 'password':
+        iconName = 'tabler:lock'
         break
       default:
-        iconName = 'tabler:question-mark' // Fallback icon
+        iconName = 'tabler:question-mark'
     }
     const capitalizedType =
       customField.type.charAt(0).toUpperCase() + customField.type.slice(1)

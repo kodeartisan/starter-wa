@@ -217,18 +217,17 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
-          file // Hanya jika file baru diupload
+          file
         ) {
           const oldFileId = (data.message as any)?.fileId
           if (oldFileId && oldFileId !== mediaFileId) {
-            await db.media.delete(oldFileId) // Hapus media lama
+            await db.media.delete(oldFileId)
           }
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       } else {
-        // Creating
         statusId = await db.userStatuses.add({
-          ...(statusPayload as UserStatus), // Perlu cast karena createdAt & status & postedAt tidak ada di Omit
+          ...(statusPayload as UserStatus),
           createdAt: new Date(),
           status: targetDbStatus,
           postedAt: targetDbStatus === StatusState.POSTED ? new Date() : null,
@@ -406,7 +405,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               : 'Save Draft'}
         </Button>
         <Button
-          onClick={() => handleSubmit(true)} // true: Attempt to Post or Schedule
+          onClick={() => handleSubmit(true)}
           loading={isSubmitting}
           disabled={isSubmitting}
           color="green"

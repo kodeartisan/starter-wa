@@ -1,4 +1,3 @@
-// src/components/Pages/MyContact/Modal/ModalExportContacts.tsx
 import Modal from '@/components/Modal/Modal'
 import {
   Button,
@@ -40,7 +39,6 @@ const ModalExportContacts: React.FC<Props> = ({
 
   useEffect(() => {
     if (opened) {
-      // Default all columns to checked when modal opens or columns change
       const initialSelection = columns.reduce(
         (acc, col) => {
           acc[col.key] = true
@@ -49,7 +47,7 @@ const ModalExportContacts: React.FC<Props> = ({
         {} as Record<string, boolean>,
       )
       setSelectedColumns(initialSelection)
-      setExportFormat('xlsx') // Default to xlsx
+      setExportFormat('xlsx')
     }
   }, [opened, columns])
 

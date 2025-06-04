@@ -21,7 +21,6 @@ const TabSetting: React.FC = () => {
     { key: 'isMyContact', label: 'My Contact', checked: true },
   ]
 
-  // State untuk mengelola pengaturan kolom
   const [exportColumns, setExportColumns] = useState<Record<string, boolean>>(
     initialColumns.reduce(
       (acc, column) => ({

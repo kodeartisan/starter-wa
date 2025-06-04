@@ -48,8 +48,6 @@ const updateValue = async (
   if (value instanceof Date) {
     valueToStore = value.toISOString()
   }
-  // Nilai boolean akan disimpan langsung sebagai boolean
-  // Nilai string dan null juga disimpan apa adanya
 
   if (existing) {
     // @ts-ignore Dexie handles mixed types for 'value' if table schema allows 'any' or specific types
@@ -71,10 +69,8 @@ const deleteById = async (customFieldId: number): Promise<void> => {
       db.customFields,
       db.contactCustomFields,
       async () => {
-        // Delete all associated contact custom field values
         await db.contactCustomFields.where({ customFieldId }).delete()
 
-        // Delete the custom field itself
         await db.customFields.delete(customFieldId)
       },
     )
@@ -86,7 +82,7 @@ const deleteById = async (customFieldId: number): Promise<void> => {
       `Failed to delete custom field with ID ${customFieldId}:`,
       error,
     )
-    // Optionally, re-throw the error or handle it as needed
+
     throw error
   }
 }

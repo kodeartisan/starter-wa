@@ -1,4 +1,3 @@
-// src/components/Table/TableTemplate.tsx
 import MessageType from '@/components/Datatable/MessageType'
 import { Media, Message } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
@@ -13,10 +12,10 @@ import {
   Stack,
   TextInput,
   Tooltip,
-} from '@mantine/core' // Added Tooltip
+} from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
-import React, { useState } from 'react' // Import useState
+import React, { useState } from 'react'
 import ModalCreateUpdateTemplate from '../Modal/ModalCreateUpdateTemplate'
 
 const TableTemplate: React.FC = () => {
@@ -25,7 +24,7 @@ const TableTemplate: React.FC = () => {
     table: db.broadcastTemplates,
   })
   const [editingTemplate, setEditingTemplate] =
-    useState<BroadcastTemplate | null>(null) // State for template being edited
+    useState<BroadcastTemplate | null>(null)
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
 
   const handleDelete = async (template: BroadcastTemplate) => {
@@ -34,8 +33,6 @@ const TableTemplate: React.FC = () => {
     await db.media
       .where({ type: Media.BROADCAST_TEMPLATE, parentId: template.id })
       .delete()
-    // Optionally, refresh dataQuery if it doesn't update automatically from live query
-    // dataQuery.refresh(); // or similar method if available
   }
 
   const handleEdit = (template: BroadcastTemplate) => {
@@ -45,17 +42,16 @@ const TableTemplate: React.FC = () => {
 
   const handleOpenCreateModal = () => {
     if (license.isFree() && dataQuery.totalRecords >= 1) {
-      // Assuming free plan allows 1 template
       showModalUpgrade()
       return
     }
-    setEditingTemplate(null) // Ensure no data is passed for create mode
+    setEditingTemplate(null)
     modalCreateUpdate.open()
   }
 
   const renderMessage = (broadcastTemplate: BroadcastTemplate) => {
     const { message } = broadcastTemplate
-    // Ensure message is not null or undefined before accessing properties
+
     if (!message) return '-'
 
     const typeContent = {
@@ -64,7 +60,7 @@ const TableTemplate: React.FC = () => {
       [Message.MEDIA]: message.caption,
       [Message.IMAGE]: message.caption,
       [Message.VIDEO]: message.caption,
-      [Message.FILE]: typeof message === 'string' ? message : message.caption, // Adjust if FILE message structure is different
+      [Message.FILE]: typeof message === 'string' ? message : message.caption,
       [Message.BUTTON]: message.title,
       [Message.LIST]: message.title,
       [Message.LOCATION]: message.name,
@@ -108,8 +104,6 @@ const TableTemplate: React.FC = () => {
               accessor: 'message',
               title: 'Message',
               render: renderMessage,
-              // Custom render to truncate or better display message object
-              // render: (record) => <Text truncate>{typeof record.message === 'string' ? record.message : JSON.stringify(record.message)}</Text>
             },
             {
               accessor: 'actions',
@@ -145,7 +139,7 @@ const TableTemplate: React.FC = () => {
         opened={showModalCreateUpdate}
         onClose={() => {
           modalCreateUpdate.close()
-          setEditingTemplate(null) // Clear editing state when modal closes
+          setEditingTemplate(null)
         }}
         data={editingTemplate}
       />

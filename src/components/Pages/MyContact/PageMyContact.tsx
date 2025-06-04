@@ -56,7 +56,6 @@ const PageMyContact: React.FC = () => {
               await db.contacts.delete(contact.id!)
             },
           )
-          // dataQuery.refresh(); // if needed
         } catch (error) {
           console.error('Failed to delete contact or its custom fields:', error)
           alert('Failed to delete contact. Please try again.')
@@ -93,11 +92,11 @@ const PageMyContact: React.FC = () => {
         sortable: true,
         render: (record) => {
           const value = record[`cf_${cf.id}`]
-          // MODIFIKASI DI SINI UNTUK TIPE PASSWORD
+
           if (cf.type === 'password') {
             return <Text c="dimmed">********</Text>
           }
-          // AKHIR MODIFIKASI
+
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
           if (typeof value === 'boolean')
@@ -295,7 +294,7 @@ const PageMyContact: React.FC = () => {
             recordsPerPage={dataQuery.pageSize}
             page={dataQuery.page}
             onPageChange={dataQuery.setPage}
-            fetching={dataQuery.data === undefined} // atau dataQuery.isLoading
+            fetching={dataQuery.data === undefined}
             sortStatus={
               dataQuery.sort
                 ? {

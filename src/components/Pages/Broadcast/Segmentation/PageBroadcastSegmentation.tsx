@@ -49,7 +49,7 @@ const PageBroadcastSegmentation: React.FC = () => {
               placeholder={`Search by ${dataQuery.searchField}...`}
               size="sm"
               value={dataQuery.search}
-              onChange={(e) => dataQuery.setSearch(e.currentTarget.value)} // Debounced search
+              onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
             />
             <Button
               size="xs"

@@ -1,4 +1,3 @@
-// src/components/Pages/MyContact/Modal/ModalSelectCustomField.tsx
 import Modal from '@/components/Modal/Modal'
 import CustomFieldModel from '@/models/CustomFieldModel'
 import {

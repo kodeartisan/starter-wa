@@ -1,8 +1,8 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { Media, Status as StatusState, StatusType } from '@/constants'
+import { Status as StatusState, StatusType } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
-import useStatusScheduler from '@/hooks/useStatusScheduler' // <-- BARU
-import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
+import useStatusScheduler from '@/hooks/useStatusScheduler'
+import db, { type UserStatus } from '@/libs/db'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -86,7 +86,7 @@ const PageStatus: React.FC = () => {
     try {
       await db.userStatuses.update(status.id, {
         status: StatusState.PENDING,
-        isScheduled: false, // Jika diposting sekarang, tidak lagi dianggap terjadwa
+        isScheduled: false,
         scheduledAt: null,
       })
     } catch (error: any) {
