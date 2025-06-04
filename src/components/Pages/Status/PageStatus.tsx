@@ -1,16 +1,14 @@
-// src/components/Pages/Status/PageStatus.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Status as StatusState, StatusType } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
+import useStatusScheduler from '@/hooks/useStatusScheduler' // <-- BARU
 import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
-import waStatusAPI from '@/libs/wa/status'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Badge,
   Box,
   Button,
-  // Center, // No longer needed for custom empty state
   Group,
   LoadingOverlay,
   ScrollArea,
@@ -20,6 +18,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useState } from 'react'
@@ -30,6 +29,7 @@ const PageStatus: React.FC = () => {
     useDisclosure(false)
   const [editingStatus, setEditingStatus] = useState<UserStatus | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const statusScheduler = useStatusScheduler()
 
   const dataQuery = useDataQuery<UserStatus>({
     table: db.userStatuses,
@@ -38,27 +38,9 @@ const PageStatus: React.FC = () => {
     initialSort: { field: 'createdAt', direction: 'desc' },
   })
 
-  const mediaFiles =
-    useLiveQuery(async () => {
-      if (!dataQuery.data || dataQuery.data.length === 0)
-        return new Map<number, MediaRecord>()
-      const mediaIds = dataQuery.data
-        .filter(
-          (status) =>
-            (status.type === StatusType.IMAGE ||
-              status.type === StatusType.VIDEO) &&
-            (status.message as any)?.fileId,
-        )
-        .map((status) => (status.message as any).fileId as number)
-
-      if (mediaIds.length === 0) return new Map<number, MediaRecord>()
-      const mediaRecords = await db.media.where('id').anyOf(mediaIds).toArray()
-      return new Map(mediaRecords.map((media) => [media.id, media]))
-    }, [dataQuery.data]) || new Map<number, MediaRecord>()
-
   const handleCreateNew = () => {
     setEditingStatus(null)
-    modalCreateUpdateHandlers.open()
+    modalCreateUpdateHandlers.toggle()
   }
 
   const handleEdit = (status: UserStatus) => {
@@ -67,71 +49,66 @@ const PageStatus: React.FC = () => {
   }
 
   const handleDelete = async (statusId: number) => {
-    if (confirm('Are you sure you want to delete this status?')) {
+    const statusToDelete = await db.userStatuses.get(statusId)
+    if (!statusToDelete) return
+
+    if (
+      confirm(
+        `Are you sure you want to delete this status: "${statusToDelete.name || 'Unnamed Status'}"?`,
+      )
+    ) {
       setIsLoading(true)
       try {
-        const statusToDelete = await db.userStatuses.get(statusId)
         if (
-          statusToDelete &&
           (statusToDelete.type === StatusType.IMAGE ||
-            statusToDelete.type === StatusType.VIDEO)
+            statusToDelete.type === StatusType.VIDEO) &&
+          (statusToDelete.message as any)?.fileId
         ) {
-          const fileId = (statusToDelete.message as any)?.fileId
+          const fileId = (statusToDelete.message as any).fileId
           if (fileId) {
             await db.media.delete(fileId)
           }
         }
+
         await dataQuery._delete(statusId)
-        alert('Status deleted.')
       } catch (error) {
         console.error('Failed to delete status:', error)
-        alert('Could not delete status.')
       } finally {
         setIsLoading(false)
       }
     }
   }
 
-  const handlePostStatus = async (status: UserStatus) => {
-    if (!confirm('Are you sure you want to post this status to WhatsApp?'))
+  const handlePostStatusNow = async (status: UserStatus) => {
+    if (!confirm('Are you sure you want to post this status to WhatsApp now?'))
       return
     setIsLoading(true)
     try {
-      let result
-      if (status.type === StatusType.TEXT) {
-        result = await waStatusAPI.sendTextStatus(status.message as string, {
-          backgroundColor: status.backgroundColor,
-          font: status.font,
-        })
-      } else if (
-        (status.type === StatusType.IMAGE ||
-          status.type === StatusType.VIDEO) &&
-        (status.message as any)?.fileId
-      ) {
-        const media = mediaFiles.get((status.message as any).fileId)
-        if (!media || !media.file) {
-          throw new Error('Media file not found for this status.')
-        }
-        const caption = (status.message as { caption?: string })?.caption
-        if (status.type === StatusType.IMAGE) {
-          result = await waStatusAPI.sendImageStatus(media.file, { caption })
-        } else {
-          // VIDEO
-          result = await waStatusAPI.sendVideoStatus(media.file, { caption })
-        }
-      } else {
-        throw new Error('Invalid status type or missing media for posting.')
-      }
-
-      if (result && result.status === 'SUCCESS') {
-        await db.userStatuses.update(status.id, { status: StatusState.POSTED })
-        alert('Status posted successfully!')
-      } else {
-        alert(`Failed to post status: ${result?.error || 'Unknown error'}`)
-      }
+      await db.userStatuses.update(status.id, {
+        status: StatusState.PENDING,
+        isScheduled: false, // Jika diposting sekarang, tidak lagi dianggap terjadwa
+        scheduledAt: null,
+      })
     } catch (error: any) {
-      console.error('Error posting status:', error)
-      alert(`Error posting status: ${error.message}`)
+      console.error('Error queueing status for posting:', error)
+      alert(`Error: ${error.message}`)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleCancelSchedule = async (statusId: number) => {
+    if (
+      !confirm(
+        'Are you sure you want to cancel this scheduled status? It will be moved to drafts.',
+      )
+    )
+      return
+    setIsLoading(true)
+    try {
+      await statusScheduler.cancelScheduledStatus(statusId)
+    } catch (error: any) {
+      console.error('Error cancelling schedule:', error)
     } finally {
       setIsLoading(false)
     }
@@ -208,17 +185,60 @@ const PageStatus: React.FC = () => {
     },
     {
       accessor: 'status',
-      title: 'Status',
+      title: 'Status Info',
       render: (status) => (
-        <Badge
-          color={status.status === StatusState.POSTED ? 'green' : 'gray'}
-          variant="light"
-        >
-          {status.status}
-        </Badge>
+        <Stack gap={4}>
+          <Badge
+            color={
+              status.status === StatusState.POSTED
+                ? 'green'
+                : status.status === StatusState.SCHEDULER
+                  ? 'blue'
+                  : status.status === StatusState.FAILED
+                    ? 'red'
+                    : status.status === StatusState.PENDING ||
+                        status.status === StatusState.RUNNING
+                      ? 'yellow'
+                      : 'gray'
+            }
+            variant="light"
+          >
+            {status.status}
+          </Badge>
+          {status.isScheduled &&
+            status.scheduledAt &&
+            status.status === StatusState.SCHEDULER && (
+              <Tooltip
+                label={`Scheduled for: ${dayjs(status.scheduledAt).format('DD MMM YYYY, HH:mm')}`}
+              >
+                <Text size="xs" c="dimmed">
+                  <Icon
+                    icon="tabler:clock"
+                    fontSize={12}
+                    style={{ verticalAlign: 'middle', marginRight: '2px' }}
+                  />
+                  {dayjs(status.scheduledAt).format('DD/MM HH:mm')}
+                </Text>
+              </Tooltip>
+            )}
+          {status.status === StatusState.POSTED && status.postedAt && (
+            <Tooltip
+              label={`Posted on: ${dayjs(status.postedAt).format('DD MMM YYYY, HH:mm')}`}
+            >
+              <Text size="xs" c="dimmed">
+                <Icon
+                  icon="tabler:circle-check"
+                  fontSize={12}
+                  style={{ verticalAlign: 'middle', marginRight: '2px' }}
+                />
+                {dayjs(status.postedAt).format('DD/MM HH:mm')}
+              </Text>
+            </Tooltip>
+          )}
+        </Stack>
       ),
       sortable: true,
-      width: 100,
+      width: 150,
     },
     {
       accessor: 'actions',
@@ -227,21 +247,49 @@ const PageStatus: React.FC = () => {
       width: 120,
       render: (status: UserStatus) => (
         <Group gap={4} justify="flex-end" wrap="nowrap">
-          <Tooltip label="Post to WhatsApp">
-            <ActionIcon
-              variant="subtle"
-              color="teal"
-              onClick={() => handlePostStatus(status)}
-              disabled={isLoading || status.status === StatusState.POSTED}
+          {status.status === StatusState.SCHEDULER && (
+            <Tooltip label="Cancel Schedule">
+              <ActionIcon
+                variant="subtle"
+                color="orange"
+                onClick={() => handleCancelSchedule(status.id)}
+                disabled={isLoading}
+              >
+                <Icon icon="tabler:calendar-off" fontSize={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          {(status.status === StatusState.DRAFT ||
+            status.status === StatusState.FAILED ||
+            (status.status === StatusState.SCHEDULER &&
+              dayjs(status.scheduledAt).isAfter(new Date()))) && (
+            <Tooltip
+              label={
+                status.status === StatusState.SCHEDULER
+                  ? 'Post Now'
+                  : 'Post to WhatsApp'
+              }
             >
-              <Icon icon="tabler:upload" fontSize={18} />
-            </ActionIcon>
-          </Tooltip>
+              <ActionIcon
+                variant="subtle"
+                color="teal"
+                onClick={() => handlePostStatusNow(status)}
+                disabled={isLoading}
+              >
+                <Icon icon="tabler:upload" fontSize={18} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           <Tooltip label="Edit">
             <ActionIcon
               variant="subtle"
               color="blue"
               onClick={() => handleEdit(status)}
+              disabled={
+                isLoading ||
+                status.status === StatusState.RUNNING ||
+                status.status === StatusState.PENDING
+              }
             >
               <Icon icon="tabler:edit" fontSize={18} />
             </ActionIcon>
@@ -251,6 +299,11 @@ const PageStatus: React.FC = () => {
               variant="subtle"
               color="red"
               onClick={() => handleDelete(status.id)}
+              disabled={
+                isLoading ||
+                status.status === StatusState.RUNNING ||
+                status.status === StatusState.PENDING
+              }
             >
               <Icon icon="tabler:trash" fontSize={18} />
             </ActionIcon>
@@ -264,11 +317,9 @@ const PageStatus: React.FC = () => {
     <LayoutPage title="My Status">
       <LoadingOverlay visible={isLoading || dataQuery.data === undefined} />
       <Stack style={{ height: '100%' }}>
-        {' '}
-        {/* Ensure Stack can manage height for flexGrow */}
         <Group justify="space-between" mb="md">
           <TextInput
-            placeholder={`Search by ${dataQuery.searchField}...`}
+            placeholder={`Search by ${dataQuery.searchField || 'name'}...`}
             value={dataQuery.search}
             size="sm"
             onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
@@ -283,10 +334,8 @@ const PageStatus: React.FC = () => {
           </Button>
         </Group>
         <ScrollArea style={{ flexGrow: 1 }}>
-          {' '}
-          {/* Changed to flexGrow */}
           <DataTable
-            records={dataQuery.data || []} // Ensure records is always an array
+            records={dataQuery.data || []}
             columns={columns}
             totalRecords={dataQuery.totalRecords}
             recordsPerPage={dataQuery.pageSize}
@@ -300,20 +349,20 @@ const PageStatus: React.FC = () => {
                   }
                 : undefined
             }
-            onSortStatusChange={(status) => {
-              if (typeof status.columnAccessor === 'string') {
-                dataQuery.toggleSort(status.columnAccessor)
+            onSortStatusChange={(sortStatus) => {
+              if (typeof sortStatus.columnAccessor === 'string') {
+                dataQuery.toggleSort(sortStatus.columnAccessor)
               }
             }}
             fetching={dataQuery.data === undefined}
-            minHeight={300} // Matched with PageMyContact
+            minHeight={300}
             withTableBorder
             borderRadius="sm"
             shadow="xs"
             striped
             highlightOnHover
             verticalAlign="top"
-            noRecordsText="No statuses found yet. Click 'Create Status' to get started!" // Added noRecordsText
+            noRecordsText="No statuses found yet. Click 'Create Status' to get started!"
           />
         </ScrollArea>
       </Stack>

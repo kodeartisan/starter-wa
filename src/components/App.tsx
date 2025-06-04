@@ -22,6 +22,7 @@ import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
 import PrivacyListener from './Listeners/PrivacyListener'
+import StatusListener from './Listeners/StatusListener' // <-- BARU: Impor StatusListener
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcastContact from './Pages/Broadcast/Contact/PageBroadcastContact'
@@ -88,7 +89,7 @@ const App: React.FC = () => {
       seed.run().then().catch(console.error)
       setIsFirstTime(false).then().catch(console.error)
     }
-  }, [isFirstTime])
+  }, [isFirstTime, setIsFirstTime]) // Tambahkan setIsFirstTime ke dependencies
 
   useEffect(() => {
     ;(async function () {
@@ -102,7 +103,7 @@ const App: React.FC = () => {
     })()
   }, [wa.isReady])
 
-  const handleChangeTab = (value: string) => {
+  const handleChangeTab = (value: string | null) => {
     if (Page.BROADCAST === value) {
       return
     }
@@ -114,7 +115,6 @@ const App: React.FC = () => {
       modalActivation.toggle()
       return
     }
-
     if (Page.DIRECT_CHAT === value) {
       modalDirectChat.toggle()
       return
@@ -282,11 +282,9 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.PRIVACY}>
         <PagePrivacy />
       </Tabs.Panel>
-
       <Tabs.Panel value={Page.FAQ}>
         <PageFaq />
       </Tabs.Panel>
-
       <Tabs.Panel value={Page.PROFILE}>
         <PageProfile />
       </Tabs.Panel>
@@ -313,7 +311,6 @@ const App: React.FC = () => {
           </Tabs>
         </Group>
       </When>
-
       <ModalUpgrade opened={showModalUpgrade} onClose={modalUpgrade.close} />
       <ModalActivation
         opened={showModalActivation}
@@ -325,6 +322,7 @@ const App: React.FC = () => {
       />
       <BroadcastListener />
       <PrivacyListener />
+      <StatusListener />
     </>
   )
 }

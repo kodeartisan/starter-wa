@@ -1,20 +1,18 @@
 // src/components/Pages/Status/Modal/ModalCreateUpdateStatus.tsx
-import Upload from '@/components/Input/Message/Upload' // Reusing Upload component
+import InputSendLater from '@/components/Input/InputSendLater' // Impor
+import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
 import useWa from '@/hooks/useWa'
 import db, { type UserStatus } from '@/libs/db'
-import { blobToBase64 } from '@/utils/convert'
-import { Icon } from '@iconify/react' // Added Icon import
+import { Icon } from '@iconify/react'
 import {
   Button,
-  Center,
   ColorInput,
   Grid,
   Group,
   LoadingOverlay,
-  NumberInput,
-  Radio, // Added Radio import
+  Radio,
   Select,
   Stack,
   Text,
@@ -23,8 +21,13 @@ import {
   Title,
 } from '@mantine/core'
 import { useForm, yupResolver } from '@mantine/form'
-import React, { useEffect, useMemo, useState } from 'react'
+import { addMinutes, isFuture } from 'date-fns' // Added isFuture
+import dayjs from 'dayjs' // Untuk mempermudah perbandingan tanggal
+import React, { useEffect, useState } from 'react'
 import * as yup from 'yup'
+
+//Diasumsikan useStatusScheduler akan dibuat dan memiliki fungsi triggerProcessing
+// import useStatusScheduler from '@/hooks/useStatusScheduler'; // Placeholder
 
 interface Props {
   opened: boolean
@@ -40,12 +43,12 @@ const schema = yup.object().shape({
     then: (s) => s.required('Text content is required'),
     otherwise: (s) => s.optional(),
   }),
-  caption: yup.string().optional(), // File validation is handled by the Upload component and during submission
+  caption: yup.string().optional(),
   file: yup.mixed().when('type', {
-    is: (type) => type === StatusType.IMAGE || type === StatusType.VIDEO,
+    is: (typeVal) =>
+      typeVal === StatusType.IMAGE || typeVal === StatusType.VIDEO,
     then: (s) =>
       s.test('file-required', 'File is required', function (value) {
-        // If editing and data.message.fileId exists, file is not required to change
         if (
           this.options.context?.editing &&
           this.options.context?.existingFileId
@@ -57,7 +60,11 @@ const schema = yup.object().shape({
     otherwise: (s) => s.optional().nullable(),
   }),
   backgroundColor: yup.string().optional(),
-  font: yup.number().optional().min(0).max(10), // Assuming WPP.Font_t values are within this range
+  font: yup.number().optional().min(0).max(10),
+  scheduler: yup.object().shape({
+    enabled: yup.boolean(),
+    scheduledAt: yup.date().nullable(),
+  }),
 })
 
 const ModalCreateUpdateStatus: React.FC<Props> = ({
@@ -66,22 +73,22 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const wa = useWa()
+  // const statusScheduler = useStatusScheduler(); // Placeholder
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const form = useForm({
     initialValues: {
-      name: data?.name || '',
-      type: data?.type || StatusType.TEXT,
-      text:
-        data && data.type === StatusType.TEXT ? (data.message as string) : '',
-      caption:
-        data &&
-        (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO)
-          ? (data.message as { caption?: string })?.caption || ''
-          : '',
+      name: '',
+      type: StatusType.TEXT,
+      text: '',
+      caption: '',
       file: null as File | null,
-      backgroundColor: data?.backgroundColor || '#008069', // Default WA green
-      font: data?.font || 1,
+      backgroundColor: '#008069',
+      font: 1,
+      scheduler: {
+        enabled: false,
+        scheduledAt: addMinutes(new Date(), 5),
+      },
     },
     validate: yupResolver(schema),
   })
@@ -97,36 +104,82 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
             data.type === StatusType.IMAGE || data.type === StatusType.VIDEO
               ? (data.message as { caption?: string })?.caption || ''
               : '',
-          file: null, // File needs re-upload if changed or use existing
+          file: null,
           backgroundColor: data.backgroundColor || '#008069',
           font: data.font || 1,
+          scheduler: {
+            enabled: data.isScheduled || false,
+            scheduledAt: data.scheduledAt || addMinutes(new Date(), 5),
+          },
         })
       } else {
         form.reset()
+        form.setFieldValue('scheduler', {
+          enabled: false,
+          scheduledAt: addMinutes(new Date(), 5),
+        })
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  const handleSubmit = async (postStatus: boolean = false) => {
+  const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
-    const { type, text, caption, file, name, backgroundColor, font } =
-      form.values
+    const {
+      type,
+      text,
+      caption,
+      file,
+      name,
+      backgroundColor,
+      font,
+      scheduler,
+    } = form.values
 
-    let statusPayload: Omit<UserStatus, 'id' | 'createdAt' | 'status'> = {
+    let targetDbStatus: string = StatusState.DRAFT
+    let isActuallyScheduled = false
+    let actualScheduledAt = null
+
+    if (
+      scheduler.enabled &&
+      scheduler.scheduledAt &&
+      isFuture(scheduler.scheduledAt)
+    ) {
+      isActuallyScheduled = true
+      actualScheduledAt = scheduler.scheduledAt
+      targetDbStatus = StatusState.SCHEDULER
+    }
+
+    // Jika "Post Now" atau waktu schedule sudah lewat dan attemptToPost=true
+    if (attemptToPost) {
+      if (
+        !isActuallyScheduled ||
+        (isActuallyScheduled && !isFuture(actualScheduledAt!))
+      ) {
+        targetDbStatus = StatusState.PENDING // Akan diproses segera
+      }
+      // Jika dijadwalkan untuk masa depan dan attemptToPost=true, tetap SCHEDULER
+    }
+
+    let statusPayload: Omit<
+      UserStatus,
+      'id' | 'createdAt' | 'status' | 'postedAt'
+    > = {
       name:
         name ||
         (type === StatusType.TEXT
           ? text.substring(0, 30)
           : caption?.substring(0, 30) || 'Media Status'),
       type,
-      message: '',
+      message: '', // Akan diisi di bawah
       backgroundColor: type === StatusType.TEXT ? backgroundColor : undefined,
       font: type === StatusType.TEXT ? font : undefined,
+      isScheduled: isActuallyScheduled,
+      scheduledAt: actualScheduledAt,
     }
-    let mediaFileId: number | undefined = undefined
 
+    let mediaFileId: number | undefined = undefined
     try {
       if (type === StatusType.TEXT) {
         statusPayload.message = text
@@ -135,7 +188,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         file
       ) {
         const mediaId = await db.media.add({
-          parentId: 0, // Will be updated after statusId is known
+          parentId: 0, // Akan diupdate nanti
           type: Media.STATUS_CONTENT,
           name: file.name,
           file: file,
@@ -148,7 +201,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
         (data.message as any)?.fileId
       ) {
-        // No new file, but existing media
+        // Tidak ada file baru, gunakan media lama
         mediaFileId = (data.message as any).fileId
         statusPayload.message = {
           caption: caption || '',
@@ -158,34 +211,44 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
       let statusId: number
       if (data && data.id) {
-        // Editing existing status
+        // Editing
         statusId = data.id
-        await db.userStatuses.update(data.id, {
+        const updateData: Partial<UserStatus> = {
           ...statusPayload,
+          status: targetDbStatus,
           message:
             type === StatusType.TEXT
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
-        })
-        // Update parentId if media was involved
+        }
+        if (targetDbStatus === StatusState.POSTED)
+          updateData.postedAt = new Date()
+
+        await db.userStatuses.update(data.id, updateData)
+
         if (
           mediaFileId &&
-          (type === StatusType.IMAGE || type === StatusType.VIDEO)
+          (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
+          file // Hanya jika file baru diupload
         ) {
+          const oldFileId = (data.message as any)?.fileId
+          if (oldFileId && oldFileId !== mediaFileId) {
+            await db.media.delete(oldFileId) // Hapus media lama
+          }
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       } else {
-        // Creating new status
+        // Creating
         statusId = await db.userStatuses.add({
-          ...statusPayload,
+          ...(statusPayload as UserStatus), // Perlu cast karena createdAt & status & postedAt tidak ada di Omit
+          createdAt: new Date(),
+          status: targetDbStatus,
+          postedAt: targetDbStatus === StatusState.POSTED ? new Date() : null,
           message:
             type === StatusType.TEXT
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
-          createdAt: new Date(),
-          status: StatusState.DRAFT, // Default to draft
         })
-        // Update parentId if media was involved
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
@@ -194,36 +257,16 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
       }
 
-      if (postStatus) {
-        let result
-        if (type === StatusType.TEXT) {
-          result = await wa.status.sendTextStatus(text, {
-            backgroundColor,
-            font,
-          })
-        } else if (type === StatusType.IMAGE && mediaFileId) {
-          const mediaRecord = await db.media.get(mediaFileId)
-          if (mediaRecord)
-            result = await wa.status.sendImageStatus(mediaRecord.file, {
-              caption,
-            })
-        } else if (type === StatusType.VIDEO && mediaFileId) {
-          const mediaRecord = await db.media.get(mediaFileId)
-          if (mediaRecord)
-            result = await wa.status.sendVideoStatus(mediaRecord.file, {
-              caption,
-            })
-        }
-
-        if (result && result.status === 'SUCCESS') {
-          await db.userStatuses.update(statusId, { status: StatusState.POSTED })
-          alert('Status posted successfully!')
-        } else {
-          alert(`Failed to post status: ${result?.error || 'Unknown error'}`)
-        }
+      if (attemptToPost && targetDbStatus === StatusState.PENDING) {
+        // statusScheduler.triggerProcessing(); // Placeholder
+        alert('Status will be posted shortly!')
+      } else if (targetDbStatus === StatusState.SCHEDULER) {
+        alert(data ? 'Status re-scheduled!' : 'Status scheduled!')
       } else {
-        alert(data ? 'Status updated!' : 'Status saved as draft!')
+        // DRAFT
+        alert(data ? 'Status updated as draft!' : 'Status saved as draft!')
       }
+
       form.reset()
       onClose()
     } catch (error: any) {
@@ -242,6 +285,21 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
     { value: '4', label: 'Funky' },
   ]
 
+  const getSubmitButtonLabel = () => {
+    const isScheduledForFuture =
+      form.values.scheduler.enabled &&
+      form.values.scheduler.scheduledAt &&
+      isFuture(form.values.scheduler.scheduledAt)
+    if (isScheduledForFuture) {
+      return data && data.status === StatusState.POSTED
+        ? 'Schedule Again'
+        : 'Schedule Post'
+    }
+    return data && data.status === StatusState.POSTED
+      ? 'Post Again'
+      : 'Save & Post Now'
+  }
+
   return (
     <Modal
       opened={opened}
@@ -255,8 +313,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       <LoadingOverlay visible={isSubmitting} />
       <Grid>
         <Grid.Col span={12}>
-          {' '}
-          {/* Adjusted span to take full width */}
           <Stack>
             <TextInput
               label="Status Name (Optional)"
@@ -298,7 +354,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </Group>
             </Radio.Group>
-
             {form.values.type === StatusType.TEXT && (
               <>
                 <Textarea
@@ -317,10 +372,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 <Select
                   label="Font Style"
                   placeholder="Select font"
-                  //@ts-ignore
                   data={fontOptions}
                   {...form.getInputProps('font')}
-                  value={form.values.font?.toString()} // Select expects string value
+                  value={form.values.font?.toString()}
                   onChange={(value) =>
                     form.setFieldValue('font', value ? parseInt(value) : 0)
                   }
@@ -353,26 +407,33 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </>
             )}
+            <InputSendLater form={form} /> {/* Tambahkan ini */}
           </Stack>
         </Grid.Col>
       </Grid>
       <Group justify="flex-end" mt="xl">
         <Button
-          onClick={() => handleSubmit(false)}
+          onClick={() => handleSubmit(false)} // false: Save Draft/Schedule
           loading={isSubmitting}
           disabled={isSubmitting}
         >
-          {data ? 'Update Draft' : 'Save Draft'}
+          {data
+            ? form.values.scheduler.enabled &&
+              isFuture(form.values.scheduler.scheduledAt!)
+              ? 'Update Schedule'
+              : 'Update Draft'
+            : form.values.scheduler.enabled &&
+                isFuture(form.values.scheduler.scheduledAt!)
+              ? 'Save Schedule'
+              : 'Save Draft'}
         </Button>
         <Button
-          onClick={() => handleSubmit(true)}
+          onClick={() => handleSubmit(true)} // true: Attempt to Post or Schedule
           loading={isSubmitting}
           disabled={isSubmitting}
           color="green"
         >
-          {data && data.status === StatusState.POSTED
-            ? 'Post Again'
-            : 'Save & Post Status'}
+          {getSubmitButtonLabel()}
         </Button>
       </Group>
     </Modal>
