@@ -47,7 +47,6 @@ const ModalBroadcastGroup: React.FC<Props> = ({
   const form = useForm({
     initialValues: defaultValues,
     validate: {
-      name: (value) => (_.isEmpty(value) ? 'Broadcast name is required' : null),
       numbers: (value) => {
         if (_.isEmpty(value)) {
           return 'At least one group is required'
@@ -201,7 +200,6 @@ const ModalBroadcastGroup: React.FC<Props> = ({
         <TextInput
           label="Broadcast Name"
           placeholder="e.g., Marketing Campaign"
-          required
           {...form.getInputProps('name')}
         />
         <InputGroup form={form} showSegmentation />

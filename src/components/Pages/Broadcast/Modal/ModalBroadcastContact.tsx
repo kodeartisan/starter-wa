@@ -207,8 +207,7 @@ const ModalBroadcastContact: React.FC<Props> = ({
         <InputSendLater form={form} />
         <Group justify="flex-end" mt="lg">
           <Button
-            leftSection={<Icon icon="tabler:send" fontSize={24} />}
-            size="md"
+            leftSection={<Icon icon="tabler:send" fontSize={18} />}
             onClick={handleSendBroadcast}
           >
             {form.values.scheduler.enabled &&

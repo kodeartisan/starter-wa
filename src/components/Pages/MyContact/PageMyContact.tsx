@@ -263,8 +263,7 @@ const PageMyContact: React.FC = () => {
           <Menu shadow="md" width={180}>
             <Menu.Target>
               <Button
-                size="xs"
-                leftSection={<Icon icon="tabler:download" fontSize={16} />}
+                leftSection={<Icon icon="tabler:download" fontSize={18} />}
                 disabled={processedData.length === 0}
               >
                 Export
@@ -273,15 +272,15 @@ const PageMyContact: React.FC = () => {
             <Menu.Dropdown>
               <Menu.Item
                 onClick={() => handleExportData('csv')}
-                leftSection={<Icon icon="tabler:file-type-csv" fontSize={14} />}
+                leftSection={<Icon icon="tabler:file-type-csv" fontSize={18} />}
               >
-                Export as CSV
+                <Text fw={500}>Export as CSV</Text>
               </Menu.Item>
               <Menu.Item
                 onClick={() => handleExportData('xlsx')}
-                leftSection={<Icon icon="tabler:file-type-xls" fontSize={14} />}
+                leftSection={<Icon icon="tabler:file-type-xls" fontSize={18} />}
               >
-                Export as XLSX
+                <Text fw={500}> Export as XLSX</Text>
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>

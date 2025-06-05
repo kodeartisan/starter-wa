@@ -36,7 +36,9 @@ const theme = createTheme({
   cursorType: 'pointer',
   components: {
     Button: Button.extend({
-      defaultProps: {},
+      defaultProps: {
+        size: 'sm',
+      },
     }),
 
     FileInput: FileInput.extend({

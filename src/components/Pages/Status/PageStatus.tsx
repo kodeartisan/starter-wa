@@ -326,9 +326,8 @@ const PageStatus: React.FC = () => {
             leftSection={<Icon icon="tabler:search" fontSize={16} />}
           />
           <Button
-            leftSection={<Icon icon="tabler:plus" />}
+            leftSection={<Icon icon="tabler:plus" fontSize={16} />}
             onClick={handleCreateNew}
-            size="xs"
           >
             Create Status
           </Button>

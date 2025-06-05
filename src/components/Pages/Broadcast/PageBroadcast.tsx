@@ -310,19 +310,19 @@ const PageBroadcast: React.FC = () => {
           />
           <Menu shadow="md" width={200}>
             <Menu.Target>
-              <Button size="xs" leftSection={<Icon icon="tabler:plus" />}>
+              <Button leftSection={<Icon icon="tabler:plus" fontSize={18} />}>
                 Create Broadcast
               </Button>
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Item
-                leftSection={<Icon icon="tabler:user-plus" fontSize={20} />}
+                leftSection={<Icon icon="tabler:user-plus" fontSize={18} />}
                 onClick={modalBroadcastContactHandlers.open}
               >
                 <Text fw={500}>Contact</Text>
               </Menu.Item>
               <Menu.Item
-                leftSection={<Icon icon="tabler:users-group" fontSize={20} />}
+                leftSection={<Icon icon="tabler:users-group" fontSize={18} />}
                 onClick={modalBroadcastGroupHandlers.open}
               >
                 <Text fw={500}>Group</Text>
