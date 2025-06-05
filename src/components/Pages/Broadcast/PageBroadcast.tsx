@@ -308,27 +308,29 @@ const PageBroadcast: React.FC = () => {
             onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
             leftSection={<Icon icon="tabler:search" fontSize={16} />}
           />
-          <Menu shadow="md" width={200}>
-            <Menu.Target>
-              <Button leftSection={<Icon icon="tabler:plus" fontSize={18} />}>
-                Create Broadcast
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item
-                leftSection={<Icon icon="tabler:user-plus" fontSize={18} />}
-                onClick={modalBroadcastContactHandlers.open}
-              >
-                <Text fw={500}>Contact</Text>
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<Icon icon="tabler:users-group" fontSize={18} />}
-                onClick={modalBroadcastGroupHandlers.open}
-              >
-                <Text fw={500}>Group</Text>
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Group>
+            <Menu shadow="md" width={200}>
+              <Menu.Target>
+                <Button leftSection={<Icon icon="tabler:plus" fontSize={18} />}>
+                  Create Broadcast
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<Icon icon="tabler:user-plus" fontSize={18} />}
+                  onClick={modalBroadcastContactHandlers.open}
+                >
+                  <Text fw={500}>Contact</Text>
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<Icon icon="tabler:users-group" fontSize={18} />}
+                  onClick={modalBroadcastGroupHandlers.open}
+                >
+                  <Text fw={500}>Group</Text>
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
         </Group>
         <DataTable
           records={dataQuery.data}
