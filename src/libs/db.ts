@@ -12,6 +12,7 @@ export interface Media {
 
 export interface Broadcast {
   id: number
+  name?: string | null
   type: string
   message: any
   isTyping: boolean
@@ -110,7 +111,7 @@ const db = new Dexie(packageJson.name) as Dexie & {
 
 db.version(1).stores({
   media: '++id, parentId, type, name, file, ext',
-  broadcasts: '++id, type, message, isTyping, isScheduler, status',
+  broadcasts: '++id, name, type, message, isTyping, isScheduler, status',
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',
