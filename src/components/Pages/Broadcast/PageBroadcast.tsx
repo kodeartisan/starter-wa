@@ -1,4 +1,3 @@
-// src/components/Pages/Broadcast/PageBroadcast.tsx
 import MessageStatus from '@/components/Datatable/MessageStatus'
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
@@ -8,7 +7,7 @@ import useBroadcast from '@/hooks/useBroadcast'
 import useDataQuery from '@/hooks/useDataQuery'
 import type { Broadcast } from '@/libs/db'
 import db from '@/libs/db'
-import { goToBroadcastHistory, truncate } from '@/utils/util'
+import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -307,7 +306,7 @@ const PageBroadcast: React.FC = () => {
       <Stack style={{ height: '100%' }}>
         <Group justify="space-between" mb="md">
           <TextInput
-            placeholder={`Search by Name or ID...`}
+            placeholder={`Search by Name`}
             value={dataQuery.search}
             size="sm"
             onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
@@ -321,16 +320,16 @@ const PageBroadcast: React.FC = () => {
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Item
-                leftSection={<Icon icon="tabler:user-plus" fontSize={18} />}
+                leftSection={<Icon icon="tabler:user-plus" fontSize={20} />}
                 onClick={modalBroadcastContactHandlers.open}
               >
-                Contact
+                <Text fw={500}>Contact</Text>
               </Menu.Item>
               <Menu.Item
-                leftSection={<Icon icon="tabler:users-plus" fontSize={18} />}
+                leftSection={<Icon icon="tabler:users-group" fontSize={20} />}
                 onClick={modalBroadcastGroupHandlers.open}
               >
-                Group
+                <Text fw={500}>Group</Text>
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
@@ -366,7 +365,7 @@ const PageBroadcast: React.FC = () => {
           verticalAlign="top"
         />
       </Stack>
-      {/* Modals */}
+
       <ModalBroadcastContact
         opened={showModalBroadcastContact}
         onClose={modalBroadcastContactHandlers.close}

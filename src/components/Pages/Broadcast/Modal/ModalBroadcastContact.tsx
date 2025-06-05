@@ -4,9 +4,14 @@ import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
-import useBroadcast from '@/hooks/useBroadcast'
+import { Media, Status } from '@/constants'
 import useLicense from '@/hooks/useLicense'
-import { formHasErrors, showModalUpgrade } from '@/utils/util'
+import db, { type BroadcastContact } from '@/libs/db'
+import {
+  formHasErrors,
+  isTypeMessageMedia,
+  showModalUpgrade,
+} from '@/utils/util'
 import { Icon } from '@iconify/react'
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -35,14 +40,11 @@ const ModalBroadcastContact: React.FC<Props> = ({
   onClose,
   onSuccess,
 }) => {
-  const broadcastHook = useBroadcast()
   const license = useLicense()
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const form = useForm({
     initialValues: defaultValues,
     validate: {
-      name: (value) => (value.trim() ? null : 'Broadcast name is required'),
       numbers: (value) => {
         if (_.isEmpty(value)) {
           return 'At least one number is required'
@@ -58,7 +60,9 @@ const ModalBroadcastContact: React.FC<Props> = ({
           if (license.isFree() && value) {
             form.setFieldValue('scheduler.enabled', false) // Reset if free user tries to enable
             showModalUpgrade()
-            return 'Scheduling is a Pro feature.'
+            // Returning null here as the action (showing upgrade modal and resetting field) is the primary feedback.
+            // Or, you could return an error message if preferred.
+            return 'Scheduler is a Pro feature.'
           }
           return null
         },
@@ -103,16 +107,88 @@ const ModalBroadcastContact: React.FC<Props> = ({
 
   const handleSendBroadcast = async () => {
     if (formHasErrors(form, inputMessageForm)) {
+      return
     }
-
-    setIsSubmitting(true)
-
     try {
-    } catch (error) {
+      const { name, numbers, isTyping, scheduler } = form.values
+      const { type: messageType } = inputMessageForm.values
+      const messageContent = getMessage()
+
+      let broadcastStatus = Status.PENDING
+      let isSchedulerEffectivelyEnabled = scheduler.enabled
+      let scheduleTime: Date | null = null
+
+      if (
+        scheduler.enabled &&
+        scheduler.scheduledAt &&
+        isFuture(new Date(scheduler.scheduledAt))
+      ) {
+        broadcastStatus = Status.SCHEDULER
+        scheduleTime = new Date(scheduler.scheduledAt)
+      } else if (scheduler.enabled) {
+        isSchedulerEffectivelyEnabled = false
+        broadcastStatus = Status.PENDING
+      }
+
+      await db.transaction(
+        'rw',
+        db.broadcasts,
+        db.broadcastContacts,
+        db.media,
+        async () => {
+          const newBroadcastId = await db.broadcasts.add({
+            name: name.trim() || `Broadcast - ${new Date().toLocaleString()}`,
+            type: messageType,
+            message: messageContent,
+            isTyping: isTyping,
+            isScheduler: isSchedulerEffectivelyEnabled,
+            status: broadcastStatus,
+          })
+
+          if (typeof newBroadcastId !== 'number') {
+            console.error('Failed to get a valid ID for the new broadcast.')
+            throw new Error(
+              'Failed to create broadcast record and get a valid ID.',
+            )
+          }
+
+          if (isTypeMessageMedia(messageType)) {
+            const fileToUpload =
+              inputMessageForm.values.inputImage.file ||
+              inputMessageForm.values.inputVideo.file ||
+              inputMessageForm.values.inputFile.file
+
+            if (fileToUpload) {
+              await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
+            } else {
+              console.warn(
+                'Media message type selected, but no file provided in the form.',
+              )
+              throw new Error('A file is required for media type broadcasts.')
+            }
+          }
+
+          const contactsToAdd: Omit<BroadcastContact, 'id'>[] = numbers.map(
+            (number: string) => ({
+              broadcastId: newBroadcastId,
+              number: number.includes('@') ? number : `${number}@c.us`,
+              name: null,
+              status: broadcastStatus,
+              scheduledAt: scheduleTime,
+              sendAt: null,
+              error: null,
+            }),
+          )
+          await db.broadcastContacts.bulkAdd(contactsToAdd)
+          return newBroadcastId
+        },
+      )
+      onClose()
+      form.reset()
+      inputMessageForm.reset()
+    } catch (error: any) {
       console.error('Failed to send broadcast:', error)
       alert(`Error creating broadcast: ${error.message || 'Unknown error'}`)
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -134,8 +210,6 @@ const ModalBroadcastContact: React.FC<Props> = ({
             leftSection={<Icon icon="tabler:send" fontSize={24} />}
             size="md"
             onClick={handleSendBroadcast}
-            loading={isSubmitting}
-            disabled={isSubmitting}
           >
             {form.values.scheduler.enabled &&
             form.values.scheduler.scheduledAt &&
