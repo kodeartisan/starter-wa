@@ -155,7 +155,6 @@ const PageBroadcast: React.FC = () => {
 
   const columns = useMemo<DataTableColumn<Broadcast>[]>(
     () => [
-      { accessor: 'id', title: 'ID', width: 70, sortable: true },
       {
         accessor: 'name',
         title: 'Name',
@@ -299,10 +298,7 @@ const PageBroadcast: React.FC = () => {
   )
 
   return (
-    <LayoutPage title="Broadcast" width={700}>
-      <LoadingOverlay
-        visible={dataQuery.data === undefined && !dataQuery.totalRecords}
-      />
+    <LayoutPage title="Broadcast" width={850}>
       <Stack style={{ height: '100%' }}>
         <Group justify="space-between" mb="md">
           <TextInput
@@ -373,14 +369,13 @@ const PageBroadcast: React.FC = () => {
           modalBroadcastContactHandlers.close()
         }}
       />
-      {/* <ModalBroadcastGroup
+      <ModalBroadcastGroup
         opened={showModalBroadcastGroup}
         onClose={modalBroadcastGroupHandlers.close}
         onSuccess={() => {
           modalBroadcastGroupHandlers.close()
-          goToBroadcastHistory() // or dataQuery.setPage(1) to refresh current view
         }}
-      /> */}
+      />
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}
