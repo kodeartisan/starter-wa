@@ -34,7 +34,6 @@ const InputTextarea: React.FC<Props> = ({
   const applyFormat = (startTag: string, endTag: string = '') => {
     const textarea = textareaRef.current
     if (!textarea) return
-
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     const selectedText = value.substring(start, end)
@@ -45,7 +44,6 @@ const InputTextarea: React.FC<Props> = ({
       endTag +
       value.substring(end)
     onChange(newText)
-
     setTimeout(() => {
       if (textarea) {
         const newPosition = start + startTag.length + (selectedText.length || 0)
@@ -53,6 +51,10 @@ const InputTextarea: React.FC<Props> = ({
         textarea.setSelectionRange(newPosition, newPosition)
       }
     }, 0)
+  }
+
+  const insertSpintaxExample = () => {
+    applyFormat('{option1|option2}')
   }
 
   const handleEmojiSelect = (emojiData) => {
@@ -63,12 +65,10 @@ const InputTextarea: React.FC<Props> = ({
   const insertVariable = (variable: string) => {
     const textarea = textareaRef.current
     if (!textarea) return
-
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     const newText = value.substring(0, start) + variable + value.substring(end)
     onChange(newText)
-
     setTimeout(() => {
       if (textarea) {
         const newPosition = start + variable.length
@@ -109,28 +109,6 @@ const InputTextarea: React.FC<Props> = ({
     )
   }
 
-  const renderPreviewToolbar = () => {
-    return (
-      <Popover
-        opened={showPreview}
-        onChange={setShowPreview}
-        position="right-end"
-      >
-        <Popover.Target>
-          <Tooltip label="Preview" position="top">
-            <ActionIcon
-              onClick={() => setShowPreview((o) => !o)}
-              variant="subtle"
-            >
-              <Icon icon="tabler:eye" width={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Popover.Target>
-        <Popover.Dropdown p={0}>Preview</Popover.Dropdown>
-      </Popover>
-    )
-  }
-
   return (
     <Stack gap={3}>
       <Group justify="space-between">
@@ -158,26 +136,17 @@ const InputTextarea: React.FC<Props> = ({
               <Icon icon="tabler:code" width={18} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Bulleted List" position="top">
-            <ActionIcon onClick={() => applyFormat('\n- ')} variant="subtle">
-              <Icon icon="tabler:list" width={18} />
+          <Tooltip
+            label="Use Spintax for message variations. Example: {Hello|Hi}"
+            position="top"
+            multiline
+            w={220}
+          >
+            <ActionIcon onClick={insertSpintaxExample} variant="subtle">
+              <Icon icon="tabler:arrows-shuffle" fontSize={18} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Numbered List" position="top">
-            <ActionIcon onClick={() => applyFormat('\n1. ')} variant="subtle">
-              <Icon icon="tabler:list-numbers" width={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Quote" position="top">
-            <ActionIcon onClick={() => applyFormat('\n> ')} variant="subtle">
-              <Icon icon="tabler:blockquote" width={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Inline Code" position="top">
-            <ActionIcon onClick={() => applyFormat('`', '`')} variant="subtle">
-              <Icon icon="tabler:code-minus" width={18} />
-            </ActionIcon>
-          </Tooltip>
+
           {renderEmojiToolbar()}
         </Group>
       </Group>
@@ -186,7 +155,10 @@ const InputTextarea: React.FC<Props> = ({
           ref={textareaRef}
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}
-          placeholder={placeholder}
+          placeholder={
+            placeholder ||
+            'Write a message... Try variations with Spintax: {Hi|Hello}'
+          }
           minRows={6}
           autosize
           styles={{
@@ -211,7 +183,6 @@ const InputTextarea: React.FC<Props> = ({
           </Group>
         )}
       </Stack>
-
       {error && (
         <Text c="red" size="sm">
           {error}
