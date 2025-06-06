@@ -61,7 +61,7 @@ const InputGroup: React.FC<Props> = ({
                 <Loader size={12} />
               </When>
             </Group>
-            <When condition={showSegmentation}>
+            {/* <When condition={showSegmentation}>
               <Group mb={6}>
                 <Tooltip label="Input from segmentation" position="top">
                   <Button
@@ -73,7 +73,7 @@ const InputGroup: React.FC<Props> = ({
                   </Button>
                 </Tooltip>
               </Group>
-            </When>
+            </When> */}
           </Group>
         }
         data={keyValueGroups}

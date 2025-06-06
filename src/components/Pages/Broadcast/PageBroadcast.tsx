@@ -5,7 +5,8 @@ import ModalDetailHistory from '@/components/Modal/ModalDetailHistory'
 import { Media, Message, Status } from '@/constants'
 import useBroadcast from '@/hooks/useBroadcast'
 import useDataQuery from '@/hooks/useDataQuery'
-import type { Broadcast } from '@/libs/db'
+import useLicense from '@/hooks/useLicense'
+import type { Broadcast, BroadcastContact } from '@/libs/db'
 import db from '@/libs/db'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
@@ -16,17 +17,20 @@ import {
   Button,
   Group,
   LoadingOverlay,
-  Menu, // Import Menu
+  Menu,
   Stack,
   Text,
   TextInput,
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
+import FileSaver from 'file-saver'
 import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
+import * as XLSX from 'xlsx'
 import ModalBroadcastContact from './Modal/ModalBroadcastContact'
 import ModalBroadcastGroup from './Modal/ModalBroadcastGroup'
 
@@ -34,24 +38,26 @@ const PageBroadcast: React.FC = () => {
   const dataQuery = useDataQuery<Broadcast>({
     table: db.broadcasts,
     initialPageSize: 10,
-    searchField: 'name', // Can also search by name now
-    initialSort: { field: 'id', direction: 'desc' },
+    searchField: 'name',
+    initialSort: { field: 'id', direction: 'asc' },
   })
-  const broadcastHook = useBroadcast()
 
+  const broadcastHook = useBroadcast()
   const [showModalBroadcastContact, modalBroadcastContactHandlers] =
     useDisclosure(false)
   const [showModalBroadcastGroup, modalBroadcastGroupHandlers] =
     useDisclosure(false)
   const [showModalDetailHistory, modalDetailHistoryHandlers] =
     useDisclosure(false)
-
+  const [isExporting, setIsExporting] = useState(false)
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
+
   const allBroadcastContacts = useLiveQuery(
     () => db.broadcastContacts.toArray(),
     [],
   )
+  const license = useLicense()
 
   const handleViewDetails = (broadcast: Broadcast) => {
     setDetailBroadcastData(broadcast)
@@ -67,7 +73,9 @@ const PageBroadcast: React.FC = () => {
   const handleDelete = async (broadcast: Broadcast) => {
     if (
       confirm(
-        `Are you sure you want to delete broadcast "${broadcast.name || `ID ${broadcast.id}`}"? This will also delete all its recipient statuses and any associated media.`,
+        `Are you sure you want to delete broadcast "${
+          broadcast.name || `ID ${broadcast.id}`
+        }"? This will also delete all its recipient statuses and any associated media.`,
       )
     ) {
       try {
@@ -90,6 +98,85 @@ const PageBroadcast: React.FC = () => {
         console.error('Failed to delete broadcast:', error)
         alert('Failed to delete broadcast.')
       }
+    }
+  }
+
+  const handleExport = async (broadcast: Broadcast, format: 'csv' | 'xlsx') => {
+    setIsExporting(true)
+    try {
+      const contacts = await db.broadcastContacts
+        .where({ broadcastId: broadcast.id })
+        .toArray()
+
+      if (contacts.length === 0) {
+        alert('No data to export.')
+        return
+      }
+
+      const isGroupBroadcast =
+        contacts.length > 0 && contacts[0].number.includes('@g.us')
+
+      let dataForExport
+      if (isGroupBroadcast) {
+        dataForExport = contacts.map((c: BroadcastContact) => ({
+          'Group Name': c.name || c.number.split('@')[0],
+          Status: c.status,
+          'Sent At': c.sendAt
+            ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
+            : '-',
+          Error: c.error || '-',
+        }))
+      } else {
+        dataForExport = contacts.map((c: BroadcastContact) => ({
+          Number: c.number.split('@')[0],
+          Name: c.name || '-',
+          Status: c.status,
+          'Sent At': c.sendAt
+            ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
+            : '-',
+          Error: c.error || '-',
+        }))
+      }
+
+      if (license.isFree()) {
+        dataForExport = dataForExport.map((item, index) =>
+          index >= 10 ? _.mapValues(item, () => '********') : item,
+        )
+      }
+
+      const filename = `broadcast_${
+        broadcast.name || broadcast.id
+      }_${new Date().toISOString().slice(0, 10)}`
+
+      if (format === 'xlsx') {
+        const worksheet = XLSX.utils.json_to_sheet(dataForExport)
+        const workbook = XLSX.utils.book_new()
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Broadcast Results')
+        XLSX.writeFile(workbook, `${filename}.xlsx`)
+      } else if (format === 'csv') {
+        if (dataForExport.length === 0) return
+
+        const headers = Object.keys(dataForExport[0] || {})
+        const csvContent = [
+          headers.join(','),
+          ...dataForExport.map((row) =>
+            headers
+              .map(
+                (header) =>
+                  `"${String(row[header] ?? '').replace(/"/g, '""')}"`,
+              )
+              .join(','),
+          ),
+        ].join('\n')
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+        FileSaver.saveAs(blob, `${filename}.csv`)
+      }
+    } catch (error) {
+      console.error('Failed to export broadcast data:', error)
+      alert('An error occurred during export.')
+    } finally {
+      setIsExporting(false)
     }
   }
 
@@ -128,6 +215,7 @@ const PageBroadcast: React.FC = () => {
     const relevantContacts = allBroadcastContacts.filter(
       (c) => c.broadcastId === broadcastId,
     )
+
     const success = relevantContacts.filter(
       (c) => c.status === Status.SUCCESS,
     ).length
@@ -209,22 +297,26 @@ const PageBroadcast: React.FC = () => {
               <Text size="xs">Total: {stats.total}</Text>
               {stats.success > 0 && (
                 <Text size="xs" c="green">
-                  Success: {stats.success}
+                  {' '}
+                  Success: {stats.success}{' '}
                 </Text>
               )}
               {(stats.pending > 0 || stats.running > 0) && (
                 <Text size="xs" c="yellow">
-                  Pending/Running: {stats.pending + stats.running}
+                  {' '}
+                  Pending/Running: {stats.pending + stats.running}{' '}
                 </Text>
               )}
               {stats.failed > 0 && (
                 <Text size="xs" c="red">
-                  Failed: {stats.failed}
+                  {' '}
+                  Failed: {stats.failed}{' '}
                 </Text>
               )}
               {stats.scheduled > 0 && (
                 <Text size="xs" c="blue">
-                  Scheduled: {stats.scheduled}
+                  {' '}
+                  Scheduled: {stats.scheduled}{' '}
                 </Text>
               )}
             </Stack>
@@ -261,6 +353,21 @@ const PageBroadcast: React.FC = () => {
                 <Icon icon="tabler:eye" />
               </ActionIcon>
             </Tooltip>
+            <Menu shadow="md" position="left" withArrow>
+              <Menu.Target>
+                <ActionIcon variant="subtle">
+                  <Icon icon="tabler:download" />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item onClick={() => handleExport(broadcast, 'csv')}>
+                  <Text>Export as CSV</Text>
+                </Menu.Item>
+                <Menu.Item onClick={() => handleExport(broadcast, 'xlsx')}>
+                  <Text>Export as XLSX</Text>
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
             {[Status.PENDING, Status.RUNNING, Status.SCHEDULER].includes(
               broadcast.status,
             ) && (
@@ -296,9 +403,8 @@ const PageBroadcast: React.FC = () => {
     ],
     [allBroadcastContacts],
   )
-
   return (
-    <LayoutPage title="Broadcast" width={850}>
+    <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>
         <Group justify="space-between" mb="md">
           <TextInput
@@ -312,7 +418,8 @@ const PageBroadcast: React.FC = () => {
             <Menu shadow="md" width={200}>
               <Menu.Target>
                 <Button leftSection={<Icon icon="tabler:plus" fontSize={18} />}>
-                  Create Broadcast
+                  {' '}
+                  Create Broadcast{' '}
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
@@ -332,36 +439,42 @@ const PageBroadcast: React.FC = () => {
             </Menu>
           </Group>
         </Group>
-        <DataTable
-          records={dataQuery.data}
-          columns={columns}
-          totalRecords={dataQuery.totalRecords}
-          recordsPerPage={dataQuery.pageSize}
-          page={dataQuery.page}
-          onPageChange={dataQuery.setPage}
-          sortStatus={
-            dataQuery.sort
-              ? {
-                  columnAccessor: dataQuery.sort.field,
-                  direction: dataQuery.sort.direction,
-                }
-              : undefined
-          }
-          onSortStatusChange={(status) => {
-            if (typeof status.columnAccessor === 'string') {
-              dataQuery.toggleSort(status.columnAccessor)
+        <Box style={{ position: 'relative' }}>
+          <LoadingOverlay
+            visible={isExporting || dataQuery.data === undefined}
+            zIndex={1000}
+            overlayProps={{ radius: 'sm', blur: 2 }}
+          />
+          <DataTable
+            records={dataQuery.data}
+            columns={columns}
+            totalRecords={dataQuery.totalRecords}
+            recordsPerPage={dataQuery.pageSize}
+            page={dataQuery.page}
+            onPageChange={dataQuery.setPage}
+            sortStatus={
+              dataQuery.sort
+                ? {
+                    columnAccessor: dataQuery.sort.field,
+                    direction: dataQuery.sort.direction,
+                  }
+                : undefined
             }
-          }}
-          fetching={dataQuery.data === undefined}
-          minHeight={200}
-          noRecordsText="No broadcasts found"
-          striped
-          highlightOnHover
-          withTableBorder
-          borderRadius="sm"
-          shadow="xs"
-          verticalAlign="top"
-        />
+            onSortStatusChange={(status) => {
+              if (typeof status.columnAccessor === 'string') {
+                dataQuery.toggleSort(status.columnAccessor)
+              }
+            }}
+            minHeight={200}
+            noRecordsText="No broadcasts found"
+            striped
+            highlightOnHover
+            withTableBorder
+            borderRadius="sm"
+            shadow="xs"
+            verticalAlign="top"
+          />
+        </Box>
       </Stack>
 
       <ModalBroadcastContact

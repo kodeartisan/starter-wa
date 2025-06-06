@@ -17,7 +17,7 @@ import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
-import React, { useState } from 'react'
+import React from 'react'
 
 const defaultValues = {
   name: '',
@@ -198,10 +198,9 @@ const ModalBroadcastContact: React.FC<Props> = ({
         <TextInput
           label="Broadcast Name"
           placeholder="e.g., Weekly Newsletter"
-          required
           {...form.getInputProps('name')}
         />
-        <InputContact form={form} />
+        <InputContact form={form} showSegmentation={false} />
         <InputMessage form={inputMessageForm} />
         <InputTyping form={form} />
         <InputSendLater form={form} />
