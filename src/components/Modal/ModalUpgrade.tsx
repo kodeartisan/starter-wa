@@ -85,8 +85,8 @@ const ModalUpgrade: React.FC<Props> = ({ opened, onClose }: Props) => {
     <Modal
       opened={opened}
       onClose={handleOnClose}
-      w={1300}
-      p={'xl'}
+      w={1000}
+      p={'md'}
       withCloseButton
     >
       <Stack py={'xl'}>
