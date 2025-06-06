@@ -59,6 +59,7 @@ export interface QuickReply {
   name: string
   type: string
   message: any
+  pinned?: number
 }
 
 export interface Contact {
@@ -117,7 +118,7 @@ db.version(1).stores({
   broadcastTemplates: '++id, name, type, message',
   broadcastSegmentations: '++id, name, type, numbers',
   labels: '++id, label, value, show, custom, numbers',
-  quickReplies: '++id, name, type, message',
+  quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, contactId, customFieldId, value',

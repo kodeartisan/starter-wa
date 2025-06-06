@@ -1,3 +1,4 @@
+import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Message } from '@/constants'
 import useWa from '@/hooks/useWa'
@@ -8,28 +9,33 @@ import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
-  Badge,
   Box,
   Button,
   Card,
+  Center,
   Group,
   Stack,
   Text,
+  TextInput,
+  Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { When } from 'react-if'
 import ModalCreateUpdateQuickReply from './ ModalCreateUpdateQuickReply'
 
 const PageQuickReply: React.FC = () => {
   const wa = useWa()
-  const quickReplies = useLiveQuery(() =>
-    db.quickReplies.orderBy('name').toArray(),
+  const quickReplies = useLiveQuery(
+    () => db.quickReplies.toArray(),
+    [], // Fetch all, sort later
   )
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
   const [editingQuickReply, setEditingQuickReply] = useState<QuickReply | null>(
     null,
   )
+  const [searchQuery, setSearchQuery] = useState('')
 
   const actions = (quickReply: QuickReply, chat: any) => {
     const formattedNumber = `${chat.phoneNumber}@${chat.id.server}`
@@ -77,7 +83,6 @@ const PageQuickReply: React.FC = () => {
           alert('Document not found')
           return
         }
-
         const caption = quickReply.message as string
         return await wa.send.file(formattedNumber, file.file, {
           type: 'document',
@@ -105,20 +110,24 @@ const PageQuickReply: React.FC = () => {
   }
 
   const handleSend = async (quickReply: QuickReply) => {
-    const activeChat = await wa.chat.getActiveChat()
-    if (!activeChat) {
-      alert('Please select chat')
-      return
-    }
-
-    if (actions(quickReply, activeChat)[quickReply.type]) {
-      const result = await actions(quickReply, activeChat)[quickReply.type]?.()
-      console.log('result', result)
-    } else {
-      console.error(
-        `No action defined for quick reply type: ${quickReply.type}`,
-      )
-      alert(`Cannot send quick reply: unsupported type "${quickReply.type}".`)
+    try {
+      const activeChat = await wa.chat.getActiveChat()
+      if (!activeChat) {
+        alert('Please select a chat first.')
+        return
+      }
+      const action = actions(quickReply, activeChat)[quickReply.type]
+      if (action) {
+        await action()
+      } else {
+        console.error(
+          `No action defined for quick reply type: ${quickReply.type}`,
+        )
+        alert(`Cannot send quick reply: unsupported type "${quickReply.type}".`)
+      }
+    } catch (error) {
+      console.error('Failed to send quick reply:', error)
+      alert('An error occurred while sending the quick reply.')
     }
   }
 
@@ -141,62 +150,182 @@ const PageQuickReply: React.FC = () => {
     modalCreateUpdate.open()
   }
 
+  const handleTogglePin = async (quickReply: QuickReply) => {
+    if (quickReply.id === undefined) return
+    // Use timestamp for pinning to ensure the latest pinned item is on top
+    const newPinnedValue = quickReply.pinned ? 0 : Date.now()
+    await db.quickReplies.update(quickReply.id, { pinned: newPinnedValue })
+  }
+
+  const filteredReplies = useMemo(() => {
+    if (!quickReplies) return []
+
+    const sortedReplies = [...quickReplies].sort((a, b) => {
+      const pinA = a.pinned || 0
+      const pinB = b.pinned || 0
+      if (pinA !== pinB) {
+        return pinB - pinA // Sort by pinned status descending
+      }
+      return a.name.localeCompare(b.name) // Then by name ascending
+    })
+
+    if (!searchQuery) {
+      return sortedReplies
+    }
+
+    return sortedReplies.filter((reply) =>
+      reply.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    )
+  }, [quickReplies, searchQuery])
+
+  const renderMessagePreview = (reply: QuickReply) => {
+    const { type, message } = reply
+    let content = 'No preview available'
+
+    if (type === Message.TEXT && typeof message === 'string') {
+      content = message
+    } else if (
+      (type === Message.IMAGE ||
+        type === Message.VIDEO ||
+        type === Message.FILE) &&
+      typeof message === 'object' &&
+      message !== null &&
+      'caption' in message
+    ) {
+      content =
+        (message as { caption?: string }).caption || `Media File (${type})`
+    } else if (
+      type === Message.LOCATION &&
+      typeof message === 'object' &&
+      message !== null &&
+      'name' in message
+    ) {
+      content = (message as { name?: string }).name || 'Location'
+    } else if (
+      type === Message.POLL &&
+      typeof message === 'object' &&
+      message !== null &&
+      'name' in message
+    ) {
+      content = (message as { name: string }).name
+    }
+
+    return (
+      <Text c="dimmed" size="sm" mt={4}>
+        {truncate(content, 100)}
+      </Text>
+    )
+  }
+
   const renderQuickReply = (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return null
     return (
-      <Card withBorder h={120} key={quickReply.id}>
-        <Stack justify="space-between" h={'100%'}>
-          <Text fw={500}>{truncate(quickReply.name, 20)}</Text>
-          <Group justify="space-between">
-            <Group gap={4}>
-              {' '}
-              <Badge>{quickReply.type}</Badge>
+      // The Card component now renders inside a Stack, creating a vertical list
+      <Card withBorder radius="md" shadow="sm" key={quickReply.id}>
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
+          {/* Main content on the left */}
+          <Stack gap="xs" style={{ flex: 1 }}>
+            <Group gap="xs" align="center">
+              <When condition={quickReply.pinned}>
+                <Icon
+                  icon="tabler:pin-filled"
+                  fontSize={16}
+                  color="gray"
+                  style={{ transform: 'rotate(45deg)' }}
+                />
+              </When>
+              <Text fw={500}>{quickReply.name}</Text>
             </Group>
-            <Group gap={0}>
-              <ActionIcon
-                variant="subtle"
-                onClick={async () => await handleSend(quickReply)}
-                title="Send"
-              >
-                <Icon fontSize={22} icon={'tabler:send'} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="blue"
-                onClick={() => handleEdit(quickReply)}
-                title="Edit"
-              >
-                <Icon fontSize={22} icon={'tabler:edit'} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                onClick={() => handleDelete(quickReply)}
-                title="Delete"
-              >
-                <Icon fontSize={22} icon={'tabler:trash'} />
-              </ActionIcon>
+            <MessageType type={quickReply.type} />
+            {renderMessagePreview(quickReply)}
+          </Stack>
+          {/* Action buttons on the right */}
+          <Stack justify="space-between" align="flex-end" h="100%">
+            <Group gap={0} wrap="nowrap">
+              <Tooltip label={quickReply.pinned ? 'Unpin' : 'Pin'}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => handleTogglePin(quickReply)}
+                >
+                  <Icon
+                    icon={
+                      quickReply.pinned ? 'tabler:pin-filled' : 'tabler:pin'
+                    }
+                    fontSize={20}
+                  />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label="Edit">
+                <ActionIcon
+                  variant="subtle"
+                  color="blue"
+                  onClick={() => handleEdit(quickReply)}
+                >
+                  <Icon icon={'tabler:edit'} fontSize={20} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label="Delete">
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  onClick={() => handleDelete(quickReply)}
+                >
+                  <Icon icon={'tabler:trash'} fontSize={20} />
+                </ActionIcon>
+              </Tooltip>
             </Group>
-          </Group>
-        </Stack>
+            <Button
+              size="compact-md"
+              leftSection={<Icon icon={'tabler:send'} fontSize={18} />}
+              onClick={async () => await handleSend(quickReply)}
+            >
+              Send
+            </Button>
+          </Stack>
+        </Group>
       </Card>
     )
   }
 
   return (
-    <LayoutPage title="Quick Reply" width={400}>
-      <Stack p={'sm'}>
+    <LayoutPage title="Quick Reply" width={450}>
+      <Stack>
         <Group justify="space-between">
-          <Box></Box>
+          <TextInput
+            placeholder="Search quick replies..."
+            leftSection={<Icon icon="tabler:search" fontSize={16} />}
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.currentTarget.value)}
+          />
           <Button
-            size="xs"
             leftSection={<Icon icon="tabler:plus" fontSize={20} />}
             onClick={handleOpenCreateModal}
           >
-            Add
+            Create
           </Button>
         </Group>
-        <Stack>{quickReplies?.map(renderQuickReply)}</Stack>
+        <When condition={filteredReplies.length > 0}>
+          {/* CHANGED: Using Stack for a vertical list layout */}
+          <Stack gap="md">{filteredReplies.map(renderQuickReply)}</Stack>
+        </When>
+        <When condition={filteredReplies.length === 0}>
+          <Center mt="xl">
+            <Stack align="center" gap="sm">
+              <Icon icon="tabler:message-off" fontSize={50} color="gray" />
+              <Text c="dimmed">
+                {searchQuery
+                  ? 'No quick replies found.'
+                  : "You don't have any quick replies yet."}
+              </Text>
+              {!searchQuery && (
+                <Button variant="outline" onClick={handleOpenCreateModal}>
+                  Create Your First Quick Reply
+                </Button>
+              )}
+            </Stack>
+          </Center>
+        </When>
       </Stack>
       <ModalCreateUpdateQuickReply
         opened={showModalCreateUpdate}

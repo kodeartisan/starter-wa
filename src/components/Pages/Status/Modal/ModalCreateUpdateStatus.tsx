@@ -280,7 +280,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         <Grid.Col span={12}>
           <Stack>
             <TextInput
-              label="Status Name (Optional)"
+              label="Status Name"
               placeholder="e.g., Morning Update"
               {...form.getInputProps('name')}
             />
