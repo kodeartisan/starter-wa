@@ -67,7 +67,7 @@ const PageExport: React.FC = () => {
           {/* Tab Panels */}
           {TABS.map((tab) => (
             <Tabs.Panel key={tab.value} value={tab.value} pt="lg">
-              <Card withBorder p="xl" radius="md" shadow="sm">
+              <Card withBorder p="xl" radius="md">
                 <Stack>
                   <Group>
                     <Icon

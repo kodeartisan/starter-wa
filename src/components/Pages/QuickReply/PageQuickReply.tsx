@@ -293,6 +293,7 @@ const PageQuickReply: React.FC = () => {
       <Stack>
         <Group justify="space-between">
           <TextInput
+            size="sm"
             placeholder="Search quick replies..."
             leftSection={<Icon icon="tabler:search" fontSize={16} />}
             value={searchQuery}
@@ -306,7 +307,6 @@ const PageQuickReply: React.FC = () => {
           </Button>
         </Group>
         <When condition={filteredReplies.length > 0}>
-          {/* CHANGED: Using Stack for a vertical list layout */}
           <Stack gap="md">{filteredReplies.map(renderQuickReply)}</Stack>
         </When>
         <When condition={filteredReplies.length === 0}>

@@ -315,7 +315,6 @@ const PageStatus: React.FC = () => {
 
   return (
     <LayoutPage title="My Status">
-      <LoadingOverlay visible={isLoading || dataQuery.data === undefined} />
       <Stack style={{ height: '100%' }}>
         <Group justify="space-between" mb="md">
           <TextInput

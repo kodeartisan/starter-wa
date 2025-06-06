@@ -1,6 +1,6 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Setting } from '@/constants'
-import { Group, Stack, Switch, Text } from '@mantine/core'
+import { Card, Divider, Group, Stack, Switch, Text, Title } from '@mantine/core'
 import { useStorage } from '@plasmohq/storage/hook'
 import React, { useEffect, useState } from 'react'
 
@@ -21,7 +21,6 @@ const PagePrivacy: React.FC = () => {
     Setting.BLUR_RECENT_MESSAGES,
     false,
   )
-
   const [allSwitchesEnabled, setAllSwitchesEnabled] = useState(false)
 
   useEffect(() => {
@@ -40,10 +39,12 @@ const PagePrivacy: React.FC = () => {
 
   const handleToggleAll = async (checked: boolean) => {
     setAllSwitchesEnabled(checked)
-    await setBlurProfilePictures(checked)
-    await setBlurMessages(checked)
-    await setBlurUserGroupNames(checked)
-    await setBlurRecentMessages(checked)
+    await Promise.all([
+      setBlurProfilePictures(checked),
+      setBlurMessages(checked),
+      setBlurUserGroupNames(checked),
+      setBlurRecentMessages(checked),
+    ])
   }
 
   const handleIndividualSwitchChange = async (
@@ -51,80 +52,88 @@ const PagePrivacy: React.FC = () => {
     checked: boolean,
   ) => {
     await setter(checked)
-    // If this switch is being turned off, "Toggle All" must also be off
     if (!checked) {
       setAllSwitchesEnabled(false)
-    } else {
-      // If this switch is being turned on, check if all others are also on
-      // We need to access the latest values from storage or other state hooks if they are not immediately updated
-      // For simplicity, we rely on the useEffect to correctly set the allSwitchesEnabled state
-      // after individual states are updated.
-      // To be more precise, you might need to fetch all values again here before setting allSwitchesEnabled.
-      // However, the useEffect should handle this reconciliation.
     }
   }
 
-  return (
-    <LayoutPage title="Privacy" width={450}>
-      <Stack>
-        <Group justify="space-between">
-          <Text fw={500}>All</Text>
-          <Switch
-            checked={allSwitchesEnabled}
-            onChange={async (event) => {
-              await handleToggleAll(event.currentTarget.checked)
-            }}
-          />
-        </Group>
+  const privacyOptions = [
+    {
+      label: 'Profile Pictures',
+      description: 'Blur all contact and group profile pictures.',
+      checked: blurProfilePictures,
+      setter: setBlurProfilePictures,
+    },
+    {
+      label: 'User/Group Names',
+      description: 'Blur names in the chat list and chat header.',
+      checked: blurUserGroupNames,
+      setter: setBlurUserGroupNames,
+    },
+    {
+      label: 'Recent Messages',
+      description: 'Blur the last message preview in the chat list.',
+      checked: blurRecentMessages,
+      setter: setBlurRecentMessages,
+    },
+    {
+      label: 'Messages',
+      description: 'Blur all messages in the active chat view.',
+      checked: blurMessages,
+      setter: setBlurMessages,
+    },
+  ]
 
-        <Group justify="space-between">
-          <Text fw={500}>Profile Pictures</Text>
-          <Switch
-            checked={blurProfilePictures}
-            onChange={async (event) => {
-              await handleIndividualSwitchChange(
-                setBlurProfilePictures,
-                event.currentTarget.checked,
-              )
-            }}
-          />
-        </Group>
-        <Group justify="space-between">
-          <Text fw={500}>Messages</Text>
-          <Switch
-            checked={blurMessages}
-            onChange={async (event) => {
-              await handleIndividualSwitchChange(
-                setBlurMessages,
-                event.currentTarget.checked,
-              )
-            }}
-          />
-        </Group>
-        <Group justify="space-between">
-          <Text fw={500}>User/Group Names</Text>
-          <Switch
-            checked={blurUserGroupNames}
-            onChange={async (event) => {
-              await handleIndividualSwitchChange(
-                setBlurUserGroupNames,
-                event.currentTarget.checked,
-              )
-            }}
-          />
-        </Group>
-        <Group justify="space-between">
-          <Text fw={500}>Recent Messages</Text>
-          <Switch
-            checked={blurRecentMessages}
-            onChange={async (event) => {
-              await handleIndividualSwitchChange(
-                setBlurRecentMessages,
-                event.currentTarget.checked,
-              )
-            }}
-          />
-        </Group>
+  return (
+    <LayoutPage title="Privacy" width={500}>
+      <Stack>
+        <Card withBorder radius="md" p="xl">
+          <Stack>
+            <Title order={4}>Content Blurring</Title>
+            <Text c="dimmed" size="sm">
+              Enhance your privacy by blurring different parts of the WhatsApp
+              interface.
+            </Text>
+
+            <Divider my="sm" />
+
+            <Group justify="space-between">
+              <Text fw={500}>Blur Everything</Text>
+              <Switch
+                aria-label="Toggle all privacy settings"
+                checked={allSwitchesEnabled}
+                onChange={async (event) => {
+                  await handleToggleAll(event.currentTarget.checked)
+                }}
+              />
+            </Group>
+
+            <Divider my="sm" />
+
+            <Stack gap="md">
+              {privacyOptions.map((option, index) => (
+                <Group justify="space-between" key={index} wrap="nowrap">
+                  <Stack gap={0}>
+                    <Text fw={500}>{option.label}</Text>
+                    <Text size="xs" c="dimmed">
+                      {option.description}
+                    </Text>
+                  </Stack>
+                  <Switch
+                    aria-label={`Toggle ${option.label}`}
+                    checked={option.checked}
+                    onChange={async (event) => {
+                      await handleIndividualSwitchChange(
+                        option.setter,
+                        event.currentTarget.checked,
+                      )
+                    }}
+                  />
+                </Group>
+              ))}
+            </Stack>
+          </Stack>
+        </Card>
       </Stack>
     </LayoutPage>
   )
