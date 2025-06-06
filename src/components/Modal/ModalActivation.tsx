@@ -1,7 +1,17 @@
 import Modal from '@/components/Modal/Modal'
 import useLicense from '@/hooks/useLicense'
 import { getStoreId } from '@/utils/util'
-import { Button, Center, Group, Stack, TextInput, Title } from '@mantine/core'
+import { Icon } from '@iconify/react'
+import {
+  Button,
+  Group,
+  rem,
+  Stack,
+  Text,
+  TextInput,
+  ThemeIcon,
+  Title,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
 import _ from 'lodash'
 import React, { useState } from 'react'
@@ -20,60 +30,96 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
   const form = useForm({
     initialValues: defaultValues,
     validate: {
-      license: (value) => (_.isEmpty(value) ? 'Required' : null),
+      license: (value) =>
+        _.isEmpty(value) ? 'A license key is required.' : null,
     },
   })
   const [loading, setLoading] = useState<boolean>(false)
-
-  const handleSubmit = async () => {
-    if (form.validate().hasErrors) {
-      return
-    }
-    try {
-      setLoading(true)
-      const response = await license.activate(form.values.license)
-      if (response.data.error) {
-        form.setFieldError('license', response.data.error.replace('_', ' '))
-        setLoading(false)
-        return
-      }
-      if (response.data.meta.store_id.toString() !== getStoreId()) {
-        form.setFieldError('license', 'License is not from our store!')
-        setLoading(false)
-        return
-      }
-      alert('Successfully activated 🎉')
-      onClose()
-    } finally {
-      setLoading(false)
-    }
-    form.reset()
-    onClose()
-  }
 
   const handleOnClose = () => {
     form.reset()
     onClose()
   }
 
+  const handleSubmit = async () => {
+    const { hasErrors } = form.validate()
+    if (hasErrors) {
+      return
+    }
+
+    setLoading(true)
+    form.clearErrors() // Clear previous errors
+
+    try {
+      const response = await license.activate(form.values.license)
+
+      if (response.data.error) {
+        form.setFieldError('license', response.data.error.replace(/_/g, ' '))
+        setLoading(false) // Stop loading on error
+        return
+      }
+
+      if (response.data.meta.store_id.toString() !== getStoreId()) {
+        form.setFieldError(
+          'license',
+          'This license key is not valid for this product.',
+        )
+        setLoading(false) // Stop loading on error
+        return
+      }
+
+      alert('Successfully activated! 🎉')
+      handleOnClose()
+    } catch (err) {
+      console.error('Activation error:', err)
+      form.setFieldError(
+        'license',
+        'An unexpected error occurred. Please try again.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <Modal opened={opened} onClose={handleOnClose} w={650} withCloseButton>
-      <Stack justify="space-between">
+    <Modal opened={opened} onClose={handleOnClose} w={500} centered p="xl">
+      <Stack gap="lg">
+        <Stack align="center" gap="xs">
+          <ThemeIcon color="teal" size={rem(60)} radius="xl">
+            <Icon icon="tabler:key" fontSize={rem(32)} />
+          </ThemeIcon>
+          <Title order={3} ta="center">
+            License Activation
+          </Title>
+          <Text c="dimmed" size="sm" ta="center">
+            Enter your license key below to unlock all Pro features.
+          </Text>
+        </Stack>
+
         <Stack>
-          <Center>
-            <Title order={3}>Activation</Title>
-          </Center>
           <TextInput
-            label="License key"
+            label="License Key"
+            placeholder="xxxx-xxxx-xxxx-xxxx"
             required
+            leftSection={<Icon icon="tabler:key" fontSize={18} />}
             {...form.getInputProps('license')}
           />
+          <Text size="xs" c="dimmed">
+            You can find your license key in the purchase confirmation email. If
+            you need help, please check our FAQ page or contact support.
+          </Text>
         </Stack>
-        <Group align="end" justify="end">
-          <Button loading={loading} disabled={loading} onClick={handleSubmit}>
-            Submit
-          </Button>
-        </Group>
+
+        <Button
+          loading={loading}
+          onClick={handleSubmit}
+          fullWidth
+          size="md"
+          mt="md"
+          leftSection={<Icon icon="tabler:circle-check" fontSize={20} />}
+        >
+          Activate License
+        </Button>
       </Stack>
     </Modal>
   )
