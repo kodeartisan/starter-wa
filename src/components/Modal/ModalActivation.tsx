@@ -82,7 +82,7 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
   }
 
   return (
-    <Modal opened={opened} onClose={handleOnClose} w={500} centered p="xl">
+    <Modal opened={opened} onClose={handleOnClose} w={500} p="xl">
       <Stack gap="lg">
         <Stack align="center" gap="xs">
           <ThemeIcon color="teal" size={rem(60)} radius="xl">

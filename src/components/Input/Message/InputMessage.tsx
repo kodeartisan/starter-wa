@@ -1,10 +1,13 @@
+import ModalManageTemplate from '@/components/Modal/ModalManageTemplate'
 import { Media, Message } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastTemplate } from '@/libs/db'
 import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
+  ActionIcon,
   Button,
+  Divider,
   Group,
   Popover,
   Select,
@@ -14,6 +17,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import React, { useMemo } from 'react'
 import { When } from 'react-if'
@@ -37,6 +41,8 @@ const InputMessage: React.FC<Props> = ({
   const templates = useLiveQuery(
     async () => await db.broadcastTemplates.toArray(),
   )
+  const [showModalManageTemplate, modalManageTemplate] = useDisclosure(false)
+
   const labelValueTemplates = useMemo(() => {
     return templates?.map((template: BroadcastTemplate, index) => ({
       label: template.name,
@@ -53,10 +59,7 @@ const InputMessage: React.FC<Props> = ({
       }),
       [Message.MEDIA]: async () => {
         const broadcastFile = await db.media
-          .where({
-            type: Media.BROADCAST_TEMPLATE,
-            parentId: id,
-          })
+          .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
           .first()
         return {
           type,
@@ -68,10 +71,7 @@ const InputMessage: React.FC<Props> = ({
       },
       [Message.IMAGE]: async () => {
         const broadcastFile = await db.media
-          .where({
-            type: Media.BROADCAST_TEMPLATE,
-            parentId: id,
-          })
+          .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
           .first()
         return {
           type,
@@ -83,10 +83,7 @@ const InputMessage: React.FC<Props> = ({
       },
       [Message.VIDEO]: async () => {
         const broadcastFile = await db.media
-          .where({
-            type: Media.BROADCAST_TEMPLATE,
-            parentId: id,
-          })
+          .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
           .first()
         return {
           type,
@@ -98,10 +95,7 @@ const InputMessage: React.FC<Props> = ({
       },
       [Message.FILE]: async () => {
         const broadcastFile = await db.media
-          .where({
-            type: Media.BROADCAST_TEMPLATE,
-            parentId: id,
-          })
+          .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
           .first()
         return {
           type,
@@ -157,7 +151,6 @@ const InputMessage: React.FC<Props> = ({
             <Icon icon={'tabler:text-size'} fontSize={24} />
           </Button>
         </Tooltip>
-
         <Tooltip label="Image" position="top">
           <Button
             size="sm"
@@ -173,7 +166,6 @@ const InputMessage: React.FC<Props> = ({
             <Icon icon={'tabler:photo'} fontSize={24} />
           </Button>
         </Tooltip>
-
         <Tooltip label="Video" position="top">
           <Button
             size="sm"
@@ -189,7 +181,6 @@ const InputMessage: React.FC<Props> = ({
             <Icon icon={'tabler:video'} fontSize={24} />
           </Button>
         </Tooltip>
-
         <Tooltip label="File" position="top">
           <Button
             size="sm"
@@ -246,8 +237,8 @@ const InputMessage: React.FC<Props> = ({
       <Stack>
         <Group justify="space-between">
           <Text fw={500}>Message</Text>
-          {/* <When condition={!disabledTemplateButton}>
-            <Popover width={300} position="top" withArrow shadow="md">
+          <When condition={!disabledTemplateButton}>
+            <Popover width={300} position="top-end" withArrow shadow="md">
               <Popover.Target>
                 <Tooltip label="Get template" position="top">
                   <Button size={'compact-sm'} variant="outline">
@@ -256,20 +247,39 @@ const InputMessage: React.FC<Props> = ({
                 </Tooltip>
               </Popover.Target>
               <Popover.Dropdown>
-                <Select
-                  searchable
-                  placeholder="Select template"
-                  data={labelValueTemplates}
-                  onChange={handleSelectTemplate}
-                  comboboxProps={{ withinPortal: false }}
-                />
+                <Stack>
+                  <Select
+                    label={
+                      <Group justify="space-between" w={270}>
+                        <Text>Use a template</Text>
+                        <Tooltip label="Manage Templates">
+                          <ActionIcon
+                            variant="transparent"
+                            onClick={modalManageTemplate.toggle}
+                          >
+                            <Icon icon={'tabler:settings'} fontSize={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </Group>
+                    }
+                    searchable
+                    placeholder="Select a template to use"
+                    data={labelValueTemplates}
+                    onChange={handleSelectTemplate}
+                    comboboxProps={{ withinPortal: false }}
+                  />
+                </Stack>
               </Popover.Dropdown>
             </Popover>
-          </When> */}
+          </When>
         </Group>
       </Stack>
       {renderMenuMessage()}
       {renderInputMessage()}
+      <ModalManageTemplate
+        opened={showModalManageTemplate}
+        onClose={modalManageTemplate.close}
+      />
     </>
   )
 }
