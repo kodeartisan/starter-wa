@@ -63,7 +63,7 @@ const TabTasks: React.FC<Props> = ({ contactInfo }) => {
             Add Task
           </Button>
         </Group>
-        <Stack mt="lg">
+        <Stack>
           {tasks?.map((task) => (
             <Card
               withBorder
