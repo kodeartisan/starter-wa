@@ -1,351 +1,131 @@
-import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
+// src/components/Pages/MyContact/PageContactInfo.tsx
+
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useWa from '@/hooks/useWa'
 import db from '@/libs/db'
-import CustomFieldModel from '@/models/CustomFieldModel'
 import { Icon } from '@iconify/react'
-import {
-  ActionIcon,
-  Button,
-  Group,
-  MultiSelect,
-  PasswordInput,
-  Select,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
-import { useForm } from '@mantine/form'
-import { useDisclosure } from '@mantine/hooks'
+import { Loader, rem, Stack, Tabs, Text } from '@mantine/core'
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useEffect, useMemo, useState } from 'react'
-import ModalCustomField from './Modal/ModalCustomField'
+import React from 'react'
+import TabActivities from './Tabs/TabActivities'
+import TabNotes from './Tabs/TabNotes'
+import TabProfile from './Tabs/TabProfile'
+import TabTasks from './Tabs/TabTasks'
 
 const PageContactInfo: React.FC = () => {
   const wa = useWa()
-  const [showModalCustomField, modalCustomField] = useDisclosure(false)
-  const [showModalCreateLabel, modalCreateLabel] = useDisclosure(false)
 
   const contactInfo = useLiveQuery(async () => {
-    if (_.isEmpty(wa.activeChat) || !wa.activeChat.number) return {} as any
-    return (
-      (await db.contacts.where({ number: wa.activeChat.number }).first()) ??
-      ({} as any)
-    )
-  }, [wa.activeChat])
-
-  const customFields = useLiveQuery(async () => {
-    if (_.isEmpty(contactInfo) || !contactInfo.id) return []
-    return await CustomFieldModel.getByContactId(contactInfo.id)
-  }, [contactInfo])
-
-  const customFieldsForm = useForm({
-    initialValues: {
-      customFields: [] as any[],
-    },
-  })
-
-  useEffect(() => {
-    if (!_.isEmpty(customFields)) {
-      customFieldsForm.setFieldValue('customFields', customFields)
+    if (_.isEmpty(wa.activeChat) || !wa.activeChat.number) {
+      return null
     }
-  }, [customFields])
+    let contact = await db.contacts
+      .where({ number: wa.activeChat.number })
+      .first()
 
-  const form = useForm({
-    initialValues: {
-      name: '',
-      number: '',
-    },
-  })
-
-  useEffect(() => {
-    if (!_.isEmpty(contactInfo)) {
-      form.setValues({
-        name: contactInfo.name || '',
-        number: contactInfo.number || '',
-      })
-    } else {
-      form.reset()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contactInfo])
-
-  const allLabels = useLiveQuery(
-    async () => await db.labels.where({ show: 1, custom: 1 }).toArray(),
-    [],
-  )
-
-  const multiSelectLabelsData = useMemo(() => {
-    return (
-      allLabels?.map((label) => ({
-        value: label.id.toString(),
-        label: label.label,
-      })) || []
-    )
-  }, [allLabels])
-
-  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])
-
-  useEffect(() => {
-    if (allLabels && wa.activeChat?.formattedNumber) {
-      const contactNumber = wa.activeChat.formattedNumber
-      const currentSelectedIds =
-        allLabels
-          .filter(
-            (label) => label.numbers && label.numbers.includes(contactNumber),
-          )
-          .map((label) => label.id.toString()) || []
-      setSelectedLabelIds(currentSelectedIds)
-    } else {
-      setSelectedLabelIds([])
-    }
-  }, [allLabels, wa.activeChat])
-
-  const handleLabelChange = async (newSelectedIds: string[]) => {
-    if (!allLabels || !wa.activeChat?.formattedNumber) return
-    const contactNumber = wa.activeChat.formattedNumber
-    const previousSelectedIds = [...selectedLabelIds]
-
-    for (const label of allLabels) {
-      const labelIdStr = label.id.toString()
-      const isNowSelected = newSelectedIds.includes(labelIdStr)
-      const wasPreviouslySelected = previousSelectedIds.includes(labelIdStr)
-      let currentNumbers = Array.isArray(label.numbers)
-        ? [...label.numbers]
-        : []
-
-      if (isNowSelected && !wasPreviouslySelected) {
-        if (!currentNumbers.includes(contactNumber)) {
-          currentNumbers.push(contactNumber)
-          await db.labels.update(label.id, { numbers: currentNumbers })
+    if (!contact) {
+      try {
+        const newContactId = await db.contacts.add({
+          name: wa.activeChat.name,
+          number: wa.activeChat.number,
+        })
+        const customFields = await db.customFields.toArray()
+        if (customFields.length > 0) {
+          const newContactCustomFields = customFields.map((cf) => ({
+            contactId: newContactId,
+            customFieldId: cf.id,
+            value: cf.type === 'toggle' ? false : null,
+          }))
+          await db.contactCustomFields.bulkAdd(newContactCustomFields)
         }
-      } else if (!isNowSelected && wasPreviouslySelected) {
-        const index = currentNumbers.indexOf(contactNumber)
-        if (index > -1) {
-          currentNumbers.splice(index, 1)
-          await db.labels.update(label.id, { numbers: currentNumbers })
-        }
+        contact = await db.contacts.get(newContactId)
+      } catch (e) {
+        console.error('Failed to add new contact or custom fields:', e)
+        return null
       }
     }
-    setSelectedLabelIds(newSelectedIds)
-  }
+    return contact
+  }, [wa.activeChat])
 
-  const handleUpdateValue = async (
-    contactId: number,
-    customFieldId: number,
-    value: any,
-  ) => {
-    await CustomFieldModel.updateValue(contactId, customFieldId, value)
-  }
-
-  const renderCustomField = (field: any, index: number) => {
-    if (!contactInfo || !contactInfo.id) return null
-    const contactId = contactInfo.id as number
-    switch (field.type) {
-      case 'text':
-        return renderText(field, index, contactId)
-      case 'textarea':
-        return renderTextarea(field, index, contactId)
-      case 'password':
-        return renderPassword(field, index, contactId)
-      case 'date':
-        return renderDate(field, index, contactId)
-      case 'select':
-        return renderSelect(field, index, contactId)
-      case 'toggle':
-        return renderToggle(field, index, contactId)
-      default:
-        break
-    }
-  }
-
-  const renderText = (field: any, index: number, contactId: number) => {
+  if (!contactInfo) {
     return (
-      <TextInput
-        key={field.id}
-        label={field.name}
-        value={customFieldsForm.values.customFields[index]?.value || ''}
-        type={'text'}
-        onChange={(event) => {
-          customFieldsForm.setFieldValue(
-            `customFields.${index}.value`,
-            event.currentTarget.value,
-          )
-        }}
-        onBlur={async () => {
-          await handleUpdateValue(
-            contactId,
-            field.id,
-            customFieldsForm.values.customFields[index]?.value,
-          )
-        }}
-      />
-    )
-  }
-
-  const renderPassword = (field: any, index: number, contactId: number) => {
-    return (
-      <PasswordInput
-        key={field.id}
-        label={field.name}
-        value={customFieldsForm.values.customFields[index]?.value || ''}
-        onChange={(event) => {
-          customFieldsForm.setFieldValue(
-            `customFields.${index}.value`,
-            event.currentTarget.value,
-          )
-        }}
-        onBlur={async () => {
-          await handleUpdateValue(
-            contactId,
-            field.id,
-            customFieldsForm.values.customFields[index]?.value,
-          )
-        }}
-      />
-    )
-  }
-
-  const renderTextarea = (field: any, index: number, contactId: number) => {
-    return (
-      <Textarea
-        key={field.id}
-        label={field.name}
-        value={customFieldsForm.values.customFields[index]?.value || ''}
-        onChange={(event) => {
-          customFieldsForm.setFieldValue(
-            `customFields.${index}.value`,
-            event.currentTarget.value,
-          )
-        }}
-        onBlur={async () => {
-          await handleUpdateValue(
-            contactId,
-            field.id,
-            customFieldsForm.values.customFields[index]?.value,
-          )
-        }}
-        autosize
-        minRows={2}
-      />
-    )
-  }
-
-  const renderDate = (field: any, index: number, contactId: number) => {
-    let dateValue = customFieldsForm.values.customFields[index]?.value
-    if (dateValue && typeof dateValue === 'string') {
-      dateValue = new Date(dateValue)
-    } else if (!(dateValue instanceof Date)) {
-      dateValue = null
-    }
-    return (
-      <DatePickerInput
-        key={field.id}
-        label={field.name}
-        value={dateValue}
-        onChange={async (date) => {
-          customFieldsForm.setFieldValue(`customFields.${index}.value`, date)
-          await handleUpdateValue(contactId, field.id, date)
-        }}
-      />
-    )
-  }
-
-  const renderSelect = (field: any, index: number, contactId: number) => {
-    return (
-      <Select
-        key={field.id}
-        label={field.name}
-        data={field.options || []}
-        value={customFieldsForm.values.customFields[index]?.value || null}
-        onChange={async (selectedValue) => {
-          customFieldsForm.setFieldValue(
-            `customFields.${index}.value`,
-            selectedValue,
-          )
-          await handleUpdateValue(contactId, field.id, selectedValue)
-        }}
-        clearable
-      />
-    )
-  }
-
-  const renderToggle = (field: any, index: number, contactId: number) => {
-    const currentValue = customFieldsForm.values.customFields[index]?.value
-    const isChecked = currentValue === true || currentValue === 'true'
-    return (
-      <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
-        <Switch
-          labelPosition="left"
-          style={{ flex: 1 }}
-          label={field.name}
-          checked={isChecked}
-          onChange={async (event) => {
-            const newValue = event.currentTarget.checked
-            customFieldsForm.setFieldValue(
-              `customFields.${index}.value`,
-              newValue,
-            )
-            await handleUpdateValue(contactId, field.id, newValue)
-          }}
-        />
-      </Group>
+      <LayoutPage title="Contact Info" width={500}>
+        <Stack align="center" justify="center" h="80vh">
+          <Loader />
+          <Text c="dimmed">Loading contact data...</Text>
+        </Stack>
+      </LayoutPage>
     )
   }
 
   return (
-    <>
-      <LayoutPage title="Contact Info" width={400}>
-        <Group justify="end">
-          <Button size="xs" variant="light" onClick={modalCustomField.toggle}>
-            Custom field
-          </Button>
-        </Group>
-        <TextInput label="Name" {...form.getInputProps('name')} />
-        <TextInput value={form.values.number} label="Number" readOnly />
-        {!_.isEmpty(wa.activeChat?.formattedNumber) &&
-          allLabels &&
-          allLabels.length > 0 && (
-            <MultiSelect
-              mt="md"
-              label={
-                <Group justify="space-between" w="100%">
-                  <Text fw={500}>Labels</Text>
-                  <ActionIcon
-                    variant="subtle"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      modalCreateLabel.open()
-                    }}
-                    title="Add new label"
-                  >
-                    <Icon icon="tabler:plus" />
-                  </ActionIcon>
-                </Group>
-              }
-              placeholder="Select labels"
-              data={multiSelectLabelsData}
-              value={selectedLabelIds}
-              onChange={handleLabelChange}
-              searchable
-              clearable
-            />
-          )}
-        {customFields?.map((field, index) => renderCustomField(field, index))}
-      </LayoutPage>
-      <ModalCustomField
-        opened={showModalCustomField}
-        onClose={modalCustomField.close}
-      />
-      <ModalCreateUpdateLabel
-        opened={showModalCreateLabel}
-        onClose={modalCreateLabel.close}
-      />
-    </>
+    <LayoutPage title={contactInfo.name || 'Contact Info'} width={500}>
+      <Tabs defaultValue="profile" variant="outline" radius="md" mt="md">
+        <Tabs.List grow>
+          <Tabs.Tab
+            value="profile"
+            leftSection={
+              <Icon
+                icon="tabler:user-circle"
+                style={{ width: rem(16), height: rem(16) }}
+              />
+            }
+          >
+            <Text fw={500}>Profile</Text>
+          </Tabs.Tab>
+          <Tabs.Tab
+            value="notes"
+            leftSection={
+              <Icon
+                icon="tabler:notes"
+                style={{ width: rem(16), height: rem(16) }}
+              />
+            }
+          >
+            <Text fw={500}>Notes</Text>
+          </Tabs.Tab>
+          <Tabs.Tab
+            value="activities"
+            leftSection={
+              <Icon
+                icon="tabler:activity"
+                style={{ width: rem(16), height: rem(16) }}
+              />
+            }
+          >
+            <Text fw={500}>Activities</Text>
+          </Tabs.Tab>
+          <Tabs.Tab
+            value="tasks"
+            leftSection={
+              <Icon
+                icon="tabler:list-check"
+                style={{ width: rem(16), height: rem(16) }}
+              />
+            }
+          >
+            <Text fw={500}>Tasks</Text>
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="profile" pt="xs">
+          <TabProfile contactInfo={contactInfo} />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="notes" pt="xs">
+          <TabNotes contactInfo={contactInfo} />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="activities" pt="xs">
+          <TabActivities contactInfo={contactInfo} />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="tasks" pt="xs">
+          <TabTasks contactInfo={contactInfo} />
+        </Tabs.Panel>
+      </Tabs>
+    </LayoutPage>
   )
 }
 

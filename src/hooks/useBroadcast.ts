@@ -4,12 +4,12 @@ import db from '@/libs/db'
 import wa from '@/libs/wa'
 import BroadcastContactModel from '@/models/BroadcastContactModel'
 import BroadcastModel from '@/models/BroadcastModel'
+import ContactActivityModel from '@/models/ContactActivityModel'
 import MediaModel from '@/models/MediaModel'
 import parse from '@/utils/parse'
 import throwError from '@/utils/throwError'
 import { delay, generateRandomDelay } from '@/utils/util'
 import dayjs from 'dayjs'
-import _ from 'lodash'
 import { useRef } from 'react'
 
 const useBroadcast = () => {
@@ -20,14 +20,12 @@ const useBroadcast = () => {
       return
     }
     isProcessing.current = true
-
     try {
       const contact = await BroadcastContactModel.getFirstStatusPending()
       if (!contact) {
         isProcessing.current = false
         return
       }
-
       console.log(
         `Processing contact ID: ${contact.id}, Number: ${contact.number}`,
       )
@@ -43,7 +41,6 @@ const useBroadcast = () => {
         await init()
         return
       }
-
       await sendMessage(contact, broadcast)
     } catch (error) {
       console.error(
@@ -62,6 +59,18 @@ const useBroadcast = () => {
       await setBroadcastRunning(broadcast, contact)
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
+
+      const contactRecord = await db.contacts
+        .where({ number: contact.number })
+        .first()
+      if (contactRecord?.id) {
+        await ContactActivityModel.add(
+          contactRecord.id,
+          'Broadcast',
+          `Sent broadcast: "${broadcast.name || 'Untitled'}"`,
+        )
+      }
+
       console.log(`Successfully sent to contact ID: ${contact.id}`)
     } catch (error) {
       console.error(
@@ -154,7 +163,6 @@ const useBroadcast = () => {
       },
       [Message.VCARD]: async () => {
         console.log(`Sending VCARD to ${contact.number}`)
-
         return await wa.send.vcard(contact.number, broadcast.message, {
           ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
         })
@@ -188,7 +196,6 @@ const useBroadcast = () => {
       console.log('checkScheduled skipped: Found RUNNING broadcast in DB.')
       return
     }
-
     const now = new Date()
     await db.broadcastContacts
       .where('status')
@@ -249,17 +256,13 @@ const useBroadcast = () => {
     const updatedPending = await db.broadcastContacts
       .where({ broadcastId, status: Status.PENDING })
       .modify({ status: Status.CANCELLED, error: 'Cancelled' })
-
     const updatedScheduled = await db.broadcastContacts
       .where({ broadcastId, status: Status.SCHEDULER })
       .modify({ status: Status.CANCELLED, error: 'Cancelled' })
-
     await BroadcastModel.cancel(broadcastId)
-
     console.log(
       `Cancelled ${updatedPending} PENDING and ${updatedScheduled} SCHEDULER contacts for broadcast ID: ${broadcastId}.`,
     )
-
     if (await isAllContactsDone(broadcastId)) {
       console.log(
         `Broadcast ID ${broadcastId} is fully done after cancellation.`,
@@ -269,7 +272,6 @@ const useBroadcast = () => {
         `Broadcast ID ${broadcastId} might still have RUNNING contacts.`,
       )
     }
-
     isProcessing.current = false
     await init()
   }

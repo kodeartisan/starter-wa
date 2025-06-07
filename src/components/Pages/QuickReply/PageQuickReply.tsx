@@ -1,15 +1,17 @@
+// src/components/Pages/QuickReply/PageQuickReply.tsx
+
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Message } from '@/constants'
 import useWa from '@/hooks/useWa'
 import type { QuickReply } from '@/libs/db'
 import db from '@/libs/db'
+import ContactActivityModel from '@/models/ContactActivityModel'
 import parse from '@/utils/parse'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
-  Box,
   Button,
   Card,
   Center,
@@ -27,10 +29,7 @@ import ModalCreateUpdateQuickReply from './ ModalCreateUpdateQuickReply'
 
 const PageQuickReply: React.FC = () => {
   const wa = useWa()
-  const quickReplies = useLiveQuery(
-    () => db.quickReplies.toArray(),
-    [], // Fetch all, sort later
-  )
+  const quickReplies = useLiveQuery(() => db.quickReplies.toArray(), [])
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
   const [editingQuickReply, setEditingQuickReply] = useState<QuickReply | null>(
     null,
@@ -119,10 +118,17 @@ const PageQuickReply: React.FC = () => {
       const action = actions(quickReply, activeChat)[quickReply.type]
       if (action) {
         await action()
+        const contactRecord = await db.contacts
+          .where({ number: activeChat.number })
+          .first()
+        if (contactRecord?.id) {
+          await ContactActivityModel.add(
+            contactRecord.id,
+            'Quick Reply',
+            `Used quick reply: "${quickReply.name}"`,
+          )
+        }
       } else {
-        console.error(
-          `No action defined for quick reply type: ${quickReply.type}`,
-        )
         alert(`Cannot send quick reply: unsupported type "${quickReply.type}".`)
       }
     } catch (error) {
@@ -140,48 +146,40 @@ const PageQuickReply: React.FC = () => {
       .delete()
   }
 
+  // ... rest of the code in PageQuickReply.tsx remains the same
   const handleEdit = (quickReply: QuickReply) => {
     setEditingQuickReply(quickReply)
     modalCreateUpdate.open()
   }
-
   const handleOpenCreateModal = () => {
     setEditingQuickReply(null)
     modalCreateUpdate.open()
   }
-
   const handleTogglePin = async (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return
-    // Use timestamp for pinning to ensure the latest pinned item is on top
     const newPinnedValue = quickReply.pinned ? 0 : Date.now()
     await db.quickReplies.update(quickReply.id, { pinned: newPinnedValue })
   }
-
   const filteredReplies = useMemo(() => {
     if (!quickReplies) return []
-
     const sortedReplies = [...quickReplies].sort((a, b) => {
       const pinA = a.pinned || 0
       const pinB = b.pinned || 0
       if (pinA !== pinB) {
-        return pinB - pinA // Sort by pinned status descending
+        return pinB - pinA
       }
-      return a.name.localeCompare(b.name) // Then by name ascending
+      return a.name.localeCompare(b.name)
     })
-
     if (!searchQuery) {
       return sortedReplies
     }
-
     return sortedReplies.filter((reply) =>
       reply.name.toLowerCase().includes(searchQuery.toLowerCase()),
     )
   }, [quickReplies, searchQuery])
-
   const renderMessagePreview = (reply: QuickReply) => {
     const { type, message } = reply
     let content = 'No preview available'
-
     if (type === Message.TEXT && typeof message === 'string') {
       content = message
     } else if (
@@ -209,21 +207,17 @@ const PageQuickReply: React.FC = () => {
     ) {
       content = (message as { name: string }).name
     }
-
     return (
       <Text c="dimmed" size="sm" mt={4}>
         {truncate(content, 100)}
       </Text>
     )
   }
-
   const renderQuickReply = (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return null
     return (
-      // The Card component now renders inside a Stack, creating a vertical list
       <Card withBorder radius="md" shadow="sm" key={quickReply.id}>
         <Group justify="space-between" align="flex-start" wrap="nowrap">
-          {/* Main content on the left */}
           <Stack gap="xs" style={{ flex: 1 }}>
             <Group gap="xs" align="center">
               <When condition={quickReply.pinned}>
@@ -239,7 +233,6 @@ const PageQuickReply: React.FC = () => {
             <MessageType type={quickReply.type} />
             {renderMessagePreview(quickReply)}
           </Stack>
-          {/* Action buttons on the right */}
           <Stack justify="space-between" align="flex-end" h="100%">
             <Group gap={0} wrap="nowrap">
               <Tooltip label={quickReply.pinned ? 'Unpin' : 'Pin'}>
@@ -287,7 +280,6 @@ const PageQuickReply: React.FC = () => {
       </Card>
     )
   }
-
   return (
     <LayoutPage title="Quick Reply" width={450}>
       <Stack>
@@ -338,5 +330,4 @@ const PageQuickReply: React.FC = () => {
     </LayoutPage>
   )
 }
-
 export default PageQuickReply

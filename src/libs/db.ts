@@ -9,7 +9,6 @@ export interface Media {
   file: File
   ext: string
 }
-
 export interface Broadcast {
   id: number
   name?: string | null
@@ -19,7 +18,6 @@ export interface Broadcast {
   isScheduler: boolean
   status: string
 }
-
 export interface BroadcastContact {
   id: number
   broadcastId: number
@@ -30,21 +28,18 @@ export interface BroadcastContact {
   scheduledAt?: Date | null
   sendAt?: Date | null
 }
-
 export interface BroadcastTemplate {
   id: number
   name: string
   type: string
   message: any
 }
-
 export interface BroadcastSegmentation {
   id: number
   name: string
   type: string
   numbers: string[]
 }
-
 export interface Label {
   id: number
   label: string
@@ -53,7 +48,6 @@ export interface Label {
   custom: number
   numbers?: any[]
 }
-
 export interface QuickReply {
   id: number
   name: string
@@ -61,27 +55,23 @@ export interface QuickReply {
   message: any
   pinned?: number
 }
-
 export interface Contact {
   id: number
   number?: string | null
   name?: string | null
 }
-
 export interface CustomField {
   id: number
   name: string
   type: string
   options?: string[]
 }
-
 export interface ContactCustomField {
   id: number
   contactId: number
   customFieldId: number
   value?: string | boolean | Date | null
 }
-
 export interface UserStatus {
   id: number
   name?: string
@@ -96,6 +86,32 @@ export interface UserStatus {
   postedAt?: Date | null
 }
 
+// Renamed Interfaces from 'Note' to 'ContactNote', etc.
+export interface ContactNote {
+  id: number
+  contactId: number
+  content: string
+  createdAt: Date
+}
+
+export interface ContactActivity {
+  id: number
+  contactId: number
+  type: 'Broadcast' | 'Quick Reply' | 'Label' | 'Note' | 'Task'
+  description: string
+  icon: string
+  createdAt: Date
+}
+
+export interface ContactTask {
+  id: number
+  contactId: number
+  title: string
+  isCompleted: boolean
+  dueDate?: Date | null
+  createdAt: Date
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -108,6 +124,9 @@ const db = new Dexie(packageJson.name) as Dexie & {
   customFields: EntityTable<CustomField, 'id'>
   contactCustomFields: EntityTable<ContactCustomField, 'id'>
   userStatuses: EntityTable<UserStatus, 'id'>
+  contactNotes: EntityTable<ContactNote, 'id'>
+  contactActivities: EntityTable<ContactActivity, 'id'>
+  contactTasks: EntityTable<ContactTask, 'id'>
 }
 
 db.version(1).stores({
@@ -119,11 +138,14 @@ db.version(1).stores({
   broadcastSegmentations: '++id, name, type, numbers',
   labels: '++id, label, value, show, custom, numbers',
   quickReplies: '++id, name, type, message, pinned',
-  contacts: '++id, number, name',
+  contacts: '++id, &number, name',
   customFields: '++id, name, type',
-  contactCustomFields: '++id, contactId, customFieldId, value',
+  contactCustomFields: '++id, &[contactId+customFieldId], value',
   userStatuses:
     '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',
+  contactNotes: '++id, contactId, createdAt',
+  contactActivities: '++id, contactId, createdAt',
+  contactTasks: '++id, contactId, isCompleted, createdAt',
 })
 
 export default db
