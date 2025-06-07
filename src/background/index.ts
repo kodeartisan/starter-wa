@@ -1,3 +1,5 @@
+// src/background/index.ts
+
 import { Setting } from '@/constants'
 import browser from '@/libs/browser'
 import { storage } from '@/libs/storage'
@@ -15,5 +17,6 @@ const onInstall = async () => {
   await storage.set(Setting.BLUR_MESSAGES, false)
   await storage.set(Setting.BLUR_USER_GROUP_NAMES, false)
   await storage.set(Setting.BLUR_RECENT_MESSAGES, false)
+  await storage.set(Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING, false)
   browser.tab.openWa().then().catch(console.error)
 }

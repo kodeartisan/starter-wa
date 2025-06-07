@@ -1,12 +1,17 @@
+// src/components/Pages/Broadcast/Modal/ModalBroadcastContact.tsx
+
 import InputContact from '@/components/Input/InputContact'
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
-import { Media, Status } from '@/constants'
+import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWarning'
+import { Media, Setting, Status } from '@/constants' // NEW: Import Setting
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastContact } from '@/libs/db'
+// NEW: Import storage, new modal, and useDisclosure hook
+import { storage } from '@/libs/storage'
 import {
   formHasErrors,
   isTypeMessageMedia,
@@ -15,6 +20,7 @@ import {
 import { Icon } from '@iconify/react'
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
 import React from 'react'
@@ -41,6 +47,8 @@ const ModalBroadcastContact: React.FC<Props> = ({
   onSuccess,
 }) => {
   const license = useLicense()
+  // NEW: Add disclosure for the warning modal
+  const [showWarningModal, warningModalHandlers] = useDisclosure(false)
 
   const form = useForm({
     initialValues: defaultValues,
@@ -58,10 +66,8 @@ const ModalBroadcastContact: React.FC<Props> = ({
       scheduler: {
         enabled: (value) => {
           if (license.isFree() && value) {
-            form.setFieldValue('scheduler.enabled', false) // Reset if free user tries to enable
+            form.setFieldValue('scheduler.enabled', false)
             showModalUpgrade()
-            // Returning null here as the action (showing upgrade modal and resetting field) is the primary feedback.
-            // Or, you could return an error message if preferred.
             return 'Scheduler is a Pro feature.'
           }
           return null
@@ -92,7 +98,6 @@ const ModalBroadcastContact: React.FC<Props> = ({
       'scheduler.scheduledAt',
     ],
   })
-
   const {
     form: inputMessageForm,
     getMessage,
@@ -105,7 +110,8 @@ const ModalBroadcastContact: React.FC<Props> = ({
     onClose()
   }
 
-  const handleSendBroadcast = async () => {
+  // NEW: Moved the core logic to its own function
+  const proceedWithBroadcast = async () => {
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
@@ -113,11 +119,9 @@ const ModalBroadcastContact: React.FC<Props> = ({
       const { name, numbers, isTyping, scheduler } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
-
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
-
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -129,7 +133,6 @@ const ModalBroadcastContact: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
-
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -144,20 +147,17 @@ const ModalBroadcastContact: React.FC<Props> = ({
             isScheduler: isSchedulerEffectivelyEnabled,
             status: broadcastStatus,
           })
-
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
-
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
               inputMessageForm.values.inputVideo.file ||
               inputMessageForm.values.inputFile.file
-
             if (fileToUpload) {
               await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
             } else {
@@ -167,7 +167,6 @@ const ModalBroadcastContact: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
-
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] = numbers.map(
             (number: string) => ({
               broadcastId: newBroadcastId,
@@ -183,41 +182,66 @@ const ModalBroadcastContact: React.FC<Props> = ({
           return newBroadcastId
         },
       )
-      onClose()
-      form.reset()
-      inputMessageForm.reset()
+      handleClose() // Use handleClose to reset forms and close modal
     } catch (error: any) {
       console.error('Failed to send broadcast:', error)
       alert(`Error creating broadcast: ${error.message || 'Unknown error'}`)
     }
   }
 
+  // NEW: Gatekeeper function to check for warning
+  const handleSendBroadcast = async () => {
+    const hasAcknowledged = await storage.get(
+      Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING,
+    )
+    if (!hasAcknowledged) {
+      warningModalHandlers.open()
+    } else {
+      await proceedWithBroadcast()
+    }
+  }
+
+  // NEW: Function to handle confirmation from the warning modal
+  const handleWarningAccepted = async () => {
+    await storage.set(Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING, true)
+    warningModalHandlers.close()
+    await proceedWithBroadcast()
+  }
+
   return (
-    <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
-      <Stack>
-        <TextInput
-          label="Broadcast Name"
-          placeholder="e.g., Weekly Newsletter"
-          {...form.getInputProps('name')}
-        />
-        <InputContact form={form} showSegmentation={false} />
-        <InputMessage form={inputMessageForm} />
-        <InputTyping form={form} />
-        <InputSendLater form={form} />
-        <Group justify="flex-end" mt="lg">
-          <Button
-            leftSection={<Icon icon="tabler:send" fontSize={18} />}
-            onClick={handleSendBroadcast}
-          >
-            {form.values.scheduler.enabled &&
-            form.values.scheduler.scheduledAt &&
-            isFuture(new Date(form.values.scheduler.scheduledAt))
-              ? 'Schedule Broadcast'
-              : 'Send Broadcast'}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+    <>
+      <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
+        <Stack>
+          <TextInput
+            label="Broadcast Name"
+            placeholder="e.g., Weekly Newsletter"
+            {...form.getInputProps('name')}
+          />
+          <InputContact form={form} showSegmentation={false} />
+          <InputMessage form={inputMessageForm} />
+          <InputTyping form={form} />
+          <InputSendLater form={form} />
+          <Group justify="flex-end" mt="lg">
+            <Button
+              leftSection={<Icon icon="tabler:send" fontSize={18} />}
+              onClick={handleSendBroadcast} // MODIFIED: This now calls the gatekeeper function
+            >
+              {form.values.scheduler.enabled &&
+              form.values.scheduler.scheduledAt &&
+              isFuture(new Date(form.values.scheduler.scheduledAt))
+                ? 'Schedule Broadcast'
+                : 'Send Broadcast'}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <ModalFirstBroadcastWarning
+        opened={showWarningModal}
+        onClose={warningModalHandlers.close}
+        onConfirm={handleWarningAccepted}
+      />
+    </>
   )
 }
 

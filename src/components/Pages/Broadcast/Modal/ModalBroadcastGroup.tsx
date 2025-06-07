@@ -1,12 +1,17 @@
+// src/components/Pages/Broadcast/Modal/ModalBroadcastGroup.tsx
+
 import InputGroup from '@/components/Input/Group/InputGroup'
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
-import { Media, Status } from '@/constants'
+import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWarning'
+import { Media, Setting, Status } from '@/constants' // NEW: Import Setting
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastContact } from '@/libs/db'
+// NEW: Import storage, new modal, and useDisclosure hook
+import { storage } from '@/libs/storage'
 import { useAppStore } from '@/stores/app'
 import {
   formHasErrors,
@@ -16,6 +21,7 @@ import {
 import { Icon } from '@iconify/react'
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
 import React from 'react'
@@ -43,6 +49,8 @@ const ModalBroadcastGroup: React.FC<Props> = ({
 }) => {
   const { groups } = useAppStore()
   const license = useLicense()
+  // NEW: Add disclosure for the warning modal
+  const [showWarningModal, warningModalHandlers] = useDisclosure(false)
 
   const form = useForm({
     initialValues: defaultValues,
@@ -92,7 +100,6 @@ const ModalBroadcastGroup: React.FC<Props> = ({
       'scheduler.scheduledAt',
     ],
   })
-
   const {
     form: inputMessageForm,
     getMessage,
@@ -105,11 +112,11 @@ const ModalBroadcastGroup: React.FC<Props> = ({
     onClose()
   }
 
-  const handleSendBroadcast = async () => {
+  // NEW: Moved the core logic to its own function
+  const proceedWithBroadcast = async () => {
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
-
     try {
       const {
         name,
@@ -119,11 +126,9 @@ const ModalBroadcastGroup: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
-
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
-
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -135,7 +140,6 @@ const ModalBroadcastGroup: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false // It was enabled but date is invalid
         broadcastStatus = Status.PENDING
       }
-
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -150,11 +154,9 @@ const ModalBroadcastGroup: React.FC<Props> = ({
             isScheduler: isSchedulerEffectivelyEnabled,
             status: broadcastStatus,
           })
-
           if (typeof newBroadcastId !== 'number') {
             throw new Error('Failed to create broadcast record.')
           }
-
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
@@ -166,26 +168,22 @@ const ModalBroadcastGroup: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
-
-          // Create one contact record per selected group, not per member
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             selectedGroupIds.map((groupId: string) => {
               const groupInfo = groups.find((g) => g.id === groupId)
               return {
                 broadcastId: newBroadcastId,
-                number: groupId, // The recipient is the group ID itself
-                name: groupInfo?.name || groupId, // Use the group's name
+                number: groupId,
+                name: groupInfo?.name || groupId,
                 status: broadcastStatus,
                 scheduledAt: scheduleTime,
                 sendAt: null,
                 error: null,
               }
             })
-
           await db.broadcastContacts.bulkAdd(contactsToAdd)
         },
       )
-
       handleClose()
       onSuccess()
     } catch (error: any) {
@@ -194,33 +192,60 @@ const ModalBroadcastGroup: React.FC<Props> = ({
     }
   }
 
+  // NEW: Gatekeeper function to check for warning
+  const handleSendBroadcast = async () => {
+    const hasAcknowledged = await storage.get(
+      Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING,
+    )
+    if (!hasAcknowledged) {
+      warningModalHandlers.open()
+    } else {
+      await proceedWithBroadcast()
+    }
+  }
+
+  // NEW: Function to handle confirmation from the warning modal
+  const handleWarningAccepted = async () => {
+    await storage.set(Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING, true)
+    warningModalHandlers.close()
+    await proceedWithBroadcast()
+  }
+
   return (
-    <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
-      <Stack>
-        <TextInput
-          label="Broadcast Name"
-          placeholder="e.g., Marketing Campaign"
-          {...form.getInputProps('name')}
-        />
-        <InputGroup form={form} showSegmentation />
-        <InputMessage form={inputMessageForm} />
-        <InputTyping form={form} />
-        <InputSendLater form={form} />
-        <Group justify="flex-end" mt="lg">
-          <Button
-            leftSection={<Icon icon="tabler:send" fontSize={24} />}
-            size="md"
-            onClick={handleSendBroadcast}
-          >
-            {form.values.scheduler.enabled &&
-            form.values.scheduler.scheduledAt &&
-            isFuture(new Date(form.values.scheduler.scheduledAt))
-              ? 'Schedule Broadcast'
-              : 'Send Broadcast'}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+    <>
+      <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
+        <Stack>
+          <TextInput
+            label="Broadcast Name"
+            placeholder="e.g., Marketing Campaign"
+            {...form.getInputProps('name')}
+          />
+          <InputGroup form={form} showSegmentation />
+          <InputMessage form={inputMessageForm} />
+          <InputTyping form={form} />
+          <InputSendLater form={form} />
+          <Group justify="flex-end" mt="lg">
+            <Button
+              leftSection={<Icon icon="tabler:send" fontSize={24} />}
+              size="md"
+              onClick={handleSendBroadcast} // MODIFIED: This now calls the gatekeeper function
+            >
+              {form.values.scheduler.enabled &&
+              form.values.scheduler.scheduledAt &&
+              isFuture(new Date(form.values.scheduler.scheduledAt))
+                ? 'Schedule Broadcast'
+                : 'Send Broadcast'}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <ModalFirstBroadcastWarning
+        opened={showWarningModal}
+        onClose={warningModalHandlers.close}
+        onConfirm={handleWarningAccepted}
+      />
+    </>
   )
 }
 
