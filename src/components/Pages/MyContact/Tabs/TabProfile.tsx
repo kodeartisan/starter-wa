@@ -287,7 +287,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     <>
       <Stack p="md" gap="md">
         <Group justify="end">
-          <Button size="xs" variant="light" onClick={modalCustomField.toggle}>
+          <Button size="xs" onClick={modalCustomField.toggle}>
             Manage Custom Fields
           </Button>
         </Group>

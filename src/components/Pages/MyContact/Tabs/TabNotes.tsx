@@ -48,7 +48,7 @@ const TabNotes: React.FC<Props> = ({ contactInfo }) => {
             autosize
             {...form.getInputProps('content')}
           />
-          <Button type="submit" miw={150} w="fit-content" ml="auto">
+          <Button type="submit" size="xs" miw={150} w="fit-content" ml="auto">
             Save Note
           </Button>
         </Stack>

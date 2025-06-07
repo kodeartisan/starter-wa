@@ -21,6 +21,7 @@ export const Page = {
   PROFILE: 'PROFILE',
   UPGRADE: 'UPGRADE',
   ACTIVATE: 'ACTIVATE',
+  CHATBOT: 'CHATBOT',
 }
 
 export const Message = {

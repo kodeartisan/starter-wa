@@ -54,9 +54,10 @@ const TabTasks: React.FC<Props> = ({ contactInfo }) => {
 
   return (
     <>
-      <Stack p="md" gap="xl">
+      <Stack p="md">
         <Group justify="flex-end">
           <Button
+            size="xs"
             onClick={handleOpenCreateModal}
             leftSection={<Icon icon="tabler:plus" />}
           >

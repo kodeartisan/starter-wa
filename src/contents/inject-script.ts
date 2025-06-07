@@ -3,6 +3,7 @@ import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { initInjectScriptRelays } from '@/relays'
 import { postMessage } from '@/utils/util'
+import type { MsgModel } from '@wppconnect/wa-js/dist/whatsapp'
 import $ from 'jquery'
 import type { PlasmoCSConfig } from 'plasmo'
 
@@ -19,6 +20,7 @@ wa.on.ready(() => {
 
 const onReady = () => {
   postMessage(Action.Window.READY)
+
   WPP.on('chat.active_chat', (chat) => {
     postMessage(Action.Window.ACTIVE_CHAT, {
       name:
@@ -32,5 +34,13 @@ const onReady = () => {
       isGroup: chat.id._serialized.includes('@g.us'),
       isBusiness: chat.contact?.__x_isBusiness,
     })
+  })
+
+  WPP.on('chat.new_message', (message: MsgModel) => {
+    if (message.id.fromMe) {
+      return
+    }
+
+    postMessage(Action.Window.NEW_MESSAGE, message)
   })
 }

@@ -21,11 +21,13 @@ import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
+import ChatbotListener from './Listeners/ChatbotListener'
 import PrivacyListener from './Listeners/PrivacyListener'
 import StatusListener from './Listeners/StatusListener'
 import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcast from './Pages/Broadcast/PageBroadcast'
+import PageChatbot from './Pages/Chatbot/PageChatbot'
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
@@ -150,6 +152,11 @@ const App: React.FC = () => {
               />
             </Tooltip>
           </Tabs.Tab>
+          <Tabs.Tab value={Page.CHATBOT} className={classes.tab}>
+            <Tooltip label="Chatbot / Auto-reply">
+              <Icon icon="tabler:robot-face" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.MY_CONTACT} className={classes.tab}>
             <Tooltip label="Contacts">
               <Icon icon="tabler:address-book" color="white" fontSize={26} />
@@ -218,6 +225,9 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.QUICK_REPLY}>
         <PageQuickReply />
       </Tabs.Panel>
+      <Tabs.Panel value={Page.CHATBOT}>
+        <PageChatbot />
+      </Tabs.Panel>
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
@@ -268,6 +278,7 @@ const App: React.FC = () => {
       <BroadcastListener />
       <PrivacyListener />
       <StatusListener />
+      <ChatbotListener />
     </>
   )
 }

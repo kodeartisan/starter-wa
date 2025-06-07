@@ -9,6 +9,7 @@ export interface Media {
   file: File
   ext: string
 }
+
 export interface Broadcast {
   id: number
   name?: string | null
@@ -18,6 +19,7 @@ export interface Broadcast {
   isScheduler: boolean
   status: string
 }
+
 export interface BroadcastContact {
   id: number
   broadcastId: number
@@ -28,18 +30,21 @@ export interface BroadcastContact {
   scheduledAt?: Date | null
   sendAt?: Date | null
 }
+
 export interface BroadcastTemplate {
   id: number
   name: string
   type: string
   message: any
 }
+
 export interface BroadcastSegmentation {
   id: number
   name: string
   type: string
   numbers: string[]
 }
+
 export interface Label {
   id: number
   label: string
@@ -48,6 +53,7 @@ export interface Label {
   custom: number
   numbers?: any[]
 }
+
 export interface QuickReply {
   id: number
   name: string
@@ -55,23 +61,27 @@ export interface QuickReply {
   message: any
   pinned?: number
 }
+
 export interface Contact {
   id: number
   number?: string | null
   name?: string | null
 }
+
 export interface CustomField {
   id: number
   name: string
   type: string
   options?: string[]
 }
+
 export interface ContactCustomField {
   id: number
   contactId: number
   customFieldId: number
   value?: string | boolean | Date | null
 }
+
 export interface UserStatus {
   id: number
   name?: string
@@ -86,7 +96,6 @@ export interface UserStatus {
   postedAt?: Date | null
 }
 
-// Renamed Interfaces from 'Note' to 'ContactNote', etc.
 export interface ContactNote {
   id: number
   contactId: number
@@ -112,6 +121,15 @@ export interface ContactTask {
   createdAt: Date
 }
 
+export interface Chatbot {
+  id: number
+  name: string
+  keywords: string[]
+  type: string
+  message: any
+  enabled: boolean
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -127,6 +145,7 @@ const db = new Dexie(packageJson.name) as Dexie & {
   contactNotes: EntityTable<ContactNote, 'id'>
   contactActivities: EntityTable<ContactActivity, 'id'>
   contactTasks: EntityTable<ContactTask, 'id'>
+  chatbot: EntityTable<Chatbot, 'id'>
 }
 
 db.version(1).stores({
@@ -140,12 +159,14 @@ db.version(1).stores({
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
-  contactCustomFields: '++id, &[contactId+customFieldId], value',
+  // 👇 THIS LINE IS THE FIX
+  contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
   userStatuses:
     '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
+  chatbot: '++id, name, enabled, *keywords',
 })
 
 export default db

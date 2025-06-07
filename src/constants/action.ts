@@ -44,6 +44,7 @@ export const Status = {
 export const Window = {
   READY: 'Window.READY',
   ACTIVE_CHAT: 'Window.ACTIVE_CHAT',
+  NEW_MESSAGE: 'Window.NEW_MESSAGE', // <-- THIS LINE IS ADDED
   SEND_BROADCAST: 'Window.SEND_BROADCAST',
   SHOW_MODAL_MAIN: 'Window.SHOW_MODAL_MAIN',
   SHOW_MODAL_UPGRADE: 'Window.SHOW_MODAL_UPGRADE',
