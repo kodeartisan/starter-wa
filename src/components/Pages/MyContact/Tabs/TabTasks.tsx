@@ -1,5 +1,4 @@
 // src/components/Pages/MyContact/Tabs/TabTasks.tsx
-
 import type { Contact, ContactTask } from '@/libs/db'
 import ContactTaskModel from '@/models/ContactTaskModel'
 import { Icon } from '@iconify/react'
@@ -11,44 +10,36 @@ import {
   Group,
   Stack,
   Text,
-  TextInput,
   Tooltip,
 } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
-import { useForm } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks'
 import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
-import React from 'react'
+import React, { useState } from 'react'
+import ModalCreateUpdateTask from '../Modal/ModalCreateUpdateTask' // Import the new modal
 
 interface Props {
   contactInfo: Contact
 }
 
 const TabTasks: React.FC<Props> = ({ contactInfo }) => {
+  const [showModal, modalHandlers] = useDisclosure(false)
+  const [editingTask, setEditingTask] = useState<ContactTask | null>(null)
+
   const tasks = useLiveQuery(
     () =>
       contactInfo?.id ? ContactTaskModel.getByContactId(contactInfo.id) : [],
     [contactInfo],
   )
 
-  const form = useForm({
-    initialValues: {
-      title: '',
-      dueDate: null as Date | null,
-    },
-    validate: {
-      title: (value) => (value.trim() ? null : 'Task title cannot be empty'),
-    },
-  })
+  const handleOpenCreateModal = () => {
+    setEditingTask(null)
+    modalHandlers.open()
+  }
 
-  const handleSubmit = async (values: {
-    title: string
-    dueDate: Date | null
-  }) => {
-    if (contactInfo?.id) {
-      await ContactTaskModel.add(contactInfo.id, values.title, values.dueDate)
-      form.reset()
-    }
+  const handleOpenEditModal = (task: ContactTask) => {
+    setEditingTask(task)
+    modalHandlers.open()
   }
 
   const handleToggleComplete = async (task: ContactTask) => {
@@ -62,71 +53,78 @@ const TabTasks: React.FC<Props> = ({ contactInfo }) => {
   }
 
   return (
-    <Stack p="md" gap="xl">
-      <Card withBorder p="md" radius="md">
-        <form onSubmit={form.onSubmit(handleSubmit)}>
-          <Stack>
-            <Text fw={500}>New Task</Text>
-            <TextInput
-              placeholder="e.g., Follow up via phone"
-              {...form.getInputProps('title')}
-            />
-            <DatePickerInput
-              placeholder="Select due date (optional)"
-              valueFormat="DD MMM YYYY"
-              {...form.getInputProps('dueDate')}
-            />
-            <Group justify="flex-end">
-              <Button type="submit">Add Task</Button>
-            </Group>
-          </Stack>
-        </form>
-      </Card>
-
-      <Stack mt="lg">
-        {tasks?.map((task) => (
-          <Card
-            withBorder
-            key={task.id}
-            p="xs"
-            radius="md"
-            opacity={task.isCompleted ? 0.6 : 1}
+    <>
+      <Stack p="md" gap="xl">
+        <Group justify="flex-end">
+          <Button
+            onClick={handleOpenCreateModal}
+            leftSection={<Icon icon="tabler:plus" />}
           >
-            <Group justify="space-between">
-              <Group>
-                <Checkbox
-                  checked={task.isCompleted}
-                  onChange={() => handleToggleComplete(task)}
-                  size="md"
-                />
-                <Stack gap={0}>
-                  <Text
-                    size="sm"
-                    td={task.isCompleted ? 'line-through' : 'none'}
-                  >
-                    {task.title}
-                  </Text>
-                  {task.dueDate && (
-                    <Text size="xs" c="dimmed">
-                      Due date: {dayjs(task.dueDate).format('DD MMM YYYY')}
+            Add Task
+          </Button>
+        </Group>
+        <Stack mt="lg">
+          {tasks?.map((task) => (
+            <Card
+              withBorder
+              key={task.id}
+              p="xs"
+              radius="md"
+              opacity={task.isCompleted ? 0.6 : 1}
+            >
+              <Group justify="space-between">
+                <Group>
+                  <Checkbox
+                    checked={task.isCompleted}
+                    onChange={() => handleToggleComplete(task)}
+                    size="md"
+                  />
+                  <Stack gap={0}>
+                    <Text
+                      size="sm"
+                      td={task.isCompleted ? 'line-through' : 'none'}
+                    >
+                      {task.title}
                     </Text>
-                  )}
-                </Stack>
+                    {task.dueDate && (
+                      <Text size="xs" c="dimmed">
+                        Due date: {dayjs(task.dueDate).format('DD MMM YYYY')}
+                      </Text>
+                    )}
+                  </Stack>
+                </Group>
+                <Group gap={4}>
+                  <Tooltip label="Edit Task">
+                    <ActionIcon
+                      variant="subtle"
+                      color="blue"
+                      onClick={() => handleOpenEditModal(task)}
+                    >
+                      <Icon icon="tabler:edit" />
+                    </ActionIcon>
+                  </Tooltip>
+                  <Tooltip label="Delete Task">
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleDelete(task.id)}
+                    >
+                      <Icon icon="tabler:trash" />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
               </Group>
-              <Tooltip label="Delete Task">
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  onClick={() => handleDelete(task.id)}
-                >
-                  <Icon icon="tabler:trash" />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-          </Card>
-        ))}
+            </Card>
+          ))}
+        </Stack>
       </Stack>
-    </Stack>
+      <ModalCreateUpdateTask
+        opened={showModal}
+        onClose={modalHandlers.close}
+        contactInfo={contactInfo}
+        data={editingTask}
+      />
+    </>
   )
 }
 
