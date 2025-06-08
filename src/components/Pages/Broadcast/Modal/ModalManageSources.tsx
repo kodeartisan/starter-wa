@@ -1,0 +1,277 @@
+// src/components/Pages/Broadcast/Modal/ModalManageSources.tsx
+import Modal from '@/components/Modal/Modal'
+import ModalSourceMyContact from '@/components/Modal/ModalSourceMyContact'
+import { Icon } from '@iconify/react'
+import {
+  ActionIcon,
+  Button,
+  Center,
+  Group,
+  Menu,
+  ScrollArea,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import _ from 'lodash'
+import { DataTable, type DataTableColumn } from 'mantine-datatable'
+import React, { useEffect, useState } from 'react'
+import ModalEditRecipient from './ModalEditRecipient' // <-- IMPORT BARU
+import ModalSourceExcel from './ModalSourceExcel'
+import ModalSourceLabels from './ModalSourceLabels'
+import ModalSourceManual from './ModalSourceManual'
+
+interface Props {
+  opened: boolean
+  onClose: () => void
+  onSubmit: (recipients: any[]) => void
+  initialRecipients: any[]
+}
+
+const ModalManageSources: React.FC<Props> = ({
+  opened,
+  onClose,
+  onSubmit,
+  initialRecipients,
+}) => {
+  const [recipients, setRecipients] = useState<any[]>([])
+  const [editingRecipient, setEditingRecipient] = useState<any | null>(null)
+
+  const [showManualModal, manualModalHandlers] = useDisclosure(false)
+  const [showLabelsModal, labelsModalHandlers] = useDisclosure(false)
+  const [showExcelModal, excelModalHandlers] = useDisclosure(false)
+  const [showMyContactModal, myContactModalHandlers] = useDisclosure(false)
+  const [showEditModal, editModalHandlers] = useDisclosure(false) // <-- STATE BARU
+
+  useEffect(() => {
+    if (opened) {
+      setRecipients(_.cloneDeep(initialRecipients))
+    }
+  }, [opened, initialRecipients])
+
+  const handleAddRecipients = (newRecipients: any[]) => {
+    const formattedNewRecipients = newRecipients.map((rec) => {
+      if (typeof rec === 'string') {
+        return { number: rec, name: 'N/A', source: 'Manual' }
+      }
+      return {
+        number: rec.number || rec.phoneNumber,
+        name: rec.name || rec.savedName || rec.publicName || 'N/A',
+        source: rec.source || 'Import',
+      }
+    })
+
+    const combined = [...recipients, ...formattedNewRecipients]
+    const uniqueRecipients = _.uniqBy(combined, 'number')
+    setRecipients(uniqueRecipients)
+  }
+
+  const handleDeleteRecipient = (numberToDelete: string) => {
+    setRecipients((current) =>
+      current.filter((r) => r.number !== numberToDelete),
+    )
+  }
+
+  // --- FUNGSI BARU UNTUK EDIT ---
+  const handleOpenEditModal = (recipient: any) => {
+    setEditingRecipient(recipient)
+    editModalHandlers.open()
+  }
+
+  const handleUpdateRecipient = (updatedData: {
+    number: string
+    name: string
+  }) => {
+    setRecipients((currentRecipients) =>
+      currentRecipients.map((r) =>
+        r.number === updatedData.number ? { ...r, name: updatedData.name } : r,
+      ),
+    )
+    editModalHandlers.close()
+  }
+  // --- AKHIR FUNGSI BARU ---
+
+  const handleClearAll = () => {
+    setRecipients([])
+  }
+
+  const handleConfirm = () => {
+    onSubmit(recipients)
+    onClose()
+  }
+
+  const columns: DataTableColumn<any>[] = [
+    { accessor: 'name', title: 'Name', ellipsis: true },
+    { accessor: 'number', title: 'Number', ellipsis: true },
+    { accessor: 'source', title: 'Source', ellipsis: true, width: 120 },
+    {
+      accessor: 'actions',
+      title: <Text>Actions</Text>,
+      textAlign: 'right',
+      width: '0%',
+      render: (recipient) => (
+        <Group gap={4} justify="right" wrap="nowrap">
+          {/* --- TOMBOL EDIT DITAMBAHKAN --- */}
+          <Tooltip label="Edit">
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color="blue"
+              onClick={() => handleOpenEditModal(recipient)}
+            >
+              <Icon icon="tabler:edit" />
+            </ActionIcon>
+          </Tooltip>
+          {/* --- AKHIR TOMBOL EDIT --- */}
+          <Tooltip label="Delete">
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color="red"
+              onClick={() => handleDeleteRecipient(recipient.number)}
+            >
+              <Icon icon="tabler:trash" />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <Modal opened={opened} onClose={onClose} w={900} withCloseButton>
+        <Stack justify="space-between">
+          <Stack>
+            <Center>
+              <Title order={3}>Manage Broadcast Recipients</Title>
+            </Center>
+            <Group justify="space-between">
+              <Text fw={500}>Current Recipients ({recipients.length})</Text>
+              <Group>
+                <Button
+                  size="xs"
+                  color="red"
+                  variant="outline"
+                  onClick={handleClearAll}
+                  disabled={recipients.length === 0}
+                  leftSection={<Icon icon="tabler:x" fontSize={16} />}
+                >
+                  Clear All
+                </Button>
+                <Menu shadow="md" width={200}>
+                  <Menu.Target>
+                    <Button
+                      size="xs"
+                      leftSection={<Icon icon="tabler:plus" fontSize={16} />}
+                    >
+                      Add Recipients
+                    </Button>
+                  </Menu.Target>
+
+                  <Menu.Dropdown>
+                    <Menu.Label>From Source</Menu.Label>
+                    <Menu.Item
+                      leftSection={
+                        <Icon icon="tabler:keyboard" fontSize={16} />
+                      }
+                      onClick={manualModalHandlers.open}
+                    >
+                      Manual Input
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={
+                        <Icon icon="tabler:file-type-xls" fontSize={16} />
+                      }
+                      onClick={excelModalHandlers.open}
+                    >
+                      From Excel
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<Icon icon="tabler:tags" fontSize={16} />}
+                      onClick={labelsModalHandlers.open}
+                    >
+                      From Labels
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={
+                        <Icon icon="tabler:address-book" fontSize={16} />
+                      }
+                      onClick={myContactModalHandlers.open}
+                    >
+                      From My Contacts
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              </Group>
+            </Group>
+
+            <ScrollArea
+              h={'calc(70vh - 120px)'}
+              style={{
+                border: '1px solid #dee2e6',
+                borderRadius: '4px',
+              }}
+            >
+              <DataTable
+                records={recipients}
+                columns={columns}
+                minHeight={recipients.length === 0 ? 150 : 0}
+                noRecordsText="No recipients added yet."
+                withTableBorder={false}
+                striped
+              />
+            </ScrollArea>
+          </Stack>
+
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={handleConfirm}>Confirm & Close</Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      {/* --- MODAL EDIT DITAMBAHKAN DI RENDER --- */}
+      <ModalEditRecipient
+        opened={showEditModal}
+        onClose={editModalHandlers.close}
+        onSubmit={handleUpdateRecipient}
+        recipientData={editingRecipient}
+      />
+
+      <ModalSourceManual
+        opened={showManualModal}
+        onClose={manualModalHandlers.close}
+        onSubmit={handleAddRecipients}
+      />
+      <ModalSourceExcel
+        opened={showExcelModal}
+        onClose={excelModalHandlers.close}
+        onSubmit={handleAddRecipients}
+      />
+      <ModalSourceLabels
+        opened={showLabelsModal}
+        onClose={labelsModalHandlers.close}
+        onSubmit={handleAddRecipients}
+      />
+      <ModalSourceMyContact
+        opened={showMyContactModal}
+        onClose={myContactModalHandlers.close}
+        onSubmit={(numbers) =>
+          handleAddRecipients(
+            numbers.map((num) => ({
+              number: num,
+              source: 'My Contacts',
+            })),
+          )
+        }
+      />
+    </>
+  )
+}
+
+export default ModalManageSources

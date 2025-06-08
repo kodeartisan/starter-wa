@@ -1,5 +1,4 @@
-// src/components/Pages/Broadcast/Modal/ModalBroadcastContact.tsx
-import InputContact from '@/components/Input/InputContact'
+// src/components/Pages/Broadcast/Modal/ModalCreateBroadcast.tsx
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
@@ -8,7 +7,7 @@ import Modal from '@/components/Modal/Modal'
 import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWarning'
 import { Media, Message, Setting, Status } from '@/constants'
 import useLicense from '@/hooks/useLicense'
-import db, { type BroadcastContact, type Label } from '@/libs/db'
+import db, { type BroadcastContact } from '@/libs/db'
 import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { useAppStore } from '@/stores/app'
@@ -19,29 +18,17 @@ import {
   showModalUpgrade,
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
-import {
-  Button,
-  Group,
-  MultiSelect,
-  Radio,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
-import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useMemo, useState } from 'react'
-import { When } from 'react-if'
+import React, { useState } from 'react'
+import ModalManageSources from './ModalManageSources'
 
 const defaultValues = {
   name: '',
-  targetType: 'manual', // 'manual', 'labels', 'groups'
-  numbers: [],
-  selectedLabels: [] as string[],
-  selectedGroups: [] as string[],
+  numbers: [] as any[],
   isTyping: false,
   scheduler: {
     enabled: false,
@@ -61,31 +48,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   onSuccess,
 }) => {
   const license = useLicense()
-  const { groups } = useAppStore()
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
+  const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
-
-  const allLabels = useLiveQuery(async () => await db.labels.toArray(), [])
-
-  const formatedLabels = useMemo(() => {
-    return (
-      allLabels
-        ?.filter((label) => label.custom) // Only custom labels can be selected
-        .map((label: Label) => ({
-          label: label.label,
-          value: label.id.toString(),
-        })) || []
-    )
-  }, [allLabels])
-
-  const formatedGroups = useMemo(() => {
-    return (
-      groups.map((group: any) => ({
-        label: `${group.name} (${group.participants.length})`,
-        value: group.id,
-      })) || []
-    )
-  }, [groups])
 
   const form = useForm({
     initialValues: defaultValues,
@@ -94,22 +59,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         scheduler: {},
       }
 
-      if (values.targetType === 'manual' && _.isEmpty(values.numbers)) {
-        errors.numbers = 'At least one number is required'
+      if (_.isEmpty(values.numbers)) {
+        errors.numbers = 'At least one recipient is required'
       } else if (license.isFree() && values.numbers.length > 5) {
         showModalUpgrade()
         errors.numbers = 'Free plan allows up to 5 contacts.'
-      }
-
-      if (values.targetType === 'labels' && _.isEmpty(values.selectedLabels)) {
-        errors.selectedLabels = 'At least one label is required'
-      }
-
-      if (values.targetType === 'groups' && _.isEmpty(values.selectedGroups)) {
-        errors.selectedGroups = 'At least one group is required'
-      } else if (license.isFree() && values.selectedGroups.length > 5) {
-        showModalUpgrade()
-        errors.selectedGroups = 'Free plan allows up to 5 groups.'
       }
 
       if (license.isFree() && values.scheduler.enabled) {
@@ -117,7 +71,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         showModalUpgrade()
         errors.scheduler.enabled = 'Scheduler is a Pro feature.'
       }
-
       if (values.scheduler.enabled && !values.scheduler.scheduledAt) {
         errors.scheduler.scheduledAt = 'Scheduled date and time is required.'
       } else if (
@@ -127,7 +80,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       ) {
         errors.scheduler.scheduledAt = 'Scheduled time must be in the future.'
       }
-
       if (license.isFree() && values.isTyping) {
         form.setFieldValue('isTyping', false)
         showModalUpgrade()
@@ -138,8 +90,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     },
     validateInputOnChange: [
       'numbers',
-      'selectedLabels',
-      'selectedGroups',
       'scheduler.enabled',
       'isTyping',
       'scheduler.scheduledAt',
@@ -158,6 +108,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     onClose()
   }
 
+  const handleUpdateRecipients = (newNumbers: any[]) => {
+    form.setFieldValue('numbers', newNumbers)
+    sourcesModalHandlers.close()
+  }
+
   const handlePreviewBroadcast = async () => {
     if (inputMessageForm.validate().hasErrors) {
       return
@@ -169,9 +124,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       setIsPreviewing(false)
       return
     }
-
     const myChatId = `${profile.number}@c.us`
-
     try {
       const { type } = inputMessageForm.values
       switch (type) {
@@ -251,15 +204,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     }
 
     try {
-      const {
-        name,
-        numbers,
-        isTyping,
-        scheduler,
-        targetType,
-        selectedLabels,
-        selectedGroups,
-      } = form.values
+      const { name, numbers, isTyping, scheduler } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
 
@@ -279,28 +224,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         broadcastStatus = Status.PENDING
       }
 
-      let finalNumbers: string[] = []
-      let isGroupBroadcast = false
-
-      if (targetType === 'manual') {
-        finalNumbers = numbers
-      } else if (targetType === 'labels') {
-        const selectedLabelObjects =
-          allLabels?.filter((label) =>
-            selectedLabels.includes(label.id.toString()),
-          ) || []
-        finalNumbers = _.chain(selectedLabelObjects)
-          .flatMap((label) => label.numbers || [])
-          .uniq()
-          .value()
-      } else if (targetType === 'groups') {
-        finalNumbers = selectedGroups
-        isGroupBroadcast = true
-      }
+      const finalNumbers: { number: string; name: string }[] = numbers
 
       if (_.isEmpty(finalNumbers)) {
         alert(
-          'No recipients selected. Please select contacts, labels, or groups.',
+          'No recipients selected. Please manage recipients and add at least one.',
         )
         return
       }
@@ -343,26 +271,23 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           }
 
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
-            finalNumbers.map((number: string) => {
-              let contactName = null
-              if (isGroupBroadcast) {
-                const groupInfo = groups.find((g: any) => g.id === number)
-                contactName = groupInfo?.name || number
-              }
+            finalNumbers.map((contact) => {
+              const isGroupBroadcast = contact.number.includes('@g.us')
               return {
                 broadcastId: newBroadcastId,
                 number: isGroupBroadcast
-                  ? number
-                  : number.includes('@')
-                    ? number
-                    : `${number}@c.us`,
-                name: contactName,
+                  ? contact.number
+                  : contact.number.includes('@')
+                    ? contact.number
+                    : `${contact.number}@c.us`,
+                name: contact.name,
                 status: broadcastStatus,
                 scheduledAt: scheduleTime,
                 sendAt: null,
                 error: null,
               }
             })
+
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
@@ -402,45 +327,24 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             {...form.getInputProps('name')}
           />
 
-          <Radio.Group
-            label={<Text fw={500}>Broadcast Target</Text>}
-            {...form.getInputProps('targetType')}
-            withAsterisk
-          >
-            <Group mt="xs">
-              <Radio value="manual" label="Manual Input" />
-              <Radio value="labels" label="Select Labels" />
-              <Radio value="groups" label="Select Groups" />
+          <Stack gap="xs">
+            <Group justify="space-between">
+              <Text fw={500}>Recipients ({form.values.numbers.length})</Text>
+              <Button
+                variant="outline"
+                size="compact-sm"
+                onClick={sourcesModalHandlers.open}
+                leftSection={<Icon icon="tabler:users-plus" fontSize={16} />}
+              >
+                Manage Recipients
+              </Button>
             </Group>
-          </Radio.Group>
-
-          <When condition={form.values.targetType === 'manual'}>
-            <InputContact form={form} showSegmentation={false} />
-          </When>
-
-          <When condition={form.values.targetType === 'labels'}>
-            <MultiSelect
-              label="Select Labels"
-              placeholder="Click to select labels"
-              data={formatedLabels}
-              {...form.getInputProps('selectedLabels')}
-              searchable
-              clearable
-              error={form.errors.selectedLabels}
-            />
-          </When>
-
-          <When condition={form.values.targetType === 'groups'}>
-            <MultiSelect
-              label="Select Groups"
-              placeholder="Click to select groups"
-              data={formatedGroups}
-              {...form.getInputProps('selectedGroups')}
-              searchable
-              clearable
-              error={form.errors.selectedGroups}
-            />
-          </When>
+            {form.errors.numbers && (
+              <Text c="red" size="sm">
+                {form.errors.numbers}
+              </Text>
+            )}
+          </Stack>
 
           <InputMessage form={inputMessageForm} />
           <InputTyping form={form} />
@@ -468,6 +372,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           </Group>
         </Stack>
       </Modal>
+
+      <ModalManageSources
+        opened={showSourcesModal}
+        onClose={sourcesModalHandlers.close}
+        onSubmit={handleUpdateRecipients}
+        initialRecipients={form.values.numbers}
+      />
+
       <ModalFirstBroadcastWarning
         opened={showWarningModal}
         onClose={warningModalHandlers.close}
