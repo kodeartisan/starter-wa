@@ -415,28 +415,12 @@ const PageBroadcast: React.FC = () => {
             leftSection={<Icon icon="tabler:search" fontSize={16} />}
           />
           <Group>
-            <Menu shadow="md" width={200}>
-              <Menu.Target>
-                <Button leftSection={<Icon icon="tabler:plus" fontSize={18} />}>
-                  {' '}
-                  Create Broadcast{' '}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<Icon icon="tabler:user-plus" fontSize={18} />}
-                  onClick={modalBroadcastContactHandlers.open}
-                >
-                  <Text fw={500}>Contact</Text>
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={<Icon icon="tabler:users-group" fontSize={18} />}
-                  onClick={modalBroadcastGroupHandlers.open}
-                >
-                  <Text fw={500}>Group</Text>
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+            <Button
+              leftSection={<Icon icon="tabler:plus" fontSize={18} />}
+              onClick={modalBroadcastContactHandlers.toggle}
+            >
+              Create Broadcast
+            </Button>
           </Group>
         </Group>
         <Box style={{ position: 'relative' }}>
