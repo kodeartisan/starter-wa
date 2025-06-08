@@ -55,7 +55,7 @@ interface Props {
   onSuccess: () => void
 }
 
-const ModalBroadcastContact: React.FC<Props> = ({
+const ModalCreateBroadcast: React.FC<Props> = ({
   opened,
   onClose,
   onSuccess,
@@ -477,4 +477,4 @@ const ModalBroadcastContact: React.FC<Props> = ({
   )
 }
 
-export default ModalBroadcastContact
+export default ModalCreateBroadcast

@@ -31,8 +31,7 @@ import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
-import ModalBroadcastContact from './Modal/ModalBroadcastContact'
-import ModalBroadcastGroup from './Modal/ModalBroadcastGroup'
+import ModalCreateBroadcast from './Modal/ModalCreateBroadcast'
 
 const PageBroadcast: React.FC = () => {
   const dataQuery = useDataQuery<Broadcast>({
@@ -43,9 +42,7 @@ const PageBroadcast: React.FC = () => {
   })
 
   const broadcastHook = useBroadcast()
-  const [showModalBroadcastContact, modalBroadcastContactHandlers] =
-    useDisclosure(false)
-  const [showModalBroadcastGroup, modalBroadcastGroupHandlers] =
+  const [showModalCreateBroadcast, modalCreateBroadcastHandlers] =
     useDisclosure(false)
   const [showModalDetailHistory, modalDetailHistoryHandlers] =
     useDisclosure(false)
@@ -417,7 +414,7 @@ const PageBroadcast: React.FC = () => {
           <Group>
             <Button
               leftSection={<Icon icon="tabler:plus" fontSize={18} />}
-              onClick={modalBroadcastContactHandlers.toggle}
+              onClick={modalCreateBroadcastHandlers.toggle}
             >
               Create Broadcast
             </Button>
@@ -461,20 +458,14 @@ const PageBroadcast: React.FC = () => {
         </Box>
       </Stack>
 
-      <ModalBroadcastContact
-        opened={showModalBroadcastContact}
-        onClose={modalBroadcastContactHandlers.close}
+      <ModalCreateBroadcast
+        opened={showModalCreateBroadcast}
+        onClose={modalCreateBroadcastHandlers.close}
         onSuccess={() => {
-          modalBroadcastContactHandlers.close()
+          modalCreateBroadcastHandlers.close()
         }}
       />
-      <ModalBroadcastGroup
-        opened={showModalBroadcastGroup}
-        onClose={modalBroadcastGroupHandlers.close}
-        onSuccess={() => {
-          modalBroadcastGroupHandlers.close()
-        }}
-      />
+
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}
