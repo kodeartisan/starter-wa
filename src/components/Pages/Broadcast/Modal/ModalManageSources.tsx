@@ -18,7 +18,7 @@ import { useDisclosure } from '@mantine/hooks'
 import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useEffect, useState } from 'react'
-import ModalEditRecipient from './ModalEditRecipient' // <-- IMPORT BARU
+import ModalEditRecipient from './ModalEditRecipient'
 import ModalSourceExcel from './ModalSourceExcel'
 import ModalSourceLabels from './ModalSourceLabels'
 import ModalSourceManual from './ModalSourceManual'
@@ -74,7 +74,6 @@ const ModalManageSources: React.FC<Props> = ({
     )
   }
 
-  // --- FUNGSI BARU UNTUK EDIT ---
   const handleOpenEditModal = (recipient: any) => {
     setEditingRecipient(recipient)
     editModalHandlers.open()
@@ -91,7 +90,6 @@ const ModalManageSources: React.FC<Props> = ({
     )
     editModalHandlers.close()
   }
-  // --- AKHIR FUNGSI BARU ---
 
   const handleClearAll = () => {
     setRecipients([])
@@ -105,7 +103,6 @@ const ModalManageSources: React.FC<Props> = ({
   const columns: DataTableColumn<any>[] = [
     { accessor: 'name', title: 'Name', ellipsis: true },
     { accessor: 'number', title: 'Number', ellipsis: true },
-    { accessor: 'source', title: 'Source', ellipsis: true, width: 120 },
     {
       accessor: 'actions',
       title: <Text>Actions</Text>,
@@ -113,7 +110,6 @@ const ModalManageSources: React.FC<Props> = ({
       width: '0%',
       render: (recipient) => (
         <Group gap={4} justify="right" wrap="nowrap">
-          {/* --- TOMBOL EDIT DITAMBAHKAN --- */}
           <Tooltip label="Edit">
             <ActionIcon
               size="sm"
@@ -124,7 +120,7 @@ const ModalManageSources: React.FC<Props> = ({
               <Icon icon="tabler:edit" />
             </ActionIcon>
           </Tooltip>
-          {/* --- AKHIR TOMBOL EDIT --- */}
+
           <Tooltip label="Delete">
             <ActionIcon
               size="sm"
