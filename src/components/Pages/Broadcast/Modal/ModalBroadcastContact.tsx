@@ -6,13 +6,11 @@ import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
 import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWarning'
-import { Media, Message, Setting, Status } from '@/constants' // NEW: Import Message
+import { Media, Message, Setting, Status } from '@/constants'
 import useLicense from '@/hooks/useLicense'
-import db, { type BroadcastContact } from '@/libs/db'
+import db, { type BroadcastContact, type Label } from '@/libs/db'
 import { storage } from '@/libs/storage'
-// NEW: Import wa and parse for direct sending and message parsing
 import wa from '@/libs/wa'
-// NEW: Import useAppStore to get the user's own number
 import { useAppStore } from '@/stores/app'
 import parse from '@/utils/parse'
 import {
@@ -21,17 +19,29 @@ import {
   showModalUpgrade,
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
-import { Button, Group, Stack, TextInput } from '@mantine/core'
+import {
+  Button,
+  Group,
+  MultiSelect,
+  Radio,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
+import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-// NEW: Import useState for preview loading state
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { When } from 'react-if'
 
 const defaultValues = {
   name: '',
+  targetType: 'manual', // 'manual', 'labels', 'groups'
   numbers: [],
+  selectedLabels: [] as string[],
+  selectedGroups: [] as string[],
   isTyping: false,
   scheduler: {
     enabled: false,
@@ -51,58 +61,91 @@ const ModalBroadcastContact: React.FC<Props> = ({
   onSuccess,
 }) => {
   const license = useLicense()
+  const { groups } = useAppStore()
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
-  // NEW: Add loading state for the preview button
   const [isPreviewing, setIsPreviewing] = useState(false)
+
+  const allLabels = useLiveQuery(async () => await db.labels.toArray(), [])
+
+  const formatedLabels = useMemo(() => {
+    return (
+      allLabels
+        ?.filter((label) => label.custom) // Only custom labels can be selected
+        .map((label: Label) => ({
+          label: label.label,
+          value: label.id.toString(),
+        })) || []
+    )
+  }, [allLabels])
+
+  const formatedGroups = useMemo(() => {
+    return (
+      groups.map((group: any) => ({
+        label: `${group.name} (${group.participants.length})`,
+        value: group.id,
+      })) || []
+    )
+  }, [groups])
 
   const form = useForm({
     initialValues: defaultValues,
-    validate: {
-      numbers: (value) => {
-        if (_.isEmpty(value)) {
-          return 'At least one number is required'
-        }
-        if (license.isFree() && value.length > 5) {
-          showModalUpgrade()
-          return 'Free plan allows up to 5 contacts.'
-        }
-        return null
-      },
-      scheduler: {
-        enabled: (value) => {
-          if (license.isFree() && value) {
-            form.setFieldValue('scheduler.enabled', false)
-            showModalUpgrade()
-            return 'Scheduler is a Pro feature.'
-          }
-          return null
-        },
-        scheduledAt: (value, values) => {
-          if (values.scheduler.enabled && !value) {
-            return 'Scheduled date and time is required.'
-          }
-          if (values.scheduler.enabled && value && !isFuture(new Date(value))) {
-            return 'Scheduled time must be in the future.'
-          }
-          return null
-        },
-      },
-      isTyping: (value) => {
-        if (license.isFree() && value) {
-          form.setFieldValue('isTyping', false)
-          showModalUpgrade()
-          return 'Typing effect is a Pro feature.'
-        }
-        return null
-      },
+    validate: (values) => {
+      const errors: Record<string, any> = {
+        scheduler: {},
+      }
+
+      if (values.targetType === 'manual' && _.isEmpty(values.numbers)) {
+        errors.numbers = 'At least one number is required'
+      } else if (license.isFree() && values.numbers.length > 5) {
+        showModalUpgrade()
+        errors.numbers = 'Free plan allows up to 5 contacts.'
+      }
+
+      if (values.targetType === 'labels' && _.isEmpty(values.selectedLabels)) {
+        errors.selectedLabels = 'At least one label is required'
+      }
+
+      if (values.targetType === 'groups' && _.isEmpty(values.selectedGroups)) {
+        errors.selectedGroups = 'At least one group is required'
+      } else if (license.isFree() && values.selectedGroups.length > 5) {
+        showModalUpgrade()
+        errors.selectedGroups = 'Free plan allows up to 5 groups.'
+      }
+
+      if (license.isFree() && values.scheduler.enabled) {
+        form.setFieldValue('scheduler.enabled', false)
+        showModalUpgrade()
+        errors.scheduler.enabled = 'Scheduler is a Pro feature.'
+      }
+
+      if (values.scheduler.enabled && !values.scheduler.scheduledAt) {
+        errors.scheduler.scheduledAt = 'Scheduled date and time is required.'
+      } else if (
+        values.scheduler.enabled &&
+        values.scheduler.scheduledAt &&
+        !isFuture(new Date(values.scheduler.scheduledAt))
+      ) {
+        errors.scheduler.scheduledAt = 'Scheduled time must be in the future.'
+      }
+
+      if (license.isFree() && values.isTyping) {
+        form.setFieldValue('isTyping', false)
+        showModalUpgrade()
+        errors.isTyping = 'Typing effect is a Pro feature.'
+      }
+
+      return errors
     },
     validateInputOnChange: [
       'numbers',
+      'selectedLabels',
+      'selectedGroups',
       'scheduler.enabled',
       'isTyping',
       'scheduler.scheduledAt',
     ],
   })
+
   const {
     form: inputMessageForm,
     getMessage,
@@ -115,16 +158,12 @@ const ModalBroadcastContact: React.FC<Props> = ({
     onClose()
   }
 
-  // NEW: Function to handle sending a preview message to the user's own number
   const handlePreviewBroadcast = async () => {
-    // Validate only the message form for preview
     if (inputMessageForm.validate().hasErrors) {
       return
     }
-
     setIsPreviewing(true)
     const { profile } = useAppStore.getState()
-
     if (!profile || !profile.number) {
       alert('Could not retrieve your number for the preview. Please try again.')
       setIsPreviewing(false)
@@ -135,7 +174,6 @@ const ModalBroadcastContact: React.FC<Props> = ({
 
     try {
       const { type } = inputMessageForm.values
-
       switch (type) {
         case Message.TEXT: {
           const text = await parse.text(
@@ -211,10 +249,20 @@ const ModalBroadcastContact: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
+
     try {
-      const { name, numbers, isTyping, scheduler } = form.values
+      const {
+        name,
+        numbers,
+        isTyping,
+        scheduler,
+        targetType,
+        selectedLabels,
+        selectedGroups,
+      } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
+
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
@@ -231,6 +279,32 @@ const ModalBroadcastContact: React.FC<Props> = ({
         broadcastStatus = Status.PENDING
       }
 
+      let finalNumbers: string[] = []
+      let isGroupBroadcast = false
+
+      if (targetType === 'manual') {
+        finalNumbers = numbers
+      } else if (targetType === 'labels') {
+        const selectedLabelObjects =
+          allLabels?.filter((label) =>
+            selectedLabels.includes(label.id.toString()),
+          ) || []
+        finalNumbers = _.chain(selectedLabelObjects)
+          .flatMap((label) => label.numbers || [])
+          .uniq()
+          .value()
+      } else if (targetType === 'groups') {
+        finalNumbers = selectedGroups
+        isGroupBroadcast = true
+      }
+
+      if (_.isEmpty(finalNumbers)) {
+        alert(
+          'No recipients selected. Please select contacts, labels, or groups.',
+        )
+        return
+      }
+
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -245,6 +319,7 @@ const ModalBroadcastContact: React.FC<Props> = ({
             isScheduler: isSchedulerEffectivelyEnabled,
             status: broadcastStatus,
           })
+
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
@@ -267,22 +342,33 @@ const ModalBroadcastContact: React.FC<Props> = ({
             }
           }
 
-          const contactsToAdd: Omit<BroadcastContact, 'id'>[] = numbers.map(
-            (number: string) => ({
-              broadcastId: newBroadcastId,
-              number: number.includes('@') ? number : `${number}@c.us`,
-              name: null,
-              status: broadcastStatus,
-              scheduledAt: scheduleTime,
-              sendAt: null,
-              error: null,
-            }),
-          )
+          const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
+            finalNumbers.map((number: string) => {
+              let contactName = null
+              if (isGroupBroadcast) {
+                const groupInfo = groups.find((g: any) => g.id === number)
+                contactName = groupInfo?.name || number
+              }
+              return {
+                broadcastId: newBroadcastId,
+                number: isGroupBroadcast
+                  ? number
+                  : number.includes('@')
+                    ? number
+                    : `${number}@c.us`,
+                name: contactName,
+                status: broadcastStatus,
+                scheduledAt: scheduleTime,
+                sendAt: null,
+                error: null,
+              }
+            })
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
       )
       handleClose()
+      onSuccess()
     } catch (error: any) {
       console.error('Failed to send broadcast:', error)
       alert(`Error creating broadcast: ${error.message || 'Unknown error'}`)
@@ -315,12 +401,51 @@ const ModalBroadcastContact: React.FC<Props> = ({
             placeholder="e.g., Weekly Newsletter"
             {...form.getInputProps('name')}
           />
-          <InputContact form={form} showSegmentation={false} />
+
+          <Radio.Group
+            label={<Text fw={500}>Broadcast Target</Text>}
+            {...form.getInputProps('targetType')}
+            withAsterisk
+          >
+            <Group mt="xs">
+              <Radio value="manual" label="Manual Input" />
+              <Radio value="labels" label="Select Labels" />
+              <Radio value="groups" label="Select Groups" />
+            </Group>
+          </Radio.Group>
+
+          <When condition={form.values.targetType === 'manual'}>
+            <InputContact form={form} showSegmentation={false} />
+          </When>
+
+          <When condition={form.values.targetType === 'labels'}>
+            <MultiSelect
+              label="Select Labels"
+              placeholder="Click to select labels"
+              data={formatedLabels}
+              {...form.getInputProps('selectedLabels')}
+              searchable
+              clearable
+              error={form.errors.selectedLabels}
+            />
+          </When>
+
+          <When condition={form.values.targetType === 'groups'}>
+            <MultiSelect
+              label="Select Groups"
+              placeholder="Click to select groups"
+              data={formatedGroups}
+              {...form.getInputProps('selectedGroups')}
+              searchable
+              clearable
+              error={form.errors.selectedGroups}
+            />
+          </When>
+
           <InputMessage form={inputMessageForm} />
           <InputTyping form={form} />
           <InputSendLater form={form} />
           <Group justify="flex-end" mt="lg">
-            {/* NEW: Preview button added here */}
             <Button
               variant="outline"
               leftSection={<Icon icon="tabler:send-2" fontSize={18} />}
