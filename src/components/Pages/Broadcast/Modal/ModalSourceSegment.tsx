@@ -100,20 +100,18 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     <>
       <Modal opened={opened} onClose={onClose} w={700} withCloseButton>
         <Stack>
-          <Center>
-            <Title order={3}>Add Recipients from a Dynamic Segment</Title>
-          </Center>
           <Group justify="space-between">
             <TextInput
               placeholder="Search segments..."
               leftSection={<Icon icon="tabler:search" width={16} height={16} />}
               value={searchQuery}
+              size="sm"
               onChange={(event) => setSearchQuery(event.currentTarget.value)}
-              style={{ flex: 1 }}
             />
             <Button
               leftSection={<Icon icon="tabler:plus" />}
               onClick={handleCreate}
+              size="xs"
             >
               Create Segment
             </Button>
@@ -141,7 +139,7 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               {filteredSegments?.map((segment) => (
                 <Card
                   withBorder
-                  shadow="sm"
+                  shadow="none"
                   key={segment.id}
                   p="md"
                   radius="md"
@@ -184,6 +182,7 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                           variant="filled"
                           onClick={() => handleSelectSegment(segment)}
                           loading={isProcessing}
+                          size="xs"
                         >
                           Apply
                         </Button>
@@ -194,12 +193,6 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               ))}
             </Stack>
           </ScrollArea>
-
-          <Group justify="flex-end" mt="md">
-            <Button variant="default" onClick={onClose}>
-              Close
-            </Button>
-          </Group>
         </Stack>
       </Modal>
 

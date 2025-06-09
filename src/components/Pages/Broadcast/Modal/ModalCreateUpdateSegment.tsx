@@ -424,11 +424,8 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} w={900} withCloseButton>
+    <Modal opened={opened} onClose={onClose} w={800} withCloseButton>
       <Stack>
-        <Center>
-          <Title order={3}>{data ? 'Edit' : 'Create'} Dynamic Segment</Title>
-        </Center>
         <TextInput
           label="Segment Name"
           placeholder="e.g., High-Value Leads"
@@ -440,7 +437,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
           placeholder="e.g., Contacts with deal value over $1000"
           {...form.getInputProps('description')}
         />
-        <ScrollArea h={250}>
+        <ScrollArea h={275}>
           {form.values.rules.length > 0 ? (
             form.values.rules.map((rule, index) => (
               <SegmentRuleComponent
