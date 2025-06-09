@@ -16,8 +16,9 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
+import ModalCurrencyCustomField from './ModalCurrencyCustomField' // <-- IMPORT NEW MODAL
 import ModalDateCustomField from './ModalDateCustomField'
-import ModalDateTimeCustomField from './ModalDateTimeCustomField' // <-- IMPORT NEW MODAL
+import ModalDateTimeCustomField from './ModalDateTimeCustomField'
 import ModalPasswordCustomField from './ModalPasswordCustomField'
 import ModalRatingCustomField from './ModalRatingCustomField'
 import ModalSelectCustomField from './ModalSelectCustomField'
@@ -32,14 +33,16 @@ interface Props {
 
 const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const dataQuery = useDataQuery<CustomField>({ table: db.customFields })
+
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
   const [showModalDate, modalDate] = useDisclosure(false)
-  const [showModalDateTime, modalDateTime] = useDisclosure(false) // <-- ADD STATE FOR NEW MODAL
+  const [showModalDateTime, modalDateTime] = useDisclosure(false)
   const [showModalSelect, modalSelect] = useDisclosure(false)
   const [showModalToggle, modalToggle] = useDisclosure(false)
   const [showModalRating, modalRating] = useDisclosure(false)
   const [showModalPassword, modalPassword] = useDisclosure(false)
+  const [showModalCurrency, modalCurrency] = useDisclosure(false) // <-- ADD STATE FOR NEW MODAL
 
   // Handles the deletion of a custom field and all its associated data
   const handleDelete = async (customField: CustomField) => {
@@ -71,7 +74,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       case 'date':
         iconName = 'tabler:calendar'
         break
-      case 'datetime': // <-- ADD CASE FOR DATETIME
+      case 'datetime':
         iconName = 'tabler:calendar-time'
         break
       case 'select':
@@ -85,6 +88,9 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
         break
       case 'rating':
         iconName = 'tabler:star'
+        break
+      case 'currency': // <-- ADD CASE FOR CURRENCY
+        iconName = 'tabler:cash'
         break
       default:
         iconName = 'tabler:question-mark'
@@ -133,13 +139,19 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 >
                   <Text fw={500}>Textarea</Text>
                 </Menu.Item>
+                {/* ADD NEW MENU ITEM FOR CURRENCY */}
+                <Menu.Item
+                  onClick={modalCurrency.toggle}
+                  leftSection={<Icon icon={'tabler:cash'} fontSize={22} />}
+                >
+                  <Text fw={500}>Currency</Text>
+                </Menu.Item>
                 <Menu.Item
                   onClick={modalDate.toggle}
                   leftSection={<Icon icon={'tabler:calendar'} fontSize={22} />}
                 >
                   <Text fw={500}>Date</Text>
                 </Menu.Item>
-                {/* ADD NEW MENU ITEM */}
                 <Menu.Item
                   onClick={modalDateTime.toggle}
                   leftSection={
@@ -205,6 +217,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
           />
         </Stack>
       </Modal>
+
       {/* ADD THE NEW MODAL COMPONENT TO THE RENDERED OUTPUT */}
       <ModalTextCustomField
         opened={showModalText}
@@ -220,6 +233,11 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
         opened={showModalPassword}
         onClose={modalPassword.close}
         onSubmit={modalPassword.close}
+      />
+      <ModalCurrencyCustomField
+        opened={showModalCurrency}
+        onClose={modalCurrency.close}
+        onSubmit={modalCurrency.close}
       />
       <ModalDateCustomField
         opened={showModalDate}

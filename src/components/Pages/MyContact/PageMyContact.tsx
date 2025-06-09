@@ -1,3 +1,4 @@
+// src/components/Pages/MyContact/PageMyContact.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
@@ -77,12 +78,14 @@ const PageMyContact: React.FC = () => {
       const relevantValues = allContactCustomFieldValues.filter(
         (cfv) => cfv.contactId === contact.id,
       )
+
       relevantValues.forEach((cfv) => {
         const customField = customFieldMap.get(cfv.customFieldId)
         if (customField) {
           contactValues[`cf_${customField.id}`] = cfv.value
         }
       })
+
       return { ...contact, ...contactValues }
     })
 
@@ -93,12 +96,23 @@ const PageMyContact: React.FC = () => {
         sortable: true,
         render: (record) => {
           const value = record[`cf_${cf.id}`]
+
           if (cf.type === 'password') {
             return <Text c="dimmed">********</Text>
           }
           if (cf.type === 'rating') {
             const ratingValue = typeof value === 'number' ? value : 0
             return <Rating value={ratingValue} readOnly />
+          }
+          // ADD RENDERING LOGIC FOR CURRENCY
+          if (cf.type === 'currency') {
+            const currencyValue =
+              typeof value === 'number'
+                ? `Rp ${value.toLocaleString('id-ID')}`
+                : typeof value === 'string' && !isNaN(parseFloat(value))
+                  ? `Rp ${parseFloat(value).toLocaleString('id-ID')}`
+                  : 'N/A'
+            return <Text>{currencyValue}</Text>
           }
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
@@ -116,6 +130,7 @@ const PageMyContact: React.FC = () => {
           }
           if (value instanceof Date)
             return <Text>{value.toLocaleDateString()}</Text>
+
           return <Text truncate>{String(value)}</Text>
         },
         width: 150,
@@ -180,7 +195,6 @@ const PageMyContact: React.FC = () => {
       alert('No data to export.')
       return
     }
-
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -196,6 +210,7 @@ const PageMyContact: React.FC = () => {
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
+
           if (customFieldDef && customFieldDef.type === 'password') {
             value = '********'
           } else if (value instanceof Date) {

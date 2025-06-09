@@ -11,6 +11,7 @@ import {
   Button,
   Group,
   MultiSelect,
+  NumberInput,
   PasswordInput,
   Rating,
   Select,
@@ -20,7 +21,8 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-import { DatePickerInput, DateTimePicker } from '@mantine/dates' // <-- IMPORT DateTimePicker
+// <-- IMPORT NumberInput
+import { DatePickerInput, DateTimePicker } from '@mantine/dates'
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -183,6 +185,25 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     />
   )
 
+  // Renders a NumberInput for 'currency' type custom fields
+  const renderCurrency = (field: any, index: number, contactId: number) => (
+    <NumberInput
+      key={field.id}
+      label={field.name}
+      value={customFieldsForm.values.customFields[index]?.value || ''}
+      onChange={(value) => {
+        customFieldsForm.setFieldValue(`customFields.${index}.value`, value)
+      }}
+      onBlur={async () => {
+        await handleUpdateValue(
+          contactId,
+          field.id,
+          customFieldsForm.values.customFields[index]?.value,
+        )
+      }}
+    />
+  )
+
   // Renders a PasswordInput for 'password' type custom fields
   const renderPassword = (field: any, index: number, contactId: number) => (
     <PasswordInput
@@ -319,6 +340,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const renderToggle = (field: any, index: number, contactId: number) => {
     const currentValue = customFieldsForm.values.customFields[index]?.value
     const isChecked = currentValue === true || currentValue === 'true'
+
     return (
       <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
         <Switch
@@ -343,6 +365,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const renderCustomField = (field: any, index: number) => {
     if (!contactInfo?.id) return null
     const contactId = contactInfo.id
+
     switch (field.type) {
       case 'text':
         return renderText(field, index, contactId)
@@ -352,7 +375,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         return renderPassword(field, index, contactId)
       case 'date':
         return renderDate(field, index, contactId)
-      case 'datetime': // <-- ADD CASE FOR DATETIME
+      case 'datetime':
         return renderDateTime(field, index, contactId)
       case 'select':
         return renderSelect(field, index, contactId)
@@ -360,6 +383,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         return renderRating(field, index, contactId)
       case 'toggle':
         return renderToggle(field, index, contactId)
+      case 'currency': // <-- ADD CASE FOR CURRENCY
+        return renderCurrency(field, index, contactId)
       default:
         return null
     }
@@ -417,5 +442,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     </>
   )
 }
+
 // Ensure the export is a clean default export
 export default TabProfile
