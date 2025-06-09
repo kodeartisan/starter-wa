@@ -65,7 +65,8 @@ export interface CustomField {
   id: number
   name: string
   type: string
-  options?: string[]
+  // Changed from options?: string[] to allow flexible config for different field types
+  config?: any
 }
 
 export interface ContactCustomField {
@@ -150,7 +151,7 @@ db.version(1).stores({
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
-  // 👇 THIS LINE IS THE FIX
+  // The index below ensures that each contact can only have one value for each custom field.
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
   userStatuses:
     '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',

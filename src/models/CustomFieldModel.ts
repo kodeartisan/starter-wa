@@ -2,24 +2,26 @@
 import db from '@/libs/db'
 
 // Adds a new custom field to the database and creates corresponding entries for all existing contacts
-const add = async (name: string, type: string, options?: string[]) => {
-  const customFieldData: { name: string; type: string; options?: string[] } = {
+const add = async (
+  name: string,
+  type: string,
+  config?: any, // Accept a generic config object for field settings
+) => {
+  const customFieldData: { name: string; type: string; config?: any } = {
     name,
     type,
-  }
-
-  if (type === 'select') {
-    customFieldData.options = options && options.length > 0 ? options : []
+    config: config || {}, // Store the passed config object
   }
 
   const customFieldId = await db.customFields.add(customFieldData)
   const contacts = await db.contacts.toArray()
 
-  // Set default values for new field for all existing contacts
+  // Set default values for the new field for all existing contacts
   const contactCustomFields = contacts.map((contact) => ({
     contactId: contact.id,
     customFieldId,
-    value: type === 'toggle' ? false : type === 'rating' ? 0 : null, // 'datetime' and other types get null by default
+    // Currency fields will default to null, just like other text/date fields
+    value: type === 'toggle' ? false : type === 'rating' ? 0 : null,
   }))
 
   await db.contactCustomFields.bulkAdd(contactCustomFields)
@@ -32,6 +34,7 @@ const getByContactId = async (contactId: number) => {
   const contactCustomFields = await db.contactCustomFields
     .where({ contactId })
     .toArray()
+
   return customFields.map((field) => ({
     ...field,
     value:
@@ -49,8 +52,8 @@ const updateValue = async (
   const existing = await db.contactCustomFields
     .where({ contactId, customFieldId })
     .first()
-
   let valueToStore: string | boolean | Date | number | null = value
+
   // Ensure Date and DateTime objects are stored as ISO strings for consistency
   if (value instanceof Date) {
     valueToStore = value.toISOString()

@@ -37,11 +37,12 @@ const ModalSelectCustomField: React.FC<Props> = ({
 
   const handleSubmit = async () => {
     if (form.validate().hasErrors) return
-    await CustomFieldModel.add(
-      form.values.fieldName,
-      'select',
-      form.values.fieldOptions,
-    )
+
+    // Pass the options array within a config object to match the new model structure
+    await CustomFieldModel.add(form.values.fieldName, 'select', {
+      options: form.values.fieldOptions,
+    })
+
     onSubmit()
     onClose()
     form.reset()

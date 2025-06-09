@@ -21,7 +21,6 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-// <-- IMPORT NumberInput
 import { DatePickerInput, DateTimePicker } from '@mantine/dates'
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
@@ -119,7 +118,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       return
     const contactNumber = wa.activeChat.formattedNumber
     const previousSelectedIds = [...selectedLabelIds]
-
     for (const label of allLabels) {
       const labelIdStr = label.id.toString()
       const isNowSelected = newSelectedIds.includes(labelIdStr)
@@ -127,7 +125,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       let currentNumbers = Array.isArray(label.numbers)
         ? [...label.numbers]
         : []
-
       if (isNowSelected && !wasPreviouslySelected) {
         if (!currentNumbers.includes(contactNumber)) {
           currentNumbers.push(contactNumber)
@@ -186,23 +183,36 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   )
 
   // Renders a NumberInput for 'currency' type custom fields
-  const renderCurrency = (field: any, index: number, contactId: number) => (
-    <NumberInput
-      key={field.id}
-      label={field.name}
-      value={customFieldsForm.values.customFields[index]?.value || ''}
-      onChange={(value) => {
-        customFieldsForm.setFieldValue(`customFields.${index}.value`, value)
-      }}
-      onBlur={async () => {
-        await handleUpdateValue(
-          contactId,
-          field.id,
-          customFieldsForm.values.customFields[index]?.value,
-        )
-      }}
-    />
-  )
+  const renderCurrency = (field: any, index: number, contactId: number) => {
+    const config = field.config || {}
+    return (
+      <NumberInput
+        key={field.id}
+        label={field.name}
+        description={config.description}
+        placeholder="Enter value"
+        value={customFieldsForm.values.customFields[index]?.value ?? ''}
+        onChange={(value) => {
+          customFieldsForm.setFieldValue(`customFields.${index}.value`, value)
+        }}
+        onBlur={async () => {
+          await handleUpdateValue(
+            contactId,
+            field.id,
+            customFieldsForm.values.customFields[index]?.value,
+          )
+        }}
+        min={config.min}
+        max={config.max}
+        thousandSeparator={config.separator}
+        leftSection={
+          config.currencySymbol ? (
+            <Text>{config.currencySymbol}</Text>
+          ) : undefined
+        }
+      />
+    )
+  }
 
   // Renders a Textarea for 'textarea' type custom fields
   const renderTextarea = (field: any, index: number, contactId: number) => (
@@ -278,7 +288,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     <Select
       key={field.id}
       label={field.name}
-      data={field.options || []}
+      data={field.config?.options || []} // Read from config.options
       value={customFieldsForm.values.customFields[index]?.value || null}
       onChange={async (selectedValue) => {
         customFieldsForm.setFieldValue(
@@ -318,7 +328,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const renderToggle = (field: any, index: number, contactId: number) => {
     const currentValue = customFieldsForm.values.customFields[index]?.value
     const isChecked = currentValue === true || currentValue === 'true'
-
     return (
       <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
         <Switch
@@ -343,7 +352,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const renderCustomField = (field: any, index: number) => {
     if (!contactInfo?.id) return null
     const contactId = contactInfo.id
-
     switch (field.type) {
       case 'text':
         return renderText(field, index, contactId)
@@ -359,7 +367,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         return renderRating(field, index, contactId)
       case 'toggle':
         return renderToggle(field, index, contactId)
-      case 'currency': // <-- ADD CASE FOR CURRENCY
+      case 'currency':
         return renderCurrency(field, index, contactId)
       default:
         return null
@@ -368,11 +376,10 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
 
   return (
     <>
-      <Stack p="md" gap="md">
+      <Stack p="md">
         <Group justify="end">
           <Button size="xs" onClick={modalCustomField.toggle}>
-            {' '}
-            Manage Custom Fields{' '}
+            Manage Custom Fields
           </Button>
         </Group>
         <TextInput label="Name" {...form.getInputProps('name')} />

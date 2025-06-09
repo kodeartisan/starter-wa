@@ -78,14 +78,12 @@ const PageMyContact: React.FC = () => {
       const relevantValues = allContactCustomFieldValues.filter(
         (cfv) => cfv.contactId === contact.id,
       )
-
       relevantValues.forEach((cfv) => {
         const customField = customFieldMap.get(cfv.customFieldId)
         if (customField) {
           contactValues[`cf_${customField.id}`] = cfv.value
         }
       })
-
       return { ...contact, ...contactValues }
     })
 
@@ -104,15 +102,20 @@ const PageMyContact: React.FC = () => {
             const ratingValue = typeof value === 'number' ? value : 0
             return <Rating value={ratingValue} readOnly />
           }
-          // ADD RENDERING LOGIC FOR CURRENCY
+          // Renders currency values using their stored configuration.
           if (cf.type === 'currency') {
-            const currencyValue =
-              typeof value === 'number'
-                ? `Rp ${value.toLocaleString('id-ID')}`
-                : typeof value === 'string' && !isNaN(parseFloat(value))
-                  ? `Rp ${parseFloat(value).toLocaleString('id-ID')}`
-                  : 'N/A'
-            return <Text>{currencyValue}</Text>
+            const config = cf.config || {}
+            const symbol = config.currencySymbol || ''
+            const separator = config.separator || ','
+            let displayValue = 'N/A'
+            const numericValue = parseFloat(value as string)
+
+            if (!isNaN(numericValue)) {
+              const parts = numericValue.toString().split('.')
+              parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separator)
+              displayValue = `${symbol} ${parts.join('.')}`
+            }
+            return <Text>{displayValue}</Text>
           }
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
@@ -130,7 +133,6 @@ const PageMyContact: React.FC = () => {
           }
           if (value instanceof Date)
             return <Text>{value.toLocaleDateString()}</Text>
-
           return <Text truncate>{String(value)}</Text>
         },
         width: 150,
@@ -195,6 +197,7 @@ const PageMyContact: React.FC = () => {
       alert('No data to export.')
       return
     }
+
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -206,7 +209,6 @@ const PageMyContact: React.FC = () => {
               ? col.title
               : accessorKey
           let value = record[accessorKey]
-
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
@@ -252,6 +254,7 @@ const PageMyContact: React.FC = () => {
     } else if (format === 'xlsx') {
       if (dataForExport.length === 0) return
       const worksheet = XLSX.utils.json_to_sheet(dataForExport)
+
       if (dataForExport.length > 0) {
         const colWidths = Object.keys(dataForExport[0]).map((key) => ({
           wch:
@@ -262,6 +265,7 @@ const PageMyContact: React.FC = () => {
         }))
         worksheet['!cols'] = colWidths
       }
+
       const workbook = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Contacts')
       XLSX.writeFile(workbook, `${filename}.xlsx`)
