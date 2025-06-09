@@ -204,28 +204,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     />
   )
 
-  // Renders a PasswordInput for 'password' type custom fields
-  const renderPassword = (field: any, index: number, contactId: number) => (
-    <PasswordInput
-      key={field.id}
-      label={field.name}
-      value={customFieldsForm.values.customFields[index]?.value || ''}
-      onChange={(event) => {
-        customFieldsForm.setFieldValue(
-          `customFields.${index}.value`,
-          event.currentTarget.value,
-        )
-      }}
-      onBlur={async () => {
-        await handleUpdateValue(
-          contactId,
-          field.id,
-          customFieldsForm.values.customFields[index]?.value,
-        )
-      }}
-    />
-  )
-
   // Renders a Textarea for 'textarea' type custom fields
   const renderTextarea = (field: any, index: number, contactId: number) => (
     <Textarea
@@ -371,8 +349,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         return renderText(field, index, contactId)
       case 'textarea':
         return renderTextarea(field, index, contactId)
-      case 'password':
-        return renderPassword(field, index, contactId)
       case 'date':
         return renderDate(field, index, contactId)
       case 'datetime':
