@@ -126,7 +126,7 @@ export interface Chatbot {
 export interface SegmentRule {
   id: string // Unique ID for React keys
   type: 'label' | 'customField' | 'task'
-  sourceId: string // ID of the label, custom field, or task title
+  sourceId: string | string[] // Can be a single ID (for customField) or an array of IDs (for label)
   sourceName: string
   operator: string
   value?: any

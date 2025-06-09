@@ -11,17 +11,26 @@ const evaluateLabelRule = async (
   rule: SegmentRule,
   allLabels: any[],
 ): Promise<boolean> => {
-  // Find the specific label defined in the rule
-  const label = allLabels.find((l) => l.id.toString() === rule.sourceId)
-  if (!label || !label.numbers) return false
+  // Find all labels that are selected in the rule
+  const selectedLabelIds = rule.sourceId as string[]
+  if (!Array.isArray(selectedLabelIds) || selectedLabelIds.length === 0) {
+    return false
+  }
 
-  // Check if the contact's number is in the label's list of numbers
-  const isMember = label.numbers.includes(contact.number)
+  // Check if the contact's number is a member of ANY of the selected labels
+  const isMemberOfAny = allLabels.some(
+    (label) =>
+      selectedLabelIds.includes(label.id.toString()) &&
+      label.numbers &&
+      contact.number && // Pastikan nomor kontak ada
+      label.numbers.includes(`${contact.number}@c.us`), // FIX: Tambahkan '@c.us' ke nomor kontak sebelum membandingkan
+  )
+
   switch (rule.operator) {
     case Operator.IS:
-      return isMember
+      return isMemberOfAny
     case Operator.IS_NOT:
-      return !isMember
+      return !isMemberOfAny
     default:
       return false
   }
@@ -148,6 +157,7 @@ const evaluateSegment = async (segment: Segment): Promise<Contact[]> => {
     ])
 
   const matchingContacts: Contact[] = []
+
   for (const contact of allContacts) {
     let isMatch = true // Assume match until a rule fails
 
@@ -172,14 +182,17 @@ const evaluateSegment = async (segment: Segment): Promise<Contact[]> => {
         break // Exit early if one rule fails
       }
     }
+
     if (isMatch) {
       matchingContacts.push(contact)
     }
   }
+
   return matchingContacts
 }
 
 // --- CRUD Functions for Segments ---
+
 const add = async (segmentData: Omit<Segment, 'id'>) => {
   return await db.segments.add(segmentData as Segment)
 }

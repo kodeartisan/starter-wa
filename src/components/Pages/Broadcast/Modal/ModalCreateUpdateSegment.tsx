@@ -10,6 +10,7 @@ import {
   Center,
   Grid,
   Group,
+  MultiSelect,
   rem,
   ScrollArea,
   Select,
@@ -37,37 +38,44 @@ interface Props {
 const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
   const [selectedType, setSelectedType] = useState(rule.type)
 
-  // Memoize source options (labels, custom fields) based on the selected type
+  // Memoize source options (labels, custom fields, tasks) based on the selected type
   const sourceOptions = useMemo(() => {
     if (!sources || !selectedType) return []
-
+    // FIX: Changed item.name to item.label for the 'label' type source.
     if (selectedType === 'label') {
       return (
         sources[selectedType]?.map((item: any) => ({
           value: item.id.toString(),
-          label: item.label, // Correctly use 'item.label' for the 'label' type
+          label: item.label, // <-- Perubahan di sini
         })) || []
       )
     }
-
-    // Fallback for other types like 'customField'
     return (
       sources[selectedType]?.map((item: any) => ({
         value: item.id.toString(),
-        label: item.name, // Use 'item.name' for other types
+        label: item.name, // This is correct for other types like 'customField'
       })) || []
     )
   }, [selectedType, sources])
 
   // Memoize operator options based on the selected source's type
   const operatorOptions = useMemo(() => {
-    if (!sources || !selectedType || !rule.sourceId) return []
-    const source = sources[selectedType]?.find(
-      (s: any) => s.id.toString() === rule.sourceId,
+    const sourceId = rule.sourceId
+    if (
+      !sources ||
+      !selectedType ||
+      !sourceId ||
+      (Array.isArray(sourceId) && sourceId.length === 0)
     )
-    if (!source) return []
+      return []
+
     // Use the specific field type for custom fields, otherwise use the rule type
-    const type = source.type || selectedType
+    const type =
+      selectedType === 'customField'
+        ? sources[selectedType]?.find((s: any) => s.id.toString() === sourceId)
+            ?.type || selectedType
+        : selectedType
+
     switch (type) {
       case 'label':
         return [
@@ -121,14 +129,25 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
 
   // Renders the appropriate input field (text, date, select) for the rule's value
   const renderValueInput = () => {
-    if (!rule.sourceId || !operatorOptions.length) return null
+    // MODIFIED: Hide value input for 'label' type
+    if (selectedType === 'label') {
+      return null
+    }
+
+    const sourceId = rule.sourceId
+    if (
+      !sourceId ||
+      (Array.isArray(sourceId) && sourceId.length === 0) ||
+      !operatorOptions.length
+    )
+      return null
 
     const source = sources[selectedType]?.find(
-      (s: any) => s.id.toString() === rule.sourceId,
+      (s: any) => s.id.toString() === sourceId,
     )
     if (!source) return null
-    const fieldType = source.type || selectedType
 
+    const fieldType = source.type || selectedType
     // Some operators don't require a value input
     if ([Operator.IS_CHECKED, Operator.IS_UNCHECKED].includes(rule.operator)) {
       return null
@@ -204,8 +223,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     >
       <Group justify="space-between">
         <Text fw={500} size="sm">
-          {' '}
-          Rule #{index + 1}{' '}
+          Rule #{index + 1}
         </Text>
         <Tooltip label="Delete Rule">
           <ActionIcon
@@ -241,8 +259,11 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
             }
             {...form.getInputProps(`rules.${index}.type`)}
             onChange={(value) => {
+              const isLabel = value === 'label'
               form.setFieldValue(`rules.${index}.type`, value)
-              form.setFieldValue(`rules.${index}.sourceId`, '')
+              // MODIFIED: Set sourceId to empty array for labels
+              form.setFieldValue(`rules.${index}.sourceId`, isLabel ? [] : '')
+              form.setFieldValue(`rules.${index}.sourceName`, '')
               form.setFieldValue(`rules.${index}.operator`, '')
               form.setFieldValue(`rules.${index}.value`, '')
               setSelectedType(value)
@@ -250,29 +271,44 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Source"
-            placeholder="Select source"
-            data={sourceOptions}
-            searchable
-            disabled={!selectedType}
-            {...form.getInputProps(`rules.${index}.sourceId`)}
-            onChange={(value) => {
-              form.setFieldValue(`rules.${index}.sourceId`, value)
-              const sourceName =
-                sourceOptions.find((s: any) => s.value === value)?.label || ''
-              form.setFieldValue(`rules.${index}.sourceName`, sourceName)
-              form.setFieldValue(`rules.${index}.operator`, '')
-              form.setFieldValue(`rules.${index}.value`, '')
-            }}
-          />
+          {/* MODIFIED: Use MultiSelect for 'label' type, otherwise use Select */}
+          {selectedType === 'label' ? (
+            <MultiSelect
+              label="Source"
+              placeholder="Select one or more labels"
+              data={sourceOptions}
+              searchable
+              disabled={!selectedType}
+              {...form.getInputProps(`rules.${index}.sourceId`)}
+            />
+          ) : (
+            <Select
+              label="Source"
+              placeholder="Select source"
+              data={sourceOptions}
+              searchable
+              disabled={!selectedType}
+              {...form.getInputProps(`rules.${index}.sourceId`)}
+              onChange={(value) => {
+                form.setFieldValue(`rules.${index}.sourceId`, value)
+                const sourceName =
+                  sourceOptions.find((s: any) => s.value === value)?.label || ''
+                form.setFieldValue(`rules.${index}.sourceName`, sourceName)
+                form.setFieldValue(`rules.${index}.operator`, '')
+                form.setFieldValue(`rules.${index}.value`, '')
+              }}
+            />
+          )}
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Select
             label="Condition"
             placeholder="Select condition"
             data={operatorOptions}
-            disabled={!rule.sourceId}
+            disabled={
+              !rule.sourceId ||
+              (Array.isArray(rule.sourceId) && rule.sourceId.length === 0)
+            }
             {...form.getInputProps(`rules.${index}.operator`)}
           />
         </Grid.Col>
@@ -300,7 +336,12 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
         value.trim().length > 0 ? null : 'Segment name is required',
       rules: {
         type: (value) => (value ? null : 'Type is required'),
-        sourceId: (value) => (value ? null : 'Source is required'),
+        sourceId: (value) => {
+          if (Array.isArray(value) && value.length === 0)
+            return 'Source is required'
+          if (!value) return 'Source is required'
+          return null
+        },
         operator: (value) => (value ? null : 'Operator is required'),
       },
     },
@@ -308,11 +349,16 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
 
   // Live query to get all potential sources for rules
   const [allLabels, allCustomFields] =
-    useLiveQuery(async () => {
-      const labels = (await db.labels.where('custom').equals(1).toArray()) ?? []
-      const customFields = (await db.customFields.toArray()) ?? []
-      return [labels, customFields]
-    }, []) || []
+    useLiveQuery(
+      async () => {
+        const labels =
+          (await db.labels.where('custom').equals(1).toArray()) ?? []
+        const customFields = (await db.customFields.toArray()) ?? []
+        return [labels, customFields]
+      },
+      [],
+      [[], []],
+    ) || []
 
   // Memoize the sources to avoid re-calculating on every render
   const ruleSources = useMemo(
@@ -358,7 +404,6 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     if (form.validate().hasErrors) {
       return
     }
-
     const segmentData = {
       name: form.values.name,
       description: form.values.description,
@@ -395,7 +440,6 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
           placeholder="e.g., Contacts with deal value over $1000"
           {...form.getInputProps('description')}
         />
-
         <ScrollArea h={250}>
           {form.values.rules.length > 0 ? (
             form.values.rules.map((rule, index) => (
@@ -413,14 +457,12 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
               <Stack align="center" gap="sm">
                 <Text c="dimmed">No rules added yet.</Text>
                 <Text c="dimmed" size="sm">
-                  {' '}
-                  Click "Add Rule" to begin building your segment.{' '}
+                  Click "Add Rule" to begin building your segment.
                 </Text>
               </Stack>
             </Center>
           )}
         </ScrollArea>
-
         <Group justify="flex-start" mt="md">
           <Button
             leftSection={
@@ -432,19 +474,15 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
             variant="light"
             onClick={handleAddRule}
           >
-            {' '}
-            Add Rule{' '}
+            Add Rule
           </Button>
         </Group>
-
         <Group justify="flex-end" mt="xl">
           <Button variant="default" onClick={onClose}>
-            {' '}
-            Cancel{' '}
+            Cancel
           </Button>
           <Button onClick={handleSubmit}>
-            {' '}
-            {data ? 'Save Changes' : 'Create Segment'}{' '}
+            {data ? 'Save Changes' : 'Create Segment'}
           </Button>
         </Group>
       </Stack>
