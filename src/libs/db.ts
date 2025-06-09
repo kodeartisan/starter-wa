@@ -65,7 +65,6 @@ export interface CustomField {
   id: number
   name: string
   type: string
-  // Changed from options?: string[] to allow flexible config for different field types
   config?: any
 }
 
@@ -124,6 +123,22 @@ export interface Chatbot {
   enabled: boolean
 }
 
+export interface SegmentRule {
+  id: string // Unique ID for React keys
+  type: 'label' | 'customField' | 'task'
+  sourceId: string // ID of the label, custom field, or task title
+  sourceName: string
+  operator: string
+  value?: any
+}
+
+export interface Segment {
+  id: number
+  name: string
+  description?: string
+  rules: SegmentRule[]
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -139,6 +154,7 @@ const db = new Dexie(packageJson.name) as Dexie & {
   contactActivities: EntityTable<ContactActivity, 'id'>
   contactTasks: EntityTable<ContactTask, 'id'>
   chatbot: EntityTable<Chatbot, 'id'>
+  segments: EntityTable<Segment, 'id'>
 }
 
 db.version(1).stores({
@@ -147,11 +163,10 @@ db.version(1).stores({
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',
-  labels: '++id, label, value, show, custom, numbers',
+  labels: '++id, label, value, show, custom, *numbers',
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
-  // The index below ensures that each contact can only have one value for each custom field.
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
   userStatuses:
     '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',
@@ -159,6 +174,7 @@ db.version(1).stores({
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
   chatbot: '++id, name, enabled, *keywords',
+  segments: '++id, name',
 })
 
 export default db

@@ -22,6 +22,7 @@ import ModalEditRecipient from './ModalEditRecipient'
 import ModalSourceExcel from './ModalSourceExcel'
 import ModalSourceLabels from './ModalSourceLabels'
 import ModalSourceManual from './ModalSourceManual'
+import ModalSourceSegment from './ModalSourceSegment'
 
 interface Props {
   opened: boolean
@@ -38,19 +39,21 @@ const ModalManageSources: React.FC<Props> = ({
 }) => {
   const [recipients, setRecipients] = useState<any[]>([])
   const [editingRecipient, setEditingRecipient] = useState<any | null>(null)
-
   const [showManualModal, manualModalHandlers] = useDisclosure(false)
   const [showLabelsModal, labelsModalHandlers] = useDisclosure(false)
   const [showExcelModal, excelModalHandlers] = useDisclosure(false)
   const [showMyContactModal, myContactModalHandlers] = useDisclosure(false)
-  const [showEditModal, editModalHandlers] = useDisclosure(false) // <-- STATE BARU
+  const [showEditModal, editModalHandlers] = useDisclosure(false)
+  const [showSegmentModal, segmentModalHandlers] = useDisclosure(false)
 
+  // Sync with initial recipients when modal opens
   useEffect(() => {
     if (opened) {
       setRecipients(_.cloneDeep(initialRecipients))
     }
   }, [opened, initialRecipients])
 
+  // Add new recipients and ensure uniqueness
   const handleAddRecipients = (newRecipients: any[]) => {
     const formattedNewRecipients = newRecipients.map((rec) => {
       if (typeof rec === 'string') {
@@ -62,7 +65,6 @@ const ModalManageSources: React.FC<Props> = ({
         source: rec.source || 'Import',
       }
     })
-
     const combined = [...recipients, ...formattedNewRecipients]
     const uniqueRecipients = _.uniqBy(combined, 'number')
     setRecipients(uniqueRecipients)
@@ -120,7 +122,6 @@ const ModalManageSources: React.FC<Props> = ({
               <Icon icon="tabler:edit" />
             </ActionIcon>
           </Tooltip>
-
           <Tooltip label="Delete">
             <ActionIcon
               size="sm"
@@ -139,7 +140,7 @@ const ModalManageSources: React.FC<Props> = ({
   return (
     <>
       <Modal opened={opened} onClose={onClose} w={900} withCloseButton>
-        <Stack justify="space-between">
+        <Stack justify="space-between" h={'calc(80vh)'}>
           <Stack>
             <Center>
               <Title order={3}>Manage Broadcast Recipients</Title>
@@ -157,7 +158,7 @@ const ModalManageSources: React.FC<Props> = ({
                 >
                   Clear All
                 </Button>
-                <Menu shadow="md" width={200}>
+                <Menu shadow="md">
                   <Menu.Target>
                     <Button
                       size="xs"
@@ -166,7 +167,6 @@ const ModalManageSources: React.FC<Props> = ({
                       Add Recipients
                     </Button>
                   </Menu.Target>
-
                   <Menu.Dropdown>
                     <Menu.Label>From Source</Menu.Label>
                     <Menu.Item
@@ -199,11 +199,23 @@ const ModalManageSources: React.FC<Props> = ({
                     >
                       From My Contacts
                     </Menu.Item>
+                    <Menu.Divider />
+                    <Menu.Label>Advanced</Menu.Label>
+                    <Menu.Item
+                      leftSection={
+                        <Icon
+                          icon="tabler:adjustments-horizontal"
+                          fontSize={16}
+                        />
+                      }
+                      onClick={segmentModalHandlers.open}
+                    >
+                      From Dynamic Segment
+                    </Menu.Item>
                   </Menu.Dropdown>
                 </Menu>
               </Group>
             </Group>
-
             <ScrollArea
               h={'calc(70vh - 120px)'}
               style={{
@@ -221,7 +233,6 @@ const ModalManageSources: React.FC<Props> = ({
               />
             </ScrollArea>
           </Stack>
-
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
               Cancel
@@ -231,14 +242,12 @@ const ModalManageSources: React.FC<Props> = ({
         </Stack>
       </Modal>
 
-      {/* --- MODAL EDIT DITAMBAHKAN DI RENDER --- */}
       <ModalEditRecipient
         opened={showEditModal}
         onClose={editModalHandlers.close}
         onSubmit={handleUpdateRecipient}
         recipientData={editingRecipient}
       />
-
       <ModalSourceManual
         opened={showManualModal}
         onClose={manualModalHandlers.close}
@@ -265,6 +274,11 @@ const ModalManageSources: React.FC<Props> = ({
             })),
           )
         }
+      />
+      <ModalSourceSegment
+        opened={showSegmentModal}
+        onClose={segmentModalHandlers.close}
+        onSubmit={handleAddRecipients}
       />
     </>
   )

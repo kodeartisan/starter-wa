@@ -110,3 +110,32 @@ export const FilterChatListType = {
   LABELS: 'labels',
   ASSIGNED_TO_YOU: 'assigned_to_you',
 }
+
+export const Operator = {
+  // General
+  IS: 'IS',
+  IS_NOT: 'IS_NOT',
+
+  // Text
+  CONTAINS: 'CONTAINS',
+  NOT_CONTAINS: 'NOT_CONTAINS',
+  STARTS_WITH: 'STARTS_WITH',
+  ENDS_WITH: 'ENDS_WITH',
+
+  // Number/Currency/Rating
+  EQUALS: 'EQUALS',
+  NOT_EQUALS: 'NOT_EQUALS',
+  GREATER_THAN: 'GREATER_THAN',
+  LESS_THAN: 'LESS_THAN',
+  GREATER_THAN_OR_EQUAL: 'GREATER_THAN_OR_EQUAL',
+  LESS_THAN_OR_EQUAL: 'LESS_THAN_OR_EQUAL',
+
+  // Date
+  IS_BEFORE: 'IS_BEFORE',
+  IS_AFTER: 'IS_AFTER',
+  IS_ON: 'IS_ON',
+
+  // Boolean/Status
+  IS_CHECKED: 'IS_CHECKED',
+  IS_UNCHECKED: 'IS_UNCHECKED',
+}
