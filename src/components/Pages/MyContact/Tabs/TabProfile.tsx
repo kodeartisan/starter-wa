@@ -1,3 +1,4 @@
+// src/components/Pages/MyContact/Tabs/TabProfile.tsx
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import ModalCustomField from '@/components/Pages/MyContact/Modal/ModalCustomField'
 import useWa from '@/hooks/useWa'
@@ -11,6 +12,7 @@ import {
   Group,
   MultiSelect,
   PasswordInput,
+  Rating,
   Select,
   Stack,
   Switch,
@@ -18,7 +20,7 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
+import { DatePickerInput, DateTimePicker } from '@mantine/dates' // <-- IMPORT DateTimePicker
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -35,25 +37,35 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const [showModalCustomField, modalCustomField] = useDisclosure(false)
   const [showModalCreateLabel, modalCreateLabel] = useDisclosure(false)
 
+  // Fetch custom fields for the current contact
   const customFields = useLiveQuery(async () => {
     if (_.isEmpty(contactInfo) || !contactInfo.id) return []
     return await CustomFieldModel.getByContactId(contactInfo.id)
   }, [contactInfo])
 
+  // Form to manage custom field values
   const customFieldsForm = useForm({
-    initialValues: { customFields: [] as any[] },
+    initialValues: {
+      customFields: [] as any[],
+    },
   })
 
+  // Effect to set custom field values into the form when they are loaded
   useEffect(() => {
     if (!_.isEmpty(customFields)) {
       customFieldsForm.setFieldValue('customFields', customFields)
     }
   }, [customFields])
 
+  // Form for basic contact info (name, number)
   const form = useForm({
-    initialValues: { name: '', number: '' },
+    initialValues: {
+      name: '',
+      number: '',
+    },
   })
 
+  // Effect to populate basic info form when contactInfo changes
   useEffect(() => {
     if (!_.isEmpty(contactInfo)) {
       form.setValues({
@@ -65,11 +77,13 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     }
   }, [contactInfo])
 
+  // Fetch all available labels
   const allLabels = useLiveQuery(
     async () => await db.labels.where({ show: 1 }).toArray(),
     [],
   )
 
+  // Memoize the data format for the MultiSelect component
   const multiSelectLabelsData = useMemo(() => {
     return (
       allLabels?.map((label) => ({
@@ -81,6 +95,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
 
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])
 
+  // Effect to determine which labels are currently selected for the active chat contact
   useEffect(() => {
     if (allLabels && wa.activeChat?.formattedNumber) {
       const contactNumber = wa.activeChat.formattedNumber
@@ -96,6 +111,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     }
   }, [allLabels, wa.activeChat, contactInfo])
 
+  // Handles adding/removing a contact from a label's number list
   const handleLabelChange = async (newSelectedIds: string[]) => {
     if (!allLabels || !wa.activeChat?.formattedNumber || !contactInfo?.id)
       return
@@ -136,6 +152,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     setSelectedLabelIds(newSelectedIds)
   }
 
+  // Updates a custom field value in the database
   const handleUpdateValue = async (
     contactId: number,
     customFieldId: number,
@@ -143,6 +160,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   ) => {
     await CustomFieldModel.updateValue(contactId, customFieldId, value)
   }
+
+  // Renders a TextInput for 'text' type custom fields
   const renderText = (field: any, index: number, contactId: number) => (
     <TextInput
       key={field.id}
@@ -163,6 +182,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       }
     />
   )
+
+  // Renders a PasswordInput for 'password' type custom fields
   const renderPassword = (field: any, index: number, contactId: number) => (
     <PasswordInput
       key={field.id}
@@ -183,6 +204,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       }}
     />
   )
+
+  // Renders a Textarea for 'textarea' type custom fields
   const renderTextarea = (field: any, index: number, contactId: number) => (
     <Textarea
       key={field.id}
@@ -205,6 +228,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       minRows={2}
     />
   )
+
+  // Renders a DatePickerInput for 'date' type custom fields
   const renderDate = (field: any, index: number, contactId: number) => {
     let dateValue = customFieldsForm.values.customFields[index]?.value
     if (dateValue && typeof dateValue === 'string') {
@@ -224,6 +249,32 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       />
     )
   }
+
+  // Renders a DateTimePicker for 'datetime' type custom fields
+  const renderDateTime = (field: any, index: number, contactId: number) => {
+    let dateTimeValue = customFieldsForm.values.customFields[index]?.value
+    if (dateTimeValue && typeof dateTimeValue === 'string') {
+      dateTimeValue = new Date(dateTimeValue)
+    } else if (!(dateTimeValue instanceof Date)) {
+      dateTimeValue = null
+    }
+    return (
+      <DateTimePicker
+        key={field.id}
+        label={field.name}
+        value={dateTimeValue}
+        onChange={async (datetime) => {
+          customFieldsForm.setFieldValue(
+            `customFields.${index}.value`,
+            datetime,
+          )
+          await handleUpdateValue(contactId, field.id, datetime)
+        }}
+      />
+    )
+  }
+
+  // Renders a Select component for 'select' type custom fields
   const renderSelect = (field: any, index: number, contactId: number) => (
     <Select
       key={field.id}
@@ -240,6 +291,31 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       clearable
     />
   )
+
+  // Renders a Rating component for 'rating' type custom fields
+  const renderRating = (field: any, index: number, contactId: number) => {
+    const value = customFieldsForm.values.customFields[index]?.value
+    const ratingValue = typeof value === 'number' ? value : 0
+    return (
+      <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
+        <Text size="sm" fw={500}>
+          {field.name}
+        </Text>
+        <Rating
+          value={ratingValue}
+          onChange={async (newValue) => {
+            customFieldsForm.setFieldValue(
+              `customFields.${index}.value`,
+              newValue,
+            )
+            await handleUpdateValue(contactId, field.id, newValue)
+          }}
+        />
+      </Group>
+    )
+  }
+
+  // Renders a Switch for 'toggle' type custom fields
   const renderToggle = (field: any, index: number, contactId: number) => {
     const currentValue = customFieldsForm.values.customFields[index]?.value
     const isChecked = currentValue === true || currentValue === 'true'
@@ -262,6 +338,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       </Group>
     )
   }
+
+  // Main render function to decide which component to use based on field type
   const renderCustomField = (field: any, index: number) => {
     if (!contactInfo?.id) return null
     const contactId = contactInfo.id
@@ -274,8 +352,12 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         return renderPassword(field, index, contactId)
       case 'date':
         return renderDate(field, index, contactId)
+      case 'datetime': // <-- ADD CASE FOR DATETIME
+        return renderDateTime(field, index, contactId)
       case 'select':
         return renderSelect(field, index, contactId)
+      case 'rating':
+        return renderRating(field, index, contactId)
       case 'toggle':
         return renderToggle(field, index, contactId)
       default:
@@ -288,7 +370,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       <Stack p="md" gap="md">
         <Group justify="end">
           <Button size="xs" onClick={modalCustomField.toggle}>
-            Manage Custom Fields
+            {' '}
+            Manage Custom Fields{' '}
           </Button>
         </Group>
         <TextInput label="Name" {...form.getInputProps('name')} />
@@ -334,6 +417,5 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     </>
   )
 }
-
 // Ensure the export is a clean default export
 export default TabProfile

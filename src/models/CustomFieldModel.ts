@@ -1,5 +1,7 @@
+// src/models/CustomFieldModel.ts
 import db from '@/libs/db'
 
+// Adds a new custom field to the database and creates corresponding entries for all existing contacts
 const add = async (name: string, type: string, options?: string[]) => {
   const customFieldData: { name: string; type: string; options?: string[] } = {
     name,
@@ -12,15 +14,19 @@ const add = async (name: string, type: string, options?: string[]) => {
 
   const customFieldId = await db.customFields.add(customFieldData)
   const contacts = await db.contacts.toArray()
+
+  // Set default values for new field for all existing contacts
   const contactCustomFields = contacts.map((contact) => ({
     contactId: contact.id,
     customFieldId,
-    value: type === 'toggle' ? false : null,
+    value: type === 'toggle' ? false : type === 'rating' ? 0 : null, // 'datetime' and other types get null by default
   }))
+
   await db.contactCustomFields.bulkAdd(contactCustomFields)
   return customFieldId
 }
 
+// Retrieves all custom fields and their values for a specific contact
 const getByContactId = async (contactId: number) => {
   const customFields = await db.customFields.toArray()
   const contactCustomFields = await db.contactCustomFields
@@ -30,21 +36,22 @@ const getByContactId = async (contactId: number) => {
     ...field,
     value:
       contactCustomFields.find((c) => c.customFieldId === field.id)?.value ??
-      (field.type === 'toggle' ? false : null),
+      (field.type === 'toggle' ? false : field.type === 'rating' ? 0 : null), // Default fallback value
   }))
 }
 
+// Updates the value of a specific custom field for a specific contact
 const updateValue = async (
   contactId: number,
   customFieldId: number,
-  value: string | boolean | Date | null,
+  value: string | boolean | Date | number | null,
 ) => {
   const existing = await db.contactCustomFields
     .where({ contactId, customFieldId })
     .first()
 
-  let valueToStore: string | boolean | Date | null = value
-
+  let valueToStore: string | boolean | Date | number | null = value
+  // Ensure Date and DateTime objects are stored as ISO strings for consistency
   if (value instanceof Date) {
     valueToStore = value.toISOString()
   }
@@ -62,6 +69,7 @@ const updateValue = async (
   }
 }
 
+// Deletes a custom field by its ID and removes all associated data from contacts
 const deleteById = async (customFieldId: number): Promise<void> => {
   try {
     await db.transaction(
@@ -70,7 +78,6 @@ const deleteById = async (customFieldId: number): Promise<void> => {
       db.contactCustomFields,
       async () => {
         await db.contactCustomFields.where({ customFieldId }).delete()
-
         await db.customFields.delete(customFieldId)
       },
     )
@@ -82,7 +89,6 @@ const deleteById = async (customFieldId: number): Promise<void> => {
       `Failed to delete custom field with ID ${customFieldId}:`,
       error,
     )
-
     throw error
   }
 }

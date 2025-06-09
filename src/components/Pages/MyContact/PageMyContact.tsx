@@ -9,6 +9,7 @@ import {
   Button,
   Group,
   Menu,
+  Rating,
   ScrollArea,
   Stack,
   Text,
@@ -92,11 +93,13 @@ const PageMyContact: React.FC = () => {
         sortable: true,
         render: (record) => {
           const value = record[`cf_${cf.id}`]
-
           if (cf.type === 'password') {
             return <Text c="dimmed">********</Text>
           }
-
+          if (cf.type === 'rating') {
+            const ratingValue = typeof value === 'number' ? value : 0
+            return <Rating value={ratingValue} readOnly />
+          }
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
           if (typeof value === 'boolean')
@@ -189,6 +192,7 @@ const PageMyContact: React.FC = () => {
               ? col.title
               : accessorKey
           let value = record[accessorKey]
+
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
@@ -266,7 +270,8 @@ const PageMyContact: React.FC = () => {
                 leftSection={<Icon icon="tabler:download" fontSize={18} />}
                 disabled={processedData.length === 0}
               >
-                Export
+                {' '}
+                Export{' '}
               </Button>
             </Menu.Target>
             <Menu.Dropdown>

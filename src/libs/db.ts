@@ -79,7 +79,7 @@ export interface ContactCustomField {
   id: number
   contactId: number
   customFieldId: number
-  value?: string | boolean | Date | null
+  value?: string | boolean | Date | number | null
 }
 
 export interface UserStatus {

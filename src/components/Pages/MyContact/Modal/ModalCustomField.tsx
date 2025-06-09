@@ -1,3 +1,4 @@
+// src/components/Pages/MyContact/Modal/ModalCustomField.tsx
 import Modal from '@/components/Modal/Modal'
 import useDataQuery from '@/hooks/useDataQuery'
 import db, { type CustomField } from '@/libs/db'
@@ -16,7 +17,9 @@ import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
 import ModalDateCustomField from './ModalDateCustomField'
+import ModalDateTimeCustomField from './ModalDateTimeCustomField' // <-- IMPORT NEW MODAL
 import ModalPasswordCustomField from './ModalPasswordCustomField'
+import ModalRatingCustomField from './ModalRatingCustomField'
 import ModalSelectCustomField from './ModalSelectCustomField'
 import ModalTextareaCustomField from './ModalTextareaCustomField'
 import ModalTextCustomField from './ModalTextCustomField'
@@ -32,10 +35,13 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
   const [showModalDate, modalDate] = useDisclosure(false)
+  const [showModalDateTime, modalDateTime] = useDisclosure(false) // <-- ADD STATE FOR NEW MODAL
   const [showModalSelect, modalSelect] = useDisclosure(false)
   const [showModalToggle, modalToggle] = useDisclosure(false)
+  const [showModalRating, modalRating] = useDisclosure(false)
   const [showModalPassword, modalPassword] = useDisclosure(false)
 
+  // Handles the deletion of a custom field and all its associated data
   const handleDelete = async (customField: CustomField) => {
     if (
       !confirm(
@@ -52,6 +58,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
     }
   }
 
+  // Renders the icon and capitalized name for a given custom field type
   const renderCustomFieldType = (customField: CustomField) => {
     let iconName = ''
     switch (customField.type) {
@@ -64,6 +71,9 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       case 'date':
         iconName = 'tabler:calendar'
         break
+      case 'datetime': // <-- ADD CASE FOR DATETIME
+        iconName = 'tabler:calendar-time'
+        break
       case 'select':
         iconName = 'tabler:select'
         break
@@ -72,6 +82,9 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
         break
       case 'password':
         iconName = 'tabler:lock'
+        break
+      case 'rating':
+        iconName = 'tabler:star'
         break
       default:
         iconName = 'tabler:question-mark'
@@ -103,7 +116,8 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                   size="xs"
                   leftSection={<Icon icon="tabler:plus" fontSize={20} />}
                 >
-                  Add
+                  {' '}
+                  Add{' '}
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
@@ -125,11 +139,26 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 >
                   <Text fw={500}>Date</Text>
                 </Menu.Item>
+                {/* ADD NEW MENU ITEM */}
+                <Menu.Item
+                  onClick={modalDateTime.toggle}
+                  leftSection={
+                    <Icon icon={'tabler:calendar-time'} fontSize={22} />
+                  }
+                >
+                  <Text fw={500}>Date & Time</Text>
+                </Menu.Item>
                 <Menu.Item
                   onClick={modalSelect.toggle}
                   leftSection={<Icon icon={'tabler:select'} fontSize={22} />}
                 >
                   <Text fw={500}>Select</Text>
+                </Menu.Item>
+                <Menu.Item
+                  onClick={modalRating.toggle}
+                  leftSection={<Icon icon={'tabler:star'} fontSize={22} />}
+                >
+                  <Text fw={500}>Rating</Text>
                 </Menu.Item>
                 <Menu.Item
                   onClick={modalToggle.toggle}
@@ -176,6 +205,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
           />
         </Stack>
       </Modal>
+      {/* ADD THE NEW MODAL COMPONENT TO THE RENDERED OUTPUT */}
       <ModalTextCustomField
         opened={showModalText}
         onClose={modalText.close}
@@ -196,10 +226,20 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
         onClose={modalDate.close}
         onSubmit={modalDate.close}
       />
+      <ModalDateTimeCustomField
+        opened={showModalDateTime}
+        onClose={modalDateTime.close}
+        onSubmit={modalDateTime.close}
+      />
       <ModalSelectCustomField
         opened={showModalSelect}
         onClose={modalSelect.close}
         onSubmit={modalSelect.close}
+      />
+      <ModalRatingCustomField
+        opened={showModalRating}
+        onClose={modalRating.close}
+        onSubmit={modalRating.close}
       />
       <ModalToggleCustomField
         opened={showModalToggle}
