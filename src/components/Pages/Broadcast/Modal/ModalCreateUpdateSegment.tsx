@@ -37,22 +37,24 @@ interface Props {
 const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
   const [selectedType, setSelectedType] = useState(rule.type)
 
-  // Memoize source options (labels, custom fields, tasks) based on the selected type
+  // Memoize source options (labels, custom fields) based on the selected type
   const sourceOptions = useMemo(() => {
     if (!sources || !selectedType) return []
-    // FIX: Changed item.name to item.label for the 'label' type source.
+
     if (selectedType === 'label') {
       return (
         sources[selectedType]?.map((item: any) => ({
           value: item.id.toString(),
-          label: item.label, // <-- Perubahan di sini
+          label: item.label, // Correctly use 'item.label' for the 'label' type
         })) || []
       )
     }
+
+    // Fallback for other types like 'customField'
     return (
       sources[selectedType]?.map((item: any) => ({
         value: item.id.toString(),
-        label: item.name, // This is correct for other types like 'customField'
+        label: item.name, // Use 'item.name' for other types
       })) || []
     )
   }, [selectedType, sources])
@@ -125,7 +127,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       (s: any) => s.id.toString() === rule.sourceId,
     )
     if (!source) return null
-
     const fieldType = source.type || selectedType
 
     // Some operators don't require a value input
@@ -203,7 +204,8 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     >
       <Group justify="space-between">
         <Text fw={500} size="sm">
-          Rule #{index + 1}
+          {' '}
+          Rule #{index + 1}{' '}
         </Text>
         <Tooltip label="Delete Rule">
           <ActionIcon
@@ -306,16 +308,11 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
 
   // Live query to get all potential sources for rules
   const [allLabels, allCustomFields] =
-    useLiveQuery(
-      async () => {
-        const labels =
-          (await db.labels.where('custom').equals(1).toArray()) ?? []
-        const customFields = (await db.customFields.toArray()) ?? []
-        return [labels, customFields]
-      },
-      [],
-      [[], []],
-    ) || []
+    useLiveQuery(async () => {
+      const labels = (await db.labels.where('custom').equals(1).toArray()) ?? []
+      const customFields = (await db.customFields.toArray()) ?? []
+      return [labels, customFields]
+    }, []) || []
 
   // Memoize the sources to avoid re-calculating on every render
   const ruleSources = useMemo(
@@ -361,6 +358,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     if (form.validate().hasErrors) {
       return
     }
+
     const segmentData = {
       name: form.values.name,
       description: form.values.description,
@@ -415,7 +413,8 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
               <Stack align="center" gap="sm">
                 <Text c="dimmed">No rules added yet.</Text>
                 <Text c="dimmed" size="sm">
-                  Click "Add Rule" to begin building your segment.
+                  {' '}
+                  Click "Add Rule" to begin building your segment.{' '}
                 </Text>
               </Stack>
             </Center>
@@ -433,15 +432,19 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
             variant="light"
             onClick={handleAddRule}
           >
-            Add Rule
+            {' '}
+            Add Rule{' '}
           </Button>
         </Group>
+
         <Group justify="flex-end" mt="xl">
           <Button variant="default" onClick={onClose}>
-            Cancel
+            {' '}
+            Cancel{' '}
           </Button>
           <Button onClick={handleSubmit}>
-            {data ? 'Save Changes' : 'Create Segment'}
+            {' '}
+            {data ? 'Save Changes' : 'Create Segment'}{' '}
           </Button>
         </Group>
       </Stack>
