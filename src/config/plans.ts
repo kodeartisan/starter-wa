@@ -9,7 +9,6 @@ const plans = [
     features: [
       '⚫ Max 5 groups',
       '⚫ Max 1 template',
-      '⚫ Max 1 segmentation',
       '❌ Typing effect',
       '❌ Schedule message',
       '❌ Send Image, Video, File, Location, Poll',
@@ -28,7 +27,6 @@ const plans = [
     features: [
       '✅ Unlimited groups',
       '✅ Unlimited templates',
-      '✅ Unlimited segmentations',
       '✅ Typing effect',
       '✅ Schedule message',
       '✅ Send Image, Video, File, Location, Poll',

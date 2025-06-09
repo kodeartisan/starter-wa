@@ -38,13 +38,6 @@ export interface BroadcastTemplate {
   message: any
 }
 
-export interface BroadcastSegmentation {
-  id: number
-  name: string
-  type: string
-  numbers: string[]
-}
-
 export interface Label {
   id: number
   label: string
@@ -135,7 +128,6 @@ const db = new Dexie(packageJson.name) as Dexie & {
   broadcasts: EntityTable<Broadcast, 'id'>
   broadcastContacts: EntityTable<BroadcastContact, 'id'>
   broadcastTemplates: EntityTable<BroadcastTemplate, 'id'>
-  broadcastSegmentations: EntityTable<BroadcastSegmentation, 'id'>
   labels: EntityTable<Label, 'id'>
   quickReplies: EntityTable<QuickReply, 'id'>
   contacts: EntityTable<Contact, 'id'>
@@ -154,7 +146,6 @@ db.version(1).stores({
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',
-  broadcastSegmentations: '++id, name, type, numbers',
   labels: '++id, label, value, show, custom, numbers',
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',

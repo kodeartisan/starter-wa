@@ -64,7 +64,6 @@ const ModalDirectChat: React.FC<Props> = ({ opened, onClose }) => {
       onClose={handleOnClose}
       w={500}
       withCloseButton
-      centered
       p="xl"
     >
       <Stack gap="lg">

@@ -1,5 +1,4 @@
 import ModalSourceMyContact from '@/components/Modal/ModalSourceMyContact'
-import ModalSourceSegmentation from '@/components/Modal/ModalSourceSegmentation'
 import useLicense from '@/hooks/useLicense'
 import { Icon } from '@iconify/react'
 import {
@@ -24,12 +23,10 @@ import * as XLSX from 'xlsx'
 
 interface Props {
   form: UseFormReturnType<any>
-  showSegmentation?: boolean
 }
 
-const InputContact: React.FC<Props> = ({ form, showSegmentation = true }) => {
+const InputContact: React.FC<Props> = ({ form }) => {
   const license = useLicense()
-  const [showModalSegmentation, modalSegmentation] = useDisclosure(false)
   const [showModalMyContact, modalMyContact] = useDisclosure(false)
   const [popoverOpened, setPopoverOpened] = useState(false)
   const [parsedData, setParsedData] = useState<any[]>([])
@@ -222,17 +219,6 @@ const InputContact: React.FC<Props> = ({ form, showSegmentation = true }) => {
                   </Stack>
                 </Popover.Dropdown>
               </Popover>
-              <When condition={showSegmentation}>
-                <Tooltip label="Input from segmentation" position="top">
-                  <Button
-                    size={'compact-sm'}
-                    variant="outline"
-                    onClick={() => modalSegmentation.toggle()}
-                  >
-                    <Icon icon={'tabler:filter'} fontSize={24} />
-                  </Button>
-                </Tooltip>
-              </When>
             </Group>
           </Group>
         }
@@ -240,12 +226,7 @@ const InputContact: React.FC<Props> = ({ form, showSegmentation = true }) => {
         {...form.getInputProps('numbers')}
         clearable
       />
-      <ModalSourceSegmentation
-        opened={showModalSegmentation}
-        onClose={modalSegmentation.close}
-        type="contact"
-        onSubmit={handleAddNumbers}
-      />
+
       <ModalSourceMyContact
         opened={showModalMyContact}
         onClose={modalMyContact.close}

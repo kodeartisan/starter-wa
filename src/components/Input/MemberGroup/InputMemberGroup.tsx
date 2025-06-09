@@ -15,20 +15,15 @@ import type { UseFormReturnType } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import _ from 'lodash'
 import React from 'react'
-import ModalSourceSegmentation from '../../Modal/ModalSourceSegmentation'
 import ModalSourceGroup from './ModalSourceGroup'
 
 interface Props {
   form: UseFormReturnType<any>
-  showSegmentation?: boolean
 }
 
-const InputMemberGroup: React.FC<Props> = ({
-  form,
-  showSegmentation = true,
-}: Props) => {
+const InputMemberGroup: React.FC<Props> = ({ form }: Props) => {
   const license = useLicense()
-  const [showModalSegmentation, modalSegmentation] = useDisclosure(false)
+
   const [showModalGroup, modalGroup] = useDisclosure(false)
 
   const handleAddNumbers = (newNumbers: number[]) => {
@@ -121,11 +116,7 @@ const InputMemberGroup: React.FC<Props> = ({
   return (
     <>
       {renderTable()}
-      <ModalSourceSegmentation
-        opened={showModalSegmentation}
-        onClose={modalSegmentation.close}
-        onSubmit={handleAddNumbers}
-      />
+
       <ModalSourceGroup
         opened={showModalGroup}
         onClose={modalGroup.close}
