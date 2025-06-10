@@ -111,7 +111,7 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
   return (
     <>
       <Modal opened={opened} onClose={onClose} w={700} withCloseButton>
-        <Stack>
+        <Stack p={'sm'}>
           <Group justify="space-between">
             <TextInput
               placeholder="Search segments..."

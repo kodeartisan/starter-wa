@@ -140,11 +140,8 @@ const ModalManageSources: React.FC<Props> = ({
   return (
     <>
       <Modal opened={opened} onClose={onClose} w={900} withCloseButton>
-        <Stack justify="space-between" h={'calc(80vh)'}>
+        <Stack justify="space-between" h={'calc(80vh)'} p="sm">
           <Stack>
-            <Center>
-              <Title order={3}>Manage Broadcast Recipients</Title>
-            </Center>
             <Group justify="space-between">
               <Text fw={500}>Current Recipients ({recipients.length})</Text>
               <Group>
@@ -168,7 +165,7 @@ const ModalManageSources: React.FC<Props> = ({
                     </Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Label>From Source</Menu.Label>
+                    <Menu.Label>Sources</Menu.Label>
                     <Menu.Item
                       leftSection={
                         <Icon icon="tabler:keyboard" fontSize={16} />

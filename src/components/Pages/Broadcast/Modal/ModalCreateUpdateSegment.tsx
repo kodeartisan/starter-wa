@@ -411,7 +411,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
 
   return (
     <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
-      <Stack>
+      <Stack p={'sm'}>
         <TextInput
           label="Segment Name"
           placeholder="e.g., High-Value Leads"
