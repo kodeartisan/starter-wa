@@ -46,7 +46,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       return (
         sources[selectedType]?.map((item: any) => ({
           value: item.id.toString(),
-          label: item.label, // <-- Perubahan di sini
+          label: item.label, // <-- Change is here
         })) || []
       )
     }
@@ -133,7 +133,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     if (selectedType === 'label') {
       return null
     }
-
     const sourceId = rule.sourceId
     if (
       !sourceId ||
@@ -141,7 +140,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       !operatorOptions.length
     )
       return null
-
     const source = sources[selectedType]?.find(
       (s: any) => s.id.toString() === sourceId,
     )
@@ -157,8 +155,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     if (fieldType === 'select') {
       return (
         <Select
-          label="Value"
-          placeholder="Select value"
+          placeholder="Value" // MODIFIED: Removed label, added placeholder
           data={
             source.config?.options.map((opt: any) => ({
               value: opt,
@@ -175,8 +172,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     if (fieldType === 'date' || fieldType === 'datetime') {
       return (
         <DatePickerInput
-          label="Value"
-          placeholder="Select date"
+          placeholder="Value" // MODIFIED: Removed label, added placeholder
           style={{ flex: 1 }}
           value={
             form.values.rules[index].value
@@ -192,130 +188,120 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     if (fieldType === 'currency' || fieldType === 'rating') {
       return (
         <TextInput
-          label="Value"
-          placeholder="Enter a number"
+          placeholder="Value" // MODIFIED: Removed label, added placeholder
           type="number"
           style={{ flex: 1 }}
           {...form.getInputProps(`rules.${index}.value`)}
         />
       )
     }
-
     // Default to a text input for other types
     return (
       <TextInput
-        label="Value"
-        placeholder="Enter value"
+        placeholder="Value" // MODIFIED: Removed label, added placeholder
         style={{ flex: 1 }}
         {...form.getInputProps(`rules.${index}.value`)}
       />
     )
   }
-
+  // MODIFICATION START: The entire rule is now a single horizontal Group
+  // The multi-line layout with Stack and Grid has been replaced.
   return (
-    <Stack
-      p="md"
-      mt="sm"
+    <Group
+      p="xs"
       style={{
         border: '1px solid #dee2e6',
         borderRadius: 'var(--mantine-radius-md)',
       }}
+      wrap="nowrap"
     >
-      <Group justify="space-between">
-        <Text fw={500} size="sm">
-          Rule #{index + 1}
-        </Text>
-        <Tooltip label="Delete Rule">
-          <ActionIcon
-            color="red"
-            variant="subtle"
-            onClick={() => onDelete(index)}
-          >
-            <Icon icon="tabler:trash" />
-          </ActionIcon>
-        </Tooltip>
-      </Group>
-      <Grid>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Type"
-            placeholder="Select rule type"
-            data={[
-              { value: 'label', label: 'Label' },
-              { value: 'customField', label: 'Custom Field' },
-            ]}
-            leftSection={
-              <Icon
-                icon={
-                  rule.type === 'label'
-                    ? 'tabler:tag'
-                    : rule.type === 'customField'
-                      ? 'tabler:list-details'
-                      : 'tabler:question-mark'
-                }
-                width={18}
-                height={18}
-              />
+      {/* Type Selector */}
+      <Select
+        placeholder="Type" // Use placeholder instead of label
+        data={[
+          { value: 'label', label: 'Label' },
+          { value: 'customField', label: 'Custom Field' },
+        ]}
+        leftSection={
+          <Icon
+            icon={
+              rule.type === 'label'
+                ? 'tabler:tag'
+                : rule.type === 'customField'
+                  ? 'tabler:list-details'
+                  : 'tabler:question-mark'
             }
-            {...form.getInputProps(`rules.${index}.type`)}
-            onChange={(value) => {
-              const isLabel = value === 'label'
-              form.setFieldValue(`rules.${index}.type`, value)
-              // MODIFIED: Set sourceId to empty array for labels
-              form.setFieldValue(`rules.${index}.sourceId`, isLabel ? [] : '')
-              form.setFieldValue(`rules.${index}.sourceName`, '')
-              form.setFieldValue(`rules.${index}.operator`, '')
-              form.setFieldValue(`rules.${index}.value`, '')
-              setSelectedType(value)
-            }}
+            width={18}
+            height={18}
           />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          {/* MODIFIED: Use MultiSelect for 'label' type, otherwise use Select */}
-          {selectedType === 'label' ? (
-            <MultiSelect
-              label="Source"
-              placeholder="Select one or more labels"
-              data={sourceOptions}
-              searchable
-              disabled={!selectedType}
-              {...form.getInputProps(`rules.${index}.sourceId`)}
-            />
-          ) : (
-            <Select
-              label="Source"
-              placeholder="Select source"
-              data={sourceOptions}
-              searchable
-              disabled={!selectedType}
-              {...form.getInputProps(`rules.${index}.sourceId`)}
-              onChange={(value) => {
-                form.setFieldValue(`rules.${index}.sourceId`, value)
-                const sourceName =
-                  sourceOptions.find((s: any) => s.value === value)?.label || ''
-                form.setFieldValue(`rules.${index}.sourceName`, sourceName)
-                form.setFieldValue(`rules.${index}.operator`, '')
-                form.setFieldValue(`rules.${index}.value`, '')
-              }}
-            />
-          )}
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>
-          <Select
-            label="Condition"
-            placeholder="Select condition"
-            data={operatorOptions}
-            disabled={
-              !rule.sourceId ||
-              (Array.isArray(rule.sourceId) && rule.sourceId.length === 0)
-            }
-            {...form.getInputProps(`rules.${index}.operator`)}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 6 }}>{renderValueInput()}</Grid.Col>
-      </Grid>
-    </Stack>
+        }
+        {...form.getInputProps(`rules.${index}.type`)}
+        onChange={(value) => {
+          const isLabel = value === 'label'
+          form.setFieldValue(`rules.${index}.type`, value)
+          form.setFieldValue(`rules.${index}.sourceId`, isLabel ? [] : '')
+          form.setFieldValue(`rules.${index}.sourceName`, '')
+          form.setFieldValue(`rules.${index}.operator`, '')
+          form.setFieldValue(`rules.${index}.value`, '')
+          setSelectedType(value)
+        }}
+        style={{ width: '200px' }}
+      />
+      {/* Condition Selector */}
+      <Select
+        placeholder="Condition" // Use placeholder instead of label
+        data={operatorOptions}
+        disabled={
+          !rule.sourceId ||
+          (Array.isArray(rule.sourceId) && rule.sourceId.length === 0)
+        }
+        {...form.getInputProps(`rules.${index}.operator`)}
+        style={{ width: '200px' }}
+      />
+      {/* Value input, rendered dynamically */}
+      {renderValueInput()}
+      {/* Source Selector (MultiSelect for labels, Select for others) */}
+      {selectedType === 'label' ? (
+        <MultiSelect
+          placeholder="Source" // Use placeholder instead of label
+          data={sourceOptions}
+          searchable
+          disabled={!selectedType}
+          {...form.getInputProps(`rules.${index}.sourceId`)}
+          style={{ flex: 1 }}
+        />
+      ) : (
+        <Select
+          placeholder="Source" // Use placeholder instead of label
+          data={sourceOptions}
+          searchable
+          disabled={!selectedType}
+          {...form.getInputProps(`rules.${index}.sourceId`)}
+          onChange={(value) => {
+            form.setFieldValue(`rules.${index}.sourceId`, value)
+            const sourceName =
+              sourceOptions.find((s: any) => s.value === value)?.label || ''
+            form.setFieldValue(`rules.${index}.sourceName`, sourceName)
+            form.setFieldValue(`rules.${index}.operator`, '')
+            form.setFieldValue(`rules.${index}.value`, '')
+          }}
+          style={{ flex: 1 }}
+        />
+      )}
+
+      {/* Delete Button */}
+      <Tooltip label="Delete Rule">
+        <ActionIcon
+          color="red"
+          variant="subtle"
+          onClick={() => onDelete(index)}
+        >
+          <Icon icon="tabler:trash" />
+        </ActionIcon>
+      </Tooltip>
+    </Group>
   )
+  // MODIFICATION END
 }
 
 // Main Modal Component
@@ -424,7 +410,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} w={800} withCloseButton>
+    <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
       <Stack>
         <TextInput
           label="Segment Name"
@@ -437,49 +423,53 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
           placeholder="e.g., Contacts with deal value over $1000"
           {...form.getInputProps('description')}
         />
-        <ScrollArea h={275}>
-          {form.values.rules.length > 0 ? (
-            form.values.rules.map((rule, index) => (
-              <SegmentRuleComponent
-                key={rule.id}
-                rule={rule}
-                index={index}
-                form={form}
-                onDelete={handleDeleteRule}
-                sources={ruleSources}
-              />
-            ))
-          ) : (
-            <Center>
-              <Stack align="center" gap="sm">
-                <Text c="dimmed">No rules added yet.</Text>
-                <Text c="dimmed" size="sm">
-                  Click "Add Rule" to begin building your segment.
-                </Text>
-              </Stack>
-            </Center>
-          )}
-        </ScrollArea>
-        <Group justify="flex-start" mt="md">
-          <Button
-            leftSection={
-              <Icon
-                icon="tabler:plus"
-                style={{ width: rem(16), height: rem(16) }}
-              />
-            }
-            variant="light"
-            onClick={handleAddRule}
-          >
-            Add Rule
-          </Button>
-        </Group>
+        <Stack gap={10}>
+          <Group justify="flex-end">
+            <Button
+              leftSection={
+                <Icon
+                  icon="tabler:plus"
+                  style={{ width: rem(16), height: rem(16) }}
+                />
+              }
+              size="xs"
+              variant="light"
+              onClick={handleAddRule}
+            >
+              Add Rule
+            </Button>
+          </Group>
+          <ScrollArea h={300}>
+            {form.values.rules.length > 0 ? (
+              form.values.rules.map((rule, index) => (
+                <SegmentRuleComponent
+                  key={rule.id}
+                  rule={rule}
+                  index={index}
+                  form={form}
+                  onDelete={handleDeleteRule}
+                  sources={ruleSources}
+                />
+              ))
+            ) : (
+              <Center>
+                <Stack align="center" gap="sm">
+                  <Text c="dimmed">No rules added yet.</Text>
+                  <Text c="dimmed" size="sm">
+                    {' '}
+                    Click "Add Rule" to begin building your segment.{' '}
+                  </Text>
+                </Stack>
+              </Center>
+            )}
+          </ScrollArea>
+        </Stack>
         <Group justify="flex-end" mt="xl">
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
           <Button onClick={handleSubmit}>
-            {data ? 'Save Changes' : 'Create Segment'}
+            {data ? 'Save Changes' : 'Create Segment'}{' '}
           </Button>
         </Group>
       </Stack>
