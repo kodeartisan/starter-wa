@@ -1,7 +1,7 @@
 // src/components/Pages/Broadcast/Modal/ModalSourceSegment.tsx
 import Modal from '@/components/Modal/Modal'
 import type { Segment } from '@/libs/db'
-import SegmentModel from '@/models/SegmentModel'
+import SegmentModel from '@/models/SegmentModel' // [MODIFIED] No change needed here, just ensure it's imported
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -33,6 +33,7 @@ interface Props {
 const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
   // Live query to always have the latest list of segments
   const segments = useLiveQuery(() => SegmentModel.getAll(), [])
+
   const [editingSegment, setEditingSegment] = useState<Segment | null>(null)
   const [showCreateUpdateModal, createUpdateModalHandlers] =
     useDisclosure(false)
@@ -68,6 +69,17 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
       )
     ) {
       await SegmentModel.remove(segmentId)
+    }
+  }
+
+  // [NEW] Handler to clone a segment
+  const handleClone = async (segmentId: number) => {
+    try {
+      await SegmentModel.clone(segmentId)
+      // No need to manually refresh state, useLiveQuery handles it automatically.
+    } catch (error) {
+      console.error('Failed to clone segment:', error)
+      alert('An error occurred while cloning the segment.')
     }
   }
 
@@ -113,7 +125,8 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               onClick={handleCreate}
               size="xs"
             >
-              Create Segment
+              {' '}
+              Create Segment{' '}
             </Button>
           </Group>
 
@@ -129,6 +142,7 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                   <Stack align="center" gap="sm">
                     <Icon icon="tabler:users-off" fontSize={48} color="gray" />
                     <Text c="dimmed">
+                      {' '}
                       {searchQuery
                         ? 'No segments match your search.'
                         : 'No segments created yet.'}
@@ -149,10 +163,9 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                       <Stack gap={2}>
                         <Group>
                           <Text fw={500}>{segment.name}</Text>
-                          <Badge
-                            variant="light"
-                            color="gray"
-                          >{`${segment.rules.length} rule(s)`}</Badge>
+                          <Badge variant="light" color="gray">
+                            {`${segment.rules.length} rule(s)`}
+                          </Badge>
                         </Group>
                         <Text size="sm" c="dimmed">
                           {segment.description || 'No description provided.'}
@@ -169,6 +182,18 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                             <Icon icon="tabler:edit" />
                           </ActionIcon>
                         </Tooltip>
+
+                        {/* [NEW] Clone button added here */}
+                        <Tooltip label="Clone Segment">
+                          <ActionIcon
+                            variant="subtle"
+                            color="blue"
+                            onClick={() => handleClone(segment.id)}
+                          >
+                            <Icon icon="tabler:copy" />
+                          </ActionIcon>
+                        </Tooltip>
+
                         <Tooltip label="Delete Segment">
                           <ActionIcon
                             color="red"
@@ -184,7 +209,8 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                           loading={isProcessing}
                           size="xs"
                         >
-                          Apply
+                          {' '}
+                          Apply{' '}
                         </Button>
                       </Group>
                     </Grid.Col>

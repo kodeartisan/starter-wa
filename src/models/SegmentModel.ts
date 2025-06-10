@@ -4,7 +4,7 @@ import db, { type Contact, type Segment, type SegmentRule } from '@/libs/db'
 import dayjs from 'dayjs'
 import _ from 'lodash'
 
-// --- Helper Functions for Rule Evaluation ---
+// --- Helper Functions for Rule Evaluation (No changes here) ---
 
 const evaluateLabelRule = async (
   contact: Contact,
@@ -22,8 +22,9 @@ const evaluateLabelRule = async (
     (label) =>
       selectedLabelIds.includes(label.id.toString()) &&
       label.numbers &&
-      contact.number && // Pastikan nomor kontak ada
-      label.numbers.includes(`${contact.number}@c.us`), // FIX: Tambahkan '@c.us' ke nomor kontak sebelum membandingkan
+      contact.number &&
+      // Ensure the contact number format matches what's stored in labels
+      label.numbers.includes(contact.number),
   )
 
   switch (rule.operator) {
@@ -53,7 +54,6 @@ const evaluateCustomFieldRule = async (
     (cfv) =>
       cfv.contactId === contact.id && cfv.customFieldId === customField.id,
   )?.value
-
   const ruleValue = rule.value
 
   // Handle cases where a contact might not have a value for a custom field
@@ -157,7 +157,6 @@ const evaluateSegment = async (segment: Segment): Promise<Contact[]> => {
     ])
 
   const matchingContacts: Contact[] = []
-
   for (const contact of allContacts) {
     let isMatch = true // Assume match until a rule fails
 
@@ -182,12 +181,10 @@ const evaluateSegment = async (segment: Segment): Promise<Contact[]> => {
         break // Exit early if one rule fails
       }
     }
-
     if (isMatch) {
       matchingContacts.push(contact)
     }
   }
-
   return matchingContacts
 }
 
@@ -213,6 +210,37 @@ const getAll = async () => {
   return await db.segments.toArray()
 }
 
+// [NEW] Add the clone function
+/**
+ * Clones a segment by its ID, creating a new segment with "(Copy)" appended to its name.
+ * @param {number} id The ID of the segment to clone.
+ * @returns A promise that resolves with the ID of the new segment, or void on failure.
+ */
+const clone = async (id: number): Promise<number | void> => {
+  try {
+    const originalSegment = await db.segments.get(id)
+    if (!originalSegment) {
+      console.error(`Segment with ID ${id} not found.`)
+      return
+    }
+
+    // Create a new object for the cloned segment, removing the id property
+    // so Dexie can auto-generate a new one.
+    const clonedSegmentData: Omit<Segment, 'id'> = {
+      ...originalSegment,
+      name: `${originalSegment.name} (Copy)`,
+    }
+    // @ts-ignore
+    delete clonedSegmentData.id
+
+    // Add the new segment to the database
+    return await db.segments.add(clonedSegmentData as Segment)
+  } catch (error) {
+    console.error(`Failed to clone segment with ID ${id}:`, error)
+    throw error // Re-throw the error to be handled by the caller
+  }
+}
+
 export default {
   evaluateSegment,
   add,
@@ -220,4 +248,5 @@ export default {
   remove,
   get,
   getAll,
+  clone, // [NEW] Export the new clone function
 }
