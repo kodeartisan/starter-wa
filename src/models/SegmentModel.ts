@@ -237,7 +237,7 @@ const clone = async (id: number): Promise<number | void> => {
     return await db.segments.add(clonedSegmentData as Segment)
   } catch (error) {
     console.error(`Failed to clone segment with ID ${id}:`, error)
-    throw error // Re-throw the error to be handled by the caller
+    throw error
   }
 }
 
@@ -248,5 +248,5 @@ export default {
   remove,
   get,
   getAll,
-  clone, // [NEW] Export the new clone function
+  clone,
 }
