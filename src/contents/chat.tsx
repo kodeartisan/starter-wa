@@ -64,7 +64,6 @@ const Chat = () => {
   }
 
   const handleContactInfo = async () => {
-    console.log('activeChat', activeChat)
     const isExist = await db.contacts
       .where({ number: activeChat.number })
       .first()
@@ -72,7 +71,6 @@ const Chat = () => {
       await db.contacts.add({
         name: activeChat.name,
         number: activeChat.number,
-        note: '',
       })
     }
 
