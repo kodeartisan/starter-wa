@@ -18,6 +18,14 @@ export interface Broadcast {
   isTyping: boolean
   isScheduler: boolean
   status: string
+  // ++ START: Added new fields for anti-blocking settings
+  delayMin?: number
+  delayMax?: number
+  pauseEnabled?: boolean
+  pauseAfter?: number
+  pauseDuration?: number
+  pausedUntil?: Date | null
+  // ++ END: Added new fields
 }
 
 export interface BroadcastContact {
@@ -159,7 +167,10 @@ const db = new Dexie(packageJson.name) as Dexie & {
 
 db.version(1).stores({
   media: '++id, parentId, type, name, file, ext',
-  broadcasts: '++id, name, type, message, isTyping, isScheduler, status',
+  // ++ START: Updated schema to include new fields for anti-blocking feature.
+  broadcasts:
+    '++id, name, type, message, isTyping, isScheduler, status, delayMin, delayMax, pauseEnabled, pauseAfter, pauseDuration, pausedUntil',
+  // ++ END: Updated schema
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',

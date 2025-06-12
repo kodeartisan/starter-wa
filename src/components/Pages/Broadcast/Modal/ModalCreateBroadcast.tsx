@@ -18,7 +18,19 @@ import {
   showModalUpgrade,
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
+// ++ START: Import necessary components from Mantine for the new UI
+import {
+  Button,
+  Fieldset,
+  Group,
+  NumberInput,
+  ScrollArea,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+} from '@mantine/core'
+// ++ END: Import necessary components
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
@@ -34,6 +46,13 @@ const defaultValues = {
     enabled: false,
     scheduledAt: addMinutes(new Date(), 5),
   },
+  // ++ START: Add default values for new anti-blocking settings
+  delayMin: 3,
+  delayMax: 6,
+  pauseEnabled: false,
+  pauseAfter: 50,
+  pauseDuration: 5,
+  // ++ END: Add default values
 }
 
 interface Props {
@@ -51,14 +70,10 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
-
   const form = useForm({
     initialValues: defaultValues,
     validate: (values) => {
-      const errors: Record<string, any> = {
-        scheduler: {},
-      }
-
+      const errors: Record<string, any> = { scheduler: {} }
       if (_.isEmpty(values.numbers)) {
         errors.numbers = 'At least one recipient is required'
       } else if (license.isFree() && values.numbers.length > 5) {
@@ -71,6 +86,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         showModalUpgrade()
         errors.scheduler.enabled = 'Scheduler is a Pro feature.'
       }
+
       if (values.scheduler.enabled && !values.scheduler.scheduledAt) {
         errors.scheduler.scheduledAt = 'Scheduled date and time is required.'
       } else if (
@@ -80,12 +96,29 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       ) {
         errors.scheduler.scheduledAt = 'Scheduled time must be in the future.'
       }
+
       if (license.isFree() && values.isTyping) {
         form.setFieldValue('isTyping', false)
         showModalUpgrade()
         errors.isTyping = 'Typing effect is a Pro feature.'
       }
-
+      // ++ START: Add validation for new anti-blocking fields
+      if (values.delayMin < 1) {
+        errors.delayMin = 'Minimum delay must be at least 1 second.'
+      }
+      if (values.delayMax < values.delayMin) {
+        errors.delayMax =
+          'Maximum delay must be greater than or equal to minimum delay.'
+      }
+      if (values.pauseEnabled) {
+        if (!values.pauseAfter || values.pauseAfter < 1) {
+          errors.pauseAfter = 'Must be a positive number.'
+        }
+        if (!values.pauseDuration || values.pauseDuration < 1) {
+          errors.pauseDuration = 'Must be a positive number.'
+        }
+      }
+      // ++ END: Add validation
       return errors
     },
     validateInputOnChange: [
@@ -93,9 +126,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       'scheduler.enabled',
       'isTyping',
       'scheduler.scheduledAt',
+      // ++ START: Add new fields to the validation trigger list
+      'delayMin',
+      'delayMax',
+      'pauseAfter',
+      'pauseDuration',
+      // ++ END: Add new fields
     ],
   })
-
   const {
     form: inputMessageForm,
     getMessage,
@@ -202,9 +240,20 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
-
     try {
-      const { name, numbers, isTyping, scheduler } = form.values
+      // ++ START: Destructure new fields from form values to be saved
+      const {
+        name,
+        numbers,
+        isTyping,
+        scheduler,
+        delayMin,
+        delayMax,
+        pauseEnabled,
+        pauseAfter,
+        pauseDuration,
+      } = form.values
+      // ++ END: Destructure new fields
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
 
@@ -225,7 +274,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       }
 
       const finalNumbers: { number: string; name: string }[] = numbers
-
       if (_.isEmpty(finalNumbers)) {
         alert(
           'No recipients selected. Please manage recipients and add at least one.',
@@ -246,6 +294,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             isTyping: isTyping,
             isScheduler: isSchedulerEffectivelyEnabled,
             status: broadcastStatus,
+            // ++ START: Save new anti-blocking settings to the database record
+            delayMin: delayMin * 1000, // Store in milliseconds
+            delayMax: delayMax * 1000, // Store in milliseconds
+            pauseEnabled,
+            pauseAfter,
+            pauseDuration,
+            pausedUntil: null,
+            // ++ END: Save new settings
           })
 
           if (typeof newBroadcastId !== 'number') {
@@ -287,7 +343,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
-
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
@@ -320,66 +375,108 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   return (
     <>
       <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
-        <Stack>
-          <TextInput
-            label="Broadcast Name"
-            placeholder="e.g., Weekly Newsletter"
-            {...form.getInputProps('name')}
-          />
+        <ScrollArea h={650}>
+          <Stack>
+            <TextInput
+              label="Broadcast Name"
+              placeholder="e.g., Weekly Newsletter"
+              {...form.getInputProps('name')}
+            />
+            <Stack gap="xs">
+              <Group justify="space-between">
+                <Text fw={500}>Recipients ({form.values.numbers.length})</Text>
+                <Button
+                  variant="outline"
+                  size="compact-sm"
+                  onClick={sourcesModalHandlers.open}
+                  leftSection={<Icon icon="tabler:users-plus" fontSize={16} />}
+                >
+                  Manage Recipients
+                </Button>
+              </Group>
+              {form.errors.numbers && (
+                <Text c="red" size="sm">
+                  {form.errors.numbers}
+                </Text>
+              )}
+            </Stack>
 
-          <Stack gap="xs">
-            <Group justify="space-between">
-              <Text fw={500}>Recipients ({form.values.numbers.length})</Text>
+            <InputMessage form={inputMessageForm} />
+
+            {/* ++ START: Add new UI section for the anti-blocking settings */}
+            <Fieldset legend="Anti-Blocking Settings">
+              <Stack>
+                <InputTyping form={form} />
+                <Group grow>
+                  <NumberInput
+                    label="Min Delay (sec)"
+                    description="Minimum time between messages."
+                    min={1}
+                    {...form.getInputProps('delayMin')}
+                  />
+                  <NumberInput
+                    label="Max Delay (sec)"
+                    description="Maximum time between messages."
+                    min={1}
+                    {...form.getInputProps('delayMax')}
+                  />
+                </Group>
+                <Switch
+                  label="Pause after a number of messages"
+                  {...form.getInputProps('pauseEnabled', { type: 'checkbox' })}
+                />
+                {form.values.pauseEnabled && (
+                  <Group grow>
+                    <NumberInput
+                      label="Pause After (messages)"
+                      description="Number of messages to send before pausing."
+                      min={1}
+                      {...form.getInputProps('pauseAfter')}
+                    />
+                    <NumberInput
+                      label="Pause For (minutes)"
+                      description="How long to pause the broadcast."
+                      min={1}
+                      {...form.getInputProps('pauseDuration')}
+                    />
+                  </Group>
+                )}
+              </Stack>
+            </Fieldset>
+            {/* ++ END: Add new UI section */}
+
+            <InputSendLater form={form} />
+
+            <Group justify="flex-end" mt="lg">
               <Button
                 variant="outline"
-                size="compact-sm"
-                onClick={sourcesModalHandlers.open}
-                leftSection={<Icon icon="tabler:users-plus" fontSize={16} />}
+                leftSection={<Icon icon="tabler:send-2" fontSize={18} />}
+                onClick={handlePreviewBroadcast}
+                loading={isPreviewing}
+                disabled={isPreviewing}
               >
-                Manage Recipients
+                Send Preview
+              </Button>
+              <Button
+                leftSection={<Icon icon="tabler:send" fontSize={18} />}
+                onClick={handleSendBroadcast}
+              >
+                {form.values.scheduler.enabled &&
+                form.values.scheduler.scheduledAt &&
+                isFuture(new Date(form.values.scheduler.scheduledAt))
+                  ? 'Schedule Broadcast'
+                  : 'Send Broadcast'}
               </Button>
             </Group>
-            {form.errors.numbers && (
-              <Text c="red" size="sm">
-                {form.errors.numbers}
-              </Text>
-            )}
           </Stack>
-
-          <InputMessage form={inputMessageForm} />
-          <InputTyping form={form} />
-          <InputSendLater form={form} />
-          <Group justify="flex-end" mt="lg">
-            <Button
-              variant="outline"
-              leftSection={<Icon icon="tabler:send-2" fontSize={18} />}
-              onClick={handlePreviewBroadcast}
-              loading={isPreviewing}
-              disabled={isPreviewing}
-            >
-              Send Preview
-            </Button>
-            <Button
-              leftSection={<Icon icon="tabler:send" fontSize={18} />}
-              onClick={handleSendBroadcast}
-            >
-              {form.values.scheduler.enabled &&
-              form.values.scheduler.scheduledAt &&
-              isFuture(new Date(form.values.scheduler.scheduledAt))
-                ? 'Schedule Broadcast'
-                : 'Send Broadcast'}
-            </Button>
-          </Group>
-        </Stack>
+        </ScrollArea>
       </Modal>
-
       <ModalManageSources
         opened={showSourcesModal}
         onClose={sourcesModalHandlers.close}
         onSubmit={handleUpdateRecipients}
         initialRecipients={form.values.numbers}
       />
-
       <ModalFirstBroadcastWarning
         opened={showWarningModal}
         onClose={warningModalHandlers.close}
@@ -388,5 +485,4 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     </>
   )
 }
-
 export default ModalCreateBroadcast

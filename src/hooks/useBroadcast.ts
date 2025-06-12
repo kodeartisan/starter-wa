@@ -20,12 +20,14 @@ const useBroadcast = () => {
       return
     }
     isProcessing.current = true
+
     try {
       const contact = await BroadcastContactModel.getFirstStatusPending()
       if (!contact) {
         isProcessing.current = false
         return
       }
+
       console.log(
         `Processing contact ID: ${contact.id}, Number: ${contact.number}`,
       )
@@ -41,6 +43,17 @@ const useBroadcast = () => {
         await init()
         return
       }
+
+      // ++ START: Add a check to see if the parent broadcast is paused before proceeding.
+      if (broadcast.status === Status.PAUSED) {
+        console.log(
+          `Broadcast ${broadcast.id} is currently paused. Skipping init.`,
+        )
+        isProcessing.current = false
+        return
+      }
+      // ++ END: Check if paused
+
       await sendMessage(contact, broadcast)
     } catch (error) {
       console.error(
@@ -51,6 +64,42 @@ const useBroadcast = () => {
     }
   }
 
+  // ++ START: Create a new function to handle the pausing logic after a message is sent.
+  const checkAndApplyPause = async (broadcast: Broadcast) => {
+    // Exit if the pause feature is not enabled for this specific broadcast.
+    if (
+      !broadcast.pauseEnabled ||
+      !broadcast.pauseAfter ||
+      !broadcast.pauseDuration
+    ) {
+      return
+    }
+
+    // Only apply pause if the broadcast is currently in a running state.
+    if (broadcast.status !== Status.RUNNING) {
+      return
+    }
+
+    const successCount = await db.broadcastContacts
+      .where({ broadcastId: broadcast.id, status: Status.SUCCESS })
+      .count()
+
+    // Check if the number of successful messages is a multiple of the pause trigger count.
+    if (successCount > 0 && successCount % broadcast.pauseAfter === 0) {
+      const pausedUntil = dayjs()
+        .add(broadcast.pauseDuration, 'minutes')
+        .toDate()
+      await db.broadcasts.update(broadcast.id, {
+        status: Status.PAUSED,
+        pausedUntil: pausedUntil,
+      })
+      console.log(
+        `Broadcast ${broadcast.id} paused for ${broadcast.pauseDuration} minutes. Will resume after ${pausedUntil}.`,
+      )
+    }
+  }
+  // ++ END: New pause function
+
   const sendMessage = async (
     contact: BroadcastContact,
     broadcast: Broadcast,
@@ -59,6 +108,10 @@ const useBroadcast = () => {
       await setBroadcastRunning(broadcast, contact)
       await runBroadcast(broadcast, contact)
       await setBroadcastSuccess(broadcast, contact)
+
+      // ++ START: Call the new pause check function after a message is successfully sent.
+      await checkAndApplyPause(broadcast)
+      // ++ END: Call pause check
 
       const contactRecord = await db.contacts
         .where({ number: contact.number })
@@ -70,9 +123,8 @@ const useBroadcast = () => {
           `Sent broadcast: "${broadcast.name || 'Untitled'}"`,
         )
       }
-
       console.log(`Successfully sent to contact ID: ${contact.id}`)
-    } catch (error) {
+    } catch (error: any) {
       console.error(
         `Failed to send to contact ID: ${contact.id}. Error:`,
         error,
@@ -83,7 +135,13 @@ const useBroadcast = () => {
         `Releasing lock and calling init after processing contact ID: ${contact.id}`,
       )
       isProcessing.current = false
-      await init()
+      // ++ START: Check broadcast status again before re-initializing.
+      // If it was just paused, we don't want to immediately start the next message.
+      const updatedBroadcast = await BroadcastModel.get(broadcast.id)
+      if (updatedBroadcast.status !== Status.PAUSED) {
+        await init()
+      }
+      // ++ END: Check status before re-init
     }
   }
 
@@ -174,7 +232,12 @@ const useBroadcast = () => {
     broadcast: Broadcast,
     contact: BroadcastContact,
   ) => {
-    const randomDelay = generateRandomDelay(3000, 6000)
+    // ++ START: Use the dynamic delay values from the broadcast record. Fallback to old values if not set.
+    const randomDelay = generateRandomDelay(
+      broadcast.delayMin || 3000,
+      broadcast.delayMax || 6000,
+    )
+    // ++ END: Use dynamic delay
     console.log(
       `Waiting for ${randomDelay}ms before sending to ${contact.number}`,
     )
@@ -196,12 +259,27 @@ const useBroadcast = () => {
       console.log('checkScheduled skipped: Found RUNNING broadcast in DB.')
       return
     }
+
+    // ++ START: Add logic to check for and automatically resume paused broadcasts whose time is up.
     const now = new Date()
+    const unpausedCount = await db.broadcasts
+      .where('status')
+      .equals(Status.PAUSED)
+      .and((b) => b.pausedUntil! <= now)
+      .modify({ status: Status.PENDING, pausedUntil: null })
+
+    if (unpausedCount > 0) {
+      console.log(`Resumed ${unpausedCount} paused broadcast(s).`)
+    }
+    // ++ END: Resume logic
+
     await db.broadcastContacts
       .where('status')
       .equals(Status.SCHEDULER)
       .and((contact) => dayjs(contact.scheduledAt).isBefore(now))
       .modify({ status: Status.PENDING })
+
+    // This will now pick up both newly scheduled contacts and newly resumed broadcasts.
     await init()
   }
 
