@@ -10,6 +10,7 @@ import {
   Center,
   Grid,
   Group,
+  Loader, // <-- IMPORT: Add Loader for visual feedback
   MultiSelect,
   rem,
   ScrollArea,
@@ -24,7 +25,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { useForm } from '@mantine/form'
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react' // <-- IMPORT: Add useState and useEffect
 import { v4 as uuidv4 } from 'uuid'
 
 interface Props {
@@ -38,27 +39,24 @@ interface Props {
 const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
   const [selectedType, setSelectedType] = useState(rule.type)
 
-  // Memoize source options (labels, custom fields, tasks) based on the selected type
   const sourceOptions = useMemo(() => {
     if (!sources || !selectedType) return []
-    // FIX: Changed item.name to item.label for the 'label' type source.
     if (selectedType === 'label') {
       return (
         sources[selectedType]?.map((item: any) => ({
           value: item.id.toString(),
-          label: item.label, // <-- Change is here
+          label: item.label,
         })) || []
       )
     }
     return (
       sources[selectedType]?.map((item: any) => ({
         value: item.id.toString(),
-        label: item.name, // This is correct for other types like 'customField'
+        label: item.name,
       })) || []
     )
   }, [selectedType, sources])
 
-  // Memoize operator options based on the selected source's type
   const operatorOptions = useMemo(() => {
     const sourceId = rule.sourceId
     if (
@@ -69,7 +67,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     )
       return []
 
-    // Use the specific field type for custom fields, otherwise use the rule type
     const type =
       selectedType === 'customField'
         ? sources[selectedType]?.find((s: any) => s.id.toString() === sourceId)
@@ -127,12 +124,11 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
     }
   }, [selectedType, rule.sourceId, sources])
 
-  // Renders the appropriate input field (text, date, select) for the rule's value
   const renderValueInput = () => {
-    // MODIFIED: Hide value input for 'label' type
     if (selectedType === 'label') {
       return null
     }
+
     const sourceId = rule.sourceId
     if (
       !sourceId ||
@@ -140,22 +136,22 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       !operatorOptions.length
     )
       return null
+
     const source = sources[selectedType]?.find(
       (s: any) => s.id.toString() === sourceId,
     )
     if (!source) return null
 
     const fieldType = source.type || selectedType
-    // Some operators don't require a value input
+
     if ([Operator.IS_CHECKED, Operator.IS_UNCHECKED].includes(rule.operator)) {
       return null
     }
 
-    // For 'select' custom fields, show a dropdown with pre-defined options
     if (fieldType === 'select') {
       return (
         <Select
-          placeholder="Value" // MODIFIED: Removed label, added placeholder
+          placeholder="Value"
           data={
             source.config?.options.map((opt: any) => ({
               value: opt,
@@ -168,11 +164,10 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       )
     }
 
-    // For date/datetime fields, show a date picker
     if (fieldType === 'date' || fieldType === 'datetime') {
       return (
         <DatePickerInput
-          placeholder="Value" // MODIFIED: Removed label, added placeholder
+          placeholder="Value"
           style={{ flex: 1 }}
           value={
             form.values.rules[index].value
@@ -184,28 +179,26 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       )
     }
 
-    // For numeric fields, show a number input
     if (fieldType === 'currency' || fieldType === 'rating') {
       return (
         <TextInput
-          placeholder="Value" // MODIFIED: Removed label, added placeholder
+          placeholder="Value"
           type="number"
           style={{ flex: 1 }}
           {...form.getInputProps(`rules.${index}.value`)}
         />
       )
     }
-    // Default to a text input for other types
+
     return (
       <TextInput
-        placeholder="Value" // MODIFIED: Removed label, added placeholder
+        placeholder="Value"
         style={{ flex: 1 }}
         {...form.getInputProps(`rules.${index}.value`)}
       />
     )
   }
-  // MODIFICATION START: The entire rule is now a single horizontal Group
-  // The multi-line layout with Stack and Grid has been replaced.
+
   return (
     <Group
       p="xs"
@@ -215,9 +208,8 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       }}
       wrap="nowrap"
     >
-      {/* Type Selector */}
       <Select
-        placeholder="Type" // Use placeholder instead of label
+        placeholder="Type"
         data={[
           { value: 'label', label: 'Label' },
           { value: 'customField', label: 'Custom Field' },
@@ -247,9 +239,8 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         }}
         style={{ width: '200px' }}
       />
-      {/* Condition Selector */}
       <Select
-        placeholder="Condition" // Use placeholder instead of label
+        placeholder="Condition"
         data={operatorOptions}
         disabled={
           !rule.sourceId ||
@@ -258,12 +249,10 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         {...form.getInputProps(`rules.${index}.operator`)}
         style={{ width: '200px' }}
       />
-      {/* Value input, rendered dynamically */}
       {renderValueInput()}
-      {/* Source Selector (MultiSelect for labels, Select for others) */}
       {selectedType === 'label' ? (
         <MultiSelect
-          placeholder="Source" // Use placeholder instead of label
+          placeholder="Source"
           data={sourceOptions}
           searchable
           disabled={!selectedType}
@@ -272,7 +261,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         />
       ) : (
         <Select
-          placeholder="Source" // Use placeholder instead of label
+          placeholder="Source"
           data={sourceOptions}
           searchable
           disabled={!selectedType}
@@ -288,8 +277,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
           style={{ flex: 1 }}
         />
       )}
-
-      {/* Delete Button */}
       <Tooltip label="Delete Rule">
         <ActionIcon
           color="red"
@@ -301,7 +288,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       </Tooltip>
     </Group>
   )
-  // MODIFICATION END
 }
 
 // Main Modal Component
@@ -333,7 +319,11 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     },
   })
 
-  // Live query to get all potential sources for rules
+  // ++ START: Add state for real-time evaluation feedback
+  const [matchCount, setMatchCount] = useState<number | null>(null)
+  const [isEvaluating, setIsEvaluating] = useState<boolean>(false)
+  // ++ END: Add state
+
   const [allLabels, allCustomFields] =
     useLiveQuery(
       async () => {
@@ -346,7 +336,6 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       [[], []],
     ) || []
 
-  // Memoize the sources to avoid re-calculating on every render
   const ruleSources = useMemo(
     () => ({
       label: allLabels,
@@ -355,7 +344,60 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     [allLabels, allCustomFields],
   )
 
-  // Populate form with data when editing an existing segment
+  // ++ START: Add useEffect to run evaluation when rules change
+  // This effect runs a debounced evaluation of the segment rules
+  useEffect(() => {
+    // Don't evaluate if the modal isn't open or there are no rules
+    if (!opened || form.values.rules.length === 0) {
+      setMatchCount(null)
+      return
+    }
+
+    // Avoid evaluation if any rule is incomplete to prevent errors
+    const isAnyRuleIncomplete = form.values.rules.some(
+      (rule) => !rule.type || !rule.sourceId || !rule.operator,
+    )
+    if (isAnyRuleIncomplete) {
+      setMatchCount(null) // Reset count for incomplete rules
+      return
+    }
+
+    setIsEvaluating(true)
+    setMatchCount(null) // Clear previous count before new evaluation
+
+    // Debounce the evaluation to avoid running it on every single keystroke
+    const debounceTimer = setTimeout(() => {
+      const segmentToEvaluate: Segment = {
+        id: data?.id || 0,
+        name: form.values.name,
+        rules: form.values.rules,
+        description: form.values.description,
+      }
+
+      SegmentModel.evaluateSegment(segmentToEvaluate)
+        .then((contacts) => {
+          setMatchCount(contacts.length)
+        })
+        .catch((err) => {
+          console.error('Segment evaluation failed:', err)
+          setMatchCount(null) // Reset on error
+        })
+        .finally(() => {
+          setIsEvaluating(false)
+        })
+    }, 750) // 750ms debounce delay
+
+    // Cleanup function to cancel the timeout if rules change again quickly
+    return () => clearTimeout(debounceTimer)
+  }, [
+    form.values.rules,
+    opened,
+    data,
+    form.values.name,
+    form.values.description,
+  ]) // Dependency array: re-run when rules or modal visibility change
+  // ++ END: Add useEffect for evaluation
+
   useEffect(() => {
     if (data && opened) {
       form.setValues({
@@ -365,10 +407,13 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       })
     } else {
       form.reset()
+      // ++ Reset evaluation state when modal is opened for creation or closed
+      setMatchCount(null)
+      setIsEvaluating(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  // Add a new, empty rule to the form
   const handleAddRule = () => {
     form.insertListItem('rules', {
       id: uuidv4(),
@@ -380,12 +425,10 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     })
   }
 
-  // Remove a rule from the form by its index
   const handleDeleteRule = (index: number) => {
     form.removeListItem('rules', index)
   }
 
-  // Handle form submission (create or update)
   const handleSubmit = async () => {
     if (form.validate().hasErrors) {
       return
@@ -408,6 +451,32 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       alert('An error occurred while saving the segment.')
     }
   }
+
+  // ++ START: Helper function to render the evaluation status
+  const renderEvaluationStatus = () => {
+    return (
+      <Group justify="flex-start" mt="md" miw={250}>
+        {isEvaluating && (
+          <>
+            <Loader size="xs" />
+            <Text size="sm" c="dimmed">
+              Evaluating rules...
+            </Text>
+          </>
+        )}
+        {!isEvaluating && matchCount !== null && (
+          <Text size="sm" c="teal" fw={500}>
+            <Icon
+              icon="tabler:users-check"
+              style={{ verticalAlign: 'middle', marginRight: '4px' }}
+            />
+            This segment matches {matchCount} contact(s).
+          </Text>
+        )}
+      </Group>
+    )
+  }
+  // ++ END: Helper function
 
   return (
     <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
@@ -464,14 +533,19 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
             )}
           </ScrollArea>
         </Stack>
-        <Group justify="flex-end" mt="xl">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit}>
-            {data ? 'Save Changes' : 'Create Segment'}{' '}
-          </Button>
+        {/* ++ START: Modified footer to include evaluation status */}
+        <Group justify="space-between" align="center" mt="xl">
+          {renderEvaluationStatus()}
+          <Group>
+            <Button variant="default" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit}>
+              {data ? 'Save Changes' : 'Create Segment'}{' '}
+            </Button>
+          </Group>
         </Group>
+        {/* ++ END: Modified footer */}
       </Stack>
     </Modal>
   )
