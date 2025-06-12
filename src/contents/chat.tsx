@@ -124,7 +124,7 @@ const Chat = () => {
               </ActionIcon>
             </Tooltip>
             <Tooltip
-              label="Contact Info"
+              label="Add to contact"
               position="top"
               onClick={handleContactInfo}
             >

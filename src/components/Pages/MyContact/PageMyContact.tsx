@@ -1,4 +1,5 @@
 // src/components/Pages/MyContact/PageMyContact.tsx
+
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
@@ -7,7 +8,9 @@ import db from '@/libs/db'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Box,
   Button,
+  Flex,
   Group,
   Menu,
   Rating,
@@ -16,12 +19,14 @@ import {
   Text,
   TextInput,
 } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import FileSaver from 'file-saver'
 import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo } from 'react'
 import * as XLSX from 'xlsx'
+import ModalAddLabelToContacts from './Modal/ModalAddLabelToContacts'
 
 const PageMyContact: React.FC = () => {
   const dataQuery = useDataQuery<Contact>({
@@ -30,6 +35,48 @@ const PageMyContact: React.FC = () => {
   })
   const license = useLicense()
 
+  // START --- ADD MODAL STATE AND ACTION HANDLER HERE
+  const [
+    openedModalAddLabel,
+    { open: openModalAddLabel, close: closeModalAddLabel },
+  ] = useDisclosure(false)
+
+  /**
+   * Handles adding a specific label to all selected contacts.
+   * This logic now lives inside the page component.
+   * @param {string | null} labelId - The ID of the label to add.
+   */
+  const handleAddLabelToContacts = async (labelId: string | null) => {
+    if (!labelId || dataQuery.selectedRecords.length === 0) {
+      return
+    }
+
+    try {
+      const label = await db.labels.get(Number(labelId))
+      if (!label) throw new Error('Label not found')
+
+      const contactNumbers = (dataQuery.selectedRecords as Contact[]).map(
+        (contact) => contact.number,
+      )
+
+      const existingNumbers = new Set(label.numbers || [])
+      contactNumbers.forEach((num) => {
+        if (num) existingNumbers.add(num)
+      })
+
+      await db.labels.update(label.id, {
+        numbers: Array.from(existingNumbers),
+      })
+
+      closeModalAddLabel()
+      dataQuery.setSelectedRecords([]) // Clear selection
+    } catch (error) {
+      console.error('Failed to add label to contacts:', error)
+    }
+  }
+  // END --- ADD MODAL STATE AND ACTION HANDLER HERE
+
+  // ... (All other logic and hooks like allCustomFields, handleDelete, processedData, etc., remain unchanged)
   const allCustomFields =
     useLiveQuery(async () => {
       return await db.customFields.orderBy('name').toArray()
@@ -70,9 +117,7 @@ const PageMyContact: React.FC = () => {
     if (!dataQuery.data || !allCustomFields || !allContactCustomFieldValues) {
       return { processedData: [], dynamicColumns: [] }
     }
-
     const customFieldMap = new Map(allCustomFields.map((cf) => [cf.id, cf]))
-
     const newProcessedData = dataQuery.data.map((contact) => {
       const contactValues: Record<string, any> = {}
       const relevantValues = allContactCustomFieldValues.filter(
@@ -86,7 +131,6 @@ const PageMyContact: React.FC = () => {
       })
       return { ...contact, ...contactValues }
     })
-
     const newDynamicColumns: DataTableColumn<Contact & Record<string, any>>[] =
       allCustomFields.map((cf) => ({
         accessor: `cf_${cf.id}` as any,
@@ -94,7 +138,6 @@ const PageMyContact: React.FC = () => {
         sortable: true,
         render: (record) => {
           const value = record[`cf_${cf.id}`]
-
           if (cf.type === 'password') {
             return <Text c="dimmed">********</Text>
           }
@@ -102,14 +145,12 @@ const PageMyContact: React.FC = () => {
             const ratingValue = typeof value === 'number' ? value : 0
             return <Rating value={ratingValue} readOnly />
           }
-          // Renders currency values using their stored configuration.
           if (cf.type === 'currency') {
             const config = cf.config || {}
             const symbol = config.currencySymbol || ''
             const separator = config.separator || ','
             let displayValue = 'N/A'
             const numericValue = parseFloat(value as string)
-
             if (!isNaN(numericValue)) {
               const parts = numericValue.toString().split('.')
               parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separator)
@@ -137,7 +178,6 @@ const PageMyContact: React.FC = () => {
         },
         width: 150,
       }))
-
     return {
       processedData: newProcessedData,
       dynamicColumns: newDynamicColumns,
@@ -160,7 +200,6 @@ const PageMyContact: React.FC = () => {
       ellipsis: true,
     },
   ]
-
   const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
     accessor: 'actions',
     title: 'Actions',
@@ -180,7 +219,6 @@ const PageMyContact: React.FC = () => {
       </Group>
     ),
   }
-
   const allColumns = useMemo(() => {
     return [...staticColumns, ...dynamicColumns, actionColumn]
   }, [staticColumns, dynamicColumns, actionColumn])
@@ -197,7 +235,6 @@ const PageMyContact: React.FC = () => {
       alert('No data to export.')
       return
     }
-
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -212,7 +249,6 @@ const PageMyContact: React.FC = () => {
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
-
           if (customFieldDef && customFieldDef.type === 'password') {
             value = '********'
           } else if (value instanceof Date) {
@@ -227,19 +263,16 @@ const PageMyContact: React.FC = () => {
       })
       return exportRecord
     })
-
     if (license.isFree()) {
       dataForExport = dataForExport.map((item, index) =>
         index >= 10 ? _.mapValues(item, () => '********') : item,
       )
     }
-
     const filenameTimestamp = new Date()
       .toISOString()
       .slice(0, 10)
       .replace(/-/g, '')
     const filename = `contacts_${filenameTimestamp}`
-
     if (format === 'csv') {
       if (dataForExport.length === 0) return
       const headers = Object.keys(dataForExport[0] || {})
@@ -254,7 +287,6 @@ const PageMyContact: React.FC = () => {
     } else if (format === 'xlsx') {
       if (dataForExport.length === 0) return
       const worksheet = XLSX.utils.json_to_sheet(dataForExport)
-
       if (dataForExport.length > 0) {
         const colWidths = Object.keys(dataForExport[0]).map((key) => ({
           wch:
@@ -265,7 +297,6 @@ const PageMyContact: React.FC = () => {
         }))
         worksheet['!cols'] = colWidths
       }
-
       const workbook = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Contacts')
       XLSX.writeFile(workbook, `${filename}.xlsx`)
@@ -309,8 +340,47 @@ const PageMyContact: React.FC = () => {
             </Menu.Dropdown>
           </Menu>
         </Group>
+
+        {dataQuery.selectedRecords.length > 0 && (
+          <Box
+            p="sm"
+            style={{
+              border: '1px solid var(--mantine-color-gray-3)',
+              borderRadius: 'var(--mantine-radius-md)',
+            }}
+          >
+            <Flex justify="space-between" align="center">
+              <Text fw={500} size="sm">
+                {dataQuery.selectedRecords.length} contacts selected
+              </Text>
+              <Group>
+                <Button
+                  variant="light"
+                  color="blue"
+                  size="xs"
+                  leftSection={<Icon icon="tabler:tag" fontSize={16} />}
+                  onClick={openModalAddLabel}
+                >
+                  Add Label
+                </Button>
+                <Button
+                  variant="light"
+                  color="red"
+                  size="xs"
+                  leftSection={<Icon icon="tabler:trash" fontSize={16} />}
+                  onClick={dataQuery.handleDeleteSelectedContacts}
+                >
+                  Delete Contacts
+                </Button>
+              </Group>
+            </Flex>
+          </Box>
+        )}
+
         <ScrollArea style={{ flexGrow: 1 }}>
           <DataTable
+            selectedRecords={dataQuery.selectedRecords}
+            onSelectedRecordsChange={dataQuery.setSelectedRecords}
             records={processedData}
             columns={allColumns}
             totalRecords={dataQuery.totalRecords}
@@ -341,6 +411,13 @@ const PageMyContact: React.FC = () => {
           />
         </ScrollArea>
       </Stack>
+
+      <ModalAddLabelToContacts
+        opened={openedModalAddLabel}
+        onClose={closeModalAddLabel}
+        onSubmit={handleAddLabelToContacts}
+        totalContacts={dataQuery.selectedRecords.length}
+      />
     </LayoutPage>
   )
 }

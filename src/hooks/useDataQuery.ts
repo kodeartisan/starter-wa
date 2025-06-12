@@ -1,14 +1,20 @@
+// src/hooks/useDataQuery.ts
+
+// START --- REMOVE UNUSED IMPORTS
+import db, { type Contact } from '@/libs/db'
 import type { EntityTable } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 
-type SortDirection = 'asc' | 'desc'
+// END --- REMOVE UNUSED IMPORTS
 
+type SortDirection = 'asc' | 'desc'
 interface Sort {
   field: string
   direction: SortDirection
 }
 
+// ... (interface Filter can remain the same)
 type FilterOperator =
   | 'equals'
   | 'contains'
@@ -50,9 +56,12 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
   const [sort, setSort] = useState<Sort>(initialSort)
   const [filters, setFilters] = useState<Filter[]>(initialFilters)
 
+  // START --- The modal state for 'Add Label' is REMOVED from this hook.
+  // END ---
+
+  // ... (applyFilter function can remain the same)
   const applyFilter = (query: any, filter: Filter) => {
     const { field, operator, value, secondValue } = filter
-
     switch (operator) {
       case 'equals':
         return query.filter((item: any) => item[field] === value)
@@ -90,36 +99,22 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
 
   const data = useLiveQuery(async () => {
     if (pageSize <= 0) return { data: [], totalItems: 0, hasMore: false }
-
     const startIndex = (page - 1) * pageSize
-
-    // Start with base query
     let query = search
       ? table.where(searchField).startsWithIgnoreCase(search)
       : table.toCollection()
-
-    // Convert to array to apply custom filters
     let results = await query.toArray()
-
-    // Apply all filters
     filters.forEach((filter) => {
       results = applyFilter(results, filter)
     })
-
-    // Apply sorting
     results.sort((a: any, b: any) => {
       const aValue = a[sort.field]
       const bValue = b[sort.field]
-
       if (aValue === bValue) return 0
-
       const comparison = aValue > bValue ? 1 : -1
       return sort.direction === 'asc' ? comparison : -comparison
     })
-
-    // Apply pagination
     const paginatedResults = results.slice(startIndex, startIndex + pageSize)
-
     return {
       data: paginatedResults,
       totalItems: results.length,
@@ -133,6 +128,45 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
     }
   }
 
+  // START --- MODIFIED: The handleDeleteSelectedContacts now uses the generic 'table'
+  /**
+   * Handles the deletion of multiple selected contacts.
+   */
+  const handleDeleteSelectedContacts = async () => {
+    const total = selectedRecords.length
+    if (total === 0) return
+
+    if (
+      confirm(
+        `Are you sure you want to delete ${total} selected contacts? This action cannot be undone.`,
+      )
+    ) {
+      try {
+        const ids = (selectedRecords as any[]).map((contact) => contact.id)
+
+        // Using a transaction to ensure related data (like custom fields) is also deleted.
+        await db.transaction(
+          'rw',
+          db.contacts,
+          db.contactCustomFields,
+          async () => {
+            await db.contactCustomFields.where('contactId').anyOf(ids).delete()
+            await db.contacts.bulkDelete(ids)
+          },
+        )
+
+        setSelectedRecords([]) // Clear selection after deletion
+      } catch (error) {
+        console.error('Failed to bulk delete contacts:', error)
+      }
+    }
+  }
+  // END --- MODIFIED
+
+  // START --- The handleAddLabelToContacts function is REMOVED from this hook.
+  // END ---
+
+  // ... (toggleSort and filter functions can remain the same)
   const toggleSort = (field: string) => {
     setSort((prevSort) => {
       if (prevSort.field === field) {
@@ -141,31 +175,28 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
           direction: prevSort.direction === 'asc' ? 'desc' : 'asc',
         }
       }
-      return {
-        field,
-        direction: 'asc',
-      }
+      return { field, direction: 'asc' }
     })
   }
 
   const addFilter = (filter: Filter) => {
     setFilters((prev) => [...prev, filter])
-    setPage(1) // Reset to first page when adding filter
+    setPage(1)
   }
 
   const removeFilter = (index: number) => {
     setFilters((prev) => prev.filter((_, i) => i !== index))
-    setPage(1) // Reset to first page when removing filter
+    setPage(1)
   }
 
   const updateFilter = (index: number, filter: Filter) => {
     setFilters((prev) => prev.map((f, i) => (i === index ? filter : f)))
-    setPage(1) // Reset to first page when updating filter
+    setPage(1)
   }
 
   const clearFilters = () => {
     setFilters([])
-    setPage(1) // Reset to first page when clearing filters
+    setPage(1)
   }
 
   const derivedData = useMemo(
@@ -196,6 +227,9 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
     clearFilters,
     _delete,
     searchField,
+    // START --- REMOVED MODAL STATE AND HANDLER FROM RETURN
+    handleDeleteSelectedContacts,
+    // END ---
   }
 }
 
