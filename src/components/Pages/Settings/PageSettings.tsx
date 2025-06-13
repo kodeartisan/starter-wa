@@ -1,9 +1,9 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
 import React from 'react'
 
-const PageTools: React.FC = () => {
+const PageSettings: React.FC = () => {
   return (
-    <LayoutPage title="Tools">
+    <LayoutPage title="Settings">
       Lorem ipsum dolor, sit amet consectetur adipisicing elit. Ipsa harum
       similique iste maxime ea ab placeat consequuntur eum facere porro
       aspernatur doloribus hic temporibus sunt tenetur sed eligendi, deserunt
@@ -12,4 +12,4 @@ const PageTools: React.FC = () => {
   )
 }
 
-export default PageTools
+export default PageSettings
