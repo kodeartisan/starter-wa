@@ -1,3 +1,4 @@
+// src/components/Pages/Profile/PageProfile.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useLicense from '@/hooks/useLicense'
 import { useAppStore } from '@/stores/app'
@@ -159,6 +160,27 @@ const PageProfile: React.FC = () => {
             </Group>
           </Stack>
         </Card>
+
+        {/* ++ START: Added data privacy guarantee section */}
+        {/* This new card explicitly states the privacy policy to reassure users. */}
+        {/* It's designed to build trust by being upfront about data security. */}
+        <Card withBorder radius="md" p="md">
+          <Stack>
+            <Group justify="space-between">
+              <Title order={5}>Data Privacy Guarantee</Title>
+              <ThemeIcon variant="light" color="teal">
+                <Icon icon="tabler:shield-check" fontSize={20} />
+              </ThemeIcon>
+            </Group>
+            <Divider />
+            <Text size="sm" c="dimmed">
+              All your data (contacts, messages, etc.) is stored only on your
+              computer and is never sent to our servers. You have 100% control
+              over your data.
+            </Text>
+          </Stack>
+        </Card>
+        {/* ++ END: Added data privacy guarantee section */}
       </Stack>
     </LayoutPage>
   )
