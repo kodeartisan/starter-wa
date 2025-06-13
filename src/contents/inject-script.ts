@@ -1,7 +1,9 @@
 import { Action, Setting } from '@/constants'
+import db from '@/libs/db'
 import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { initInjectScriptRelays } from '@/relays'
+///import chatbot from '@/utils/chatbot'
 import { postMessage } from '@/utils/util'
 import type { MsgModel } from '@wppconnect/wa-js/dist/whatsapp'
 import $ from 'jquery'
@@ -36,11 +38,7 @@ const onReady = () => {
     })
   })
 
-  WPP.on('chat.new_message', (message: MsgModel) => {
-    if (message.id.fromMe) {
-      return
-    }
-
-    postMessage(Action.Window.NEW_MESSAGE, message)
+  WPP.on('chat.new_message', async (message: MsgModel) => {
+    //await chatbot.init(message)
   })
 }

@@ -1,3 +1,4 @@
+// src/components/Pages/Broadcast/PageBroadcast.tsx
 import MessageStatus from '@/components/Datatable/MessageStatus'
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
@@ -32,29 +33,44 @@ import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import ModalCreateBroadcast from './Modal/ModalCreateBroadcast'
+// ++ START: Import the new modal component.
+import ModalFollowUpAction from './Modal/ModalFollowUpAction'
+
+// ++ END: Import the new modal component.
 
 const PageBroadcast: React.FC = () => {
   const dataQuery = useDataQuery<Broadcast>({
     table: db.broadcasts,
     initialPageSize: 10,
     searchField: 'name',
-    initialSort: { field: 'id', direction: 'asc' },
+    initialSort: { field: 'id', direction: 'desc' }, // Sort by newest first.
   })
-
   const broadcastHook = useBroadcast()
   const [showModalCreateBroadcast, modalCreateBroadcastHandlers] =
     useDisclosure(false)
   const [showModalDetailHistory, modalDetailHistoryHandlers] =
     useDisclosure(false)
+  // ++ START: Add state hooks for the new Follow-up Action modal.
+  const [showModalFollowUp, modalFollowUpHandlers] = useDisclosure(false)
+  const [followUpBroadcastData, setFollowUpBroadcastData] =
+    useState<Broadcast | null>(null)
+  // ++ END: Add state hooks.
+
   const [isExporting, setIsExporting] = useState(false)
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
 
-  const allBroadcastContacts = useLiveQuery(
-    () => db.broadcastContacts.toArray(),
-    [],
-  )
+  const allBroadcastContacts =
+    useLiveQuery(() => db.broadcastContacts.toArray(), []) || []
+
   const license = useLicense()
+
+  // ++ START: Handler to open the follow-up modal with the selected broadcast data.
+  const handleFollowUpAction = (broadcast: Broadcast) => {
+    setFollowUpBroadcastData(broadcast)
+    modalFollowUpHandlers.open()
+  }
+  // ++ END: Handler to open the follow-up modal.
 
   const handleViewDetails = (broadcast: Broadcast) => {
     setDetailBroadcastData(broadcast)
@@ -98,13 +114,13 @@ const PageBroadcast: React.FC = () => {
     }
   }
 
+  // (The handleExport, renderMessagePreview, and getContactStats functions remain unchanged)
   const handleExport = async (broadcast: Broadcast, format: 'csv' | 'xlsx') => {
     setIsExporting(true)
     try {
       const contacts = await db.broadcastContacts
         .where({ broadcastId: broadcast.id })
         .toArray()
-
       if (contacts.length === 0) {
         alert('No data to export.')
         return
@@ -112,7 +128,6 @@ const PageBroadcast: React.FC = () => {
 
       const isGroupBroadcast =
         contacts.length > 0 && contacts[0].number.includes('@g.us')
-
       let dataForExport
       if (isGroupBroadcast) {
         dataForExport = contacts.map((c: BroadcastContact) => ({
@@ -152,7 +167,6 @@ const PageBroadcast: React.FC = () => {
         XLSX.writeFile(workbook, `${filename}.xlsx`)
       } else if (format === 'csv') {
         if (dataForExport.length === 0) return
-
         const headers = Object.keys(dataForExport[0] || {})
         const csvContent = [
           headers.join(','),
@@ -165,7 +179,6 @@ const PageBroadcast: React.FC = () => {
               .join(','),
           ),
         ].join('\n')
-
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         FileSaver.saveAs(blob, `${filename}.csv`)
       }
@@ -207,12 +220,12 @@ const PageBroadcast: React.FC = () => {
         running: 0,
         failed: 0,
         scheduled: 0,
+        cancelled: 0,
       }
     }
     const relevantContacts = allBroadcastContacts.filter(
       (c) => c.broadcastId === broadcastId,
     )
-
     const success = relevantContacts.filter(
       (c) => c.status === Status.SUCCESS,
     ).length
@@ -228,6 +241,9 @@ const PageBroadcast: React.FC = () => {
     const scheduled = relevantContacts.filter(
       (c) => c.status === Status.SCHEDULER,
     ).length
+    const cancelled = relevantContacts.filter(
+      (c) => c.status === Status.CANCELLED,
+    ).length
     return {
       total: relevantContacts.length,
       success,
@@ -235,6 +251,7 @@ const PageBroadcast: React.FC = () => {
       running,
       failed,
       scheduled,
+      cancelled,
     }
   }
 
@@ -294,45 +311,33 @@ const PageBroadcast: React.FC = () => {
               <Text size="xs">Total: {stats.total}</Text>
               {stats.success > 0 && (
                 <Text size="xs" c="green">
-                  {' '}
-                  Success: {stats.success}{' '}
+                  Success: {stats.success}
                 </Text>
               )}
               {(stats.pending > 0 || stats.running > 0) && (
                 <Text size="xs" c="yellow">
-                  {' '}
-                  Pending/Running: {stats.pending + stats.running}{' '}
+                  In Progress: {stats.pending + stats.running}
                 </Text>
               )}
               {stats.failed > 0 && (
                 <Text size="xs" c="red">
-                  {' '}
-                  Failed: {stats.failed}{' '}
+                  Failed: {stats.failed}
+                </Text>
+              )}
+              {stats.cancelled > 0 && (
+                <Text size="xs" c="gray">
+                  Cancelled: {stats.cancelled}
                 </Text>
               )}
               {stats.scheduled > 0 && (
                 <Text size="xs" c="blue">
-                  {' '}
-                  Scheduled: {stats.scheduled}{' '}
+                  Scheduled: {stats.scheduled}
                 </Text>
               )}
             </Stack>
           )
         },
         width: 150,
-      },
-      {
-        accessor: 'isScheduler',
-        title: 'Scheduled',
-        render: (broadcast) => (
-          <Badge
-            color={broadcast.isScheduler ? 'blue' : 'gray'}
-            variant="light"
-          >
-            {broadcast.isScheduler ? 'Yes' : 'No'}
-          </Badge>
-        ),
-        width: 100,
       },
       {
         accessor: 'actions',
@@ -350,6 +355,21 @@ const PageBroadcast: React.FC = () => {
                 <Icon icon="tabler:eye" />
               </ActionIcon>
             </Tooltip>
+            {/* ++ START: Add the "Follow-up Action" button. It's only visible for completed broadcasts. */}
+            {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
+              broadcast.status,
+            ) && (
+              <Tooltip label="Create Follow-up Action">
+                <ActionIcon
+                  variant="subtle"
+                  color="grape"
+                  onClick={() => handleFollowUpAction(broadcast)}
+                >
+                  <Icon icon="tabler:automatic-gearbox" />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {/* ++ END: Add the "Follow-up Action" button. */}
             <Menu shadow="md" position="left" withArrow>
               <Menu.Target>
                 <ActionIcon variant="subtle">
@@ -398,8 +418,9 @@ const PageBroadcast: React.FC = () => {
         ),
       },
     ],
-    [allBroadcastContacts],
+    [allBroadcastContacts], // Dependency array for useMemo
   )
+
   return (
     <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>
@@ -457,7 +478,6 @@ const PageBroadcast: React.FC = () => {
           />
         </Box>
       </Stack>
-
       <ModalCreateBroadcast
         opened={showModalCreateBroadcast}
         onClose={modalCreateBroadcastHandlers.close}
@@ -465,12 +485,18 @@ const PageBroadcast: React.FC = () => {
           modalCreateBroadcastHandlers.close()
         }}
       />
-
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}
         data={detailBroadcastData}
       />
+      {/* ++ START: Render the new modal component in the JSX. */}
+      <ModalFollowUpAction
+        opened={showModalFollowUp}
+        onClose={modalFollowUpHandlers.close}
+        broadcast={followUpBroadcastData}
+      />
+      {/* ++ END: Render the new modal component. */}
     </LayoutPage>
   )
 }

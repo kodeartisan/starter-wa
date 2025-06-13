@@ -39,7 +39,8 @@ const ModalSourceLabels: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     },
   })
 
-  const handleSubmit = () => {
+  // MODIFICATION: The function is now async to query the contacts table.
+  const handleSubmit = async () => {
     if (form.validate().hasErrors) return
 
     const selectedLabelObjects =
@@ -47,13 +48,38 @@ const ModalSourceLabels: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
         form.values.selectedLabels.includes(label.id.toString()),
       ) || []
 
-    const finalNumbers = _.chain(selectedLabelObjects)
+    // Get a unique list of numbers from the selected labels
+    const uniqueNumbers = _.chain(selectedLabelObjects)
       .flatMap((label) => label.numbers || [])
       .uniq()
-      .map((num) => ({ number: num, name: 'From Label', source: 'Label' }))
       .value()
 
-    onSubmit(finalNumbers)
+    if (uniqueNumbers.length === 0) {
+      onSubmit([])
+    } else {
+      // Fetch the corresponding contacts from the database
+
+      const correspondingContacts = await db.contacts
+        .where('number')
+        .anyOf(uniqueNumbers)
+        .toArray()
+
+      // Create a Map for quick lookups (number -> name)
+      const contactNameMap = new Map(
+        correspondingContacts.map((contact) => [contact.number, contact.name]),
+      )
+
+      // MODIFICATION: Map over the numbers, find the real name for each number,
+      // and provide a fallback if the name is not found.
+      const finalRecipients = uniqueNumbers.map((num) => ({
+        number: num,
+        name: contactNameMap.get(num) || num, // Use the real name, or the number as a fallback
+        source: 'Label',
+      }))
+
+      onSubmit(finalRecipients)
+    }
+
     form.reset()
     onClose()
   }

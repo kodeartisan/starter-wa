@@ -1,17 +1,14 @@
 // src/components/Pages/Broadcast/Modal/ModalManageSources.tsx
 import Modal from '@/components/Modal/Modal'
-import ModalSourceMyContact from '@/components/Modal/ModalSourceMyContact'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Button,
-  Center,
   Group,
   Menu,
   ScrollArea,
   Stack,
   Text,
-  Title,
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -260,18 +257,7 @@ const ModalManageSources: React.FC<Props> = ({
         onClose={labelsModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
-      <ModalSourceMyContact
-        opened={showMyContactModal}
-        onClose={myContactModalHandlers.close}
-        onSubmit={(numbers) =>
-          handleAddRecipients(
-            numbers.map((num) => ({
-              number: num,
-              source: 'My Contacts',
-            })),
-          )
-        }
-      />
+
       <ModalSourceSegment
         opened={showSegmentModal}
         onClose={segmentModalHandlers.close}

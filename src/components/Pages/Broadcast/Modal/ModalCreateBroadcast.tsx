@@ -18,7 +18,6 @@ import {
   showModalUpgrade,
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
-// ++ START: Import necessary components from Mantine for the new UI
 import {
   Button,
   Fieldset,
@@ -30,7 +29,6 @@ import {
   Text,
   TextInput,
 } from '@mantine/core'
-// ++ END: Import necessary components
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
@@ -46,13 +44,11 @@ const defaultValues = {
     enabled: false,
     scheduledAt: addMinutes(new Date(), 5),
   },
-  // ++ START: Add default values for new anti-blocking settings
   delayMin: 3,
   delayMax: 6,
   pauseEnabled: false,
   pauseAfter: 50,
   pauseDuration: 5,
-  // ++ END: Add default values
 }
 
 interface Props {
@@ -70,70 +66,69 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
+
   const form = useForm({
     initialValues: defaultValues,
-    validate: (values) => {
-      const errors: Record<string, any> = { scheduler: {} }
-      if (_.isEmpty(values.numbers)) {
-        errors.numbers = 'At least one recipient is required'
-      } else if (license.isFree() && values.numbers.length > 5) {
-        showModalUpgrade()
-        errors.numbers = 'Free plan allows up to 5 contacts.'
-      }
-
-      if (license.isFree() && values.scheduler.enabled) {
-        form.setFieldValue('scheduler.enabled', false)
-        showModalUpgrade()
-        errors.scheduler.enabled = 'Scheduler is a Pro feature.'
-      }
-
-      if (values.scheduler.enabled && !values.scheduler.scheduledAt) {
-        errors.scheduler.scheduledAt = 'Scheduled date and time is required.'
-      } else if (
-        values.scheduler.enabled &&
-        values.scheduler.scheduledAt &&
-        !isFuture(new Date(values.scheduler.scheduledAt))
-      ) {
-        errors.scheduler.scheduledAt = 'Scheduled time must be in the future.'
-      }
-
-      if (license.isFree() && values.isTyping) {
-        form.setFieldValue('isTyping', false)
-        showModalUpgrade()
-        errors.isTyping = 'Typing effect is a Pro feature.'
-      }
-      // ++ START: Add validation for new anti-blocking fields
-      if (values.delayMin < 1) {
-        errors.delayMin = 'Minimum delay must be at least 1 second.'
-      }
-      if (values.delayMax < values.delayMin) {
-        errors.delayMax =
-          'Maximum delay must be greater than or equal to minimum delay.'
-      }
-      if (values.pauseEnabled) {
-        if (!values.pauseAfter || values.pauseAfter < 1) {
-          errors.pauseAfter = 'Must be a positive number.'
+    // ++ MODIFIED: Switched to field-level validation
+    validate: {
+      numbers: (value) => {
+        if (_.isEmpty(value)) {
+          return 'At least one recipient is required'
         }
-        if (!values.pauseDuration || values.pauseDuration < 1) {
-          errors.pauseDuration = 'Must be a positive number.'
+        if (license.isFree() && value.length > 5) {
+          showModalUpgrade()
+          return 'Free plan allows up to 5 contacts.'
         }
-      }
-      // ++ END: Add validation
-      return errors
+        return null
+      },
+      isTyping: (value) => {
+        if (license.isFree() && value) {
+          form.setFieldValue('isTyping', false)
+          showModalUpgrade()
+          return 'Typing effect is a Pro feature.'
+        }
+        return null
+      },
+      scheduler: (value) => {
+        if (license.isFree() && value.enabled) {
+          form.setFieldValue('scheduler.enabled', false)
+          showModalUpgrade()
+          return 'Scheduler is a Pro feature.'
+        }
+        if (value.enabled && !value.scheduledAt) {
+          return 'Scheduled date and time is required.'
+        }
+        if (
+          value.enabled &&
+          value.scheduledAt &&
+          !isFuture(new Date(value.scheduledAt))
+        ) {
+          return 'Scheduled time must be in the future.'
+        }
+        return null
+      },
+      delayMin: (value) =>
+        !value || value < 1 ? 'Minimum delay must be at least 1 second.' : null,
+      delayMax: (value, values) => {
+        if (!value || value < 1) {
+          return 'Maximum delay must be at least 1 second.'
+        }
+        if (values.delayMin && value < values.delayMin) {
+          return 'Max delay cannot be less than min delay.'
+        }
+        return null
+      },
+      pauseAfter: (value, values) =>
+        values.pauseEnabled && (!value || value < 1)
+          ? 'Please enter a valid number of messages.'
+          : null,
+      pauseDuration: (value, values) =>
+        values.pauseEnabled && (!value || value < 1)
+          ? 'Please enter a valid pause duration in minutes.'
+          : null,
     },
-    validateInputOnChange: [
-      'numbers',
-      'scheduler.enabled',
-      'isTyping',
-      'scheduler.scheduledAt',
-      // ++ START: Add new fields to the validation trigger list
-      'delayMin',
-      'delayMax',
-      'pauseAfter',
-      'pauseDuration',
-      // ++ END: Add new fields
-    ],
   })
+
   const {
     form: inputMessageForm,
     getMessage,
@@ -162,7 +157,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       setIsPreviewing(false)
       return
     }
+
     const myChatId = `${profile.number}@c.us`
+
     try {
       const { type } = inputMessageForm.values
       switch (type) {
@@ -241,7 +238,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       return
     }
     try {
-      // ++ START: Destructure new fields from form values to be saved
       const {
         name,
         numbers,
@@ -253,7 +249,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         pauseAfter,
         pauseDuration,
       } = form.values
-      // ++ END: Destructure new fields
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
 
@@ -294,14 +289,12 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             isTyping: isTyping,
             isScheduler: isSchedulerEffectivelyEnabled,
             status: broadcastStatus,
-            // ++ START: Save new anti-blocking settings to the database record
-            delayMin: delayMin * 1000, // Store in milliseconds
-            delayMax: delayMax * 1000, // Store in milliseconds
+            delayMin: delayMin * 1000,
+            delayMax: delayMax * 1000,
             pauseEnabled,
             pauseAfter,
             pauseDuration,
             pausedUntil: null,
-            // ++ END: Save new settings
           })
 
           if (typeof newBroadcastId !== 'number') {
@@ -343,6 +336,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
+
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
@@ -400,10 +394,8 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 </Text>
               )}
             </Stack>
-
             <InputMessage form={inputMessageForm} />
 
-            {/* ++ START: Add new UI section for the anti-blocking settings */}
             <Fieldset legend="Anti-Blocking Settings">
               <Stack>
                 <InputTyping form={form} />
@@ -443,10 +435,8 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 )}
               </Stack>
             </Fieldset>
-            {/* ++ END: Add new UI section */}
 
             <InputSendLater form={form} />
-
             <Group justify="flex-end" mt="lg">
               <Button
                 variant="outline"
@@ -471,12 +461,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           </Stack>
         </ScrollArea>
       </Modal>
+
       <ModalManageSources
         opened={showSourcesModal}
         onClose={sourcesModalHandlers.close}
         onSubmit={handleUpdateRecipients}
         initialRecipients={form.values.numbers}
       />
+
       <ModalFirstBroadcastWarning
         opened={showWarningModal}
         onClose={warningModalHandlers.close}
@@ -485,4 +477,5 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     </>
   )
 }
+
 export default ModalCreateBroadcast

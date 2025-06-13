@@ -107,7 +107,7 @@ export interface ContactNote {
 export interface ContactActivity {
   id: number
   contactId: number
-  type: 'Broadcast' | 'Quick Reply' | 'Label' | 'Note' | 'Task'
+  type: 'Broadcast' | 'Quick Reply' | 'Label' | 'Note' | 'Task' | string
   description: string
   icon: string
   createdAt: Date

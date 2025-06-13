@@ -78,7 +78,7 @@ const Chat = () => {
   }
 
   const handleIncludeExclude = async (label: Label) => {
-    const number = activeChat.formattedNumber
+    const number = activeChat.number
     const numbers = label.numbers
     const updatedNumbers = _.xor(numbers, [number])
     await db.labels.update(label.id, { numbers: updatedNumbers })
@@ -89,7 +89,7 @@ const Chat = () => {
       <Group key={`popup-chat-${label.id}`}>
         <Checkbox
           size="sm"
-          defaultChecked={label.numbers.includes(activeChat.formattedNumber)}
+          defaultChecked={label.numbers.includes(activeChat.number)}
           onChange={async (event) => {
             await handleIncludeExclude(label)
           }}
