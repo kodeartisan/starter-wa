@@ -1,16 +1,11 @@
 // src/components/Pages/MyContact/Tabs/TabProfile.tsx
-import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import ModalCustomField from '@/components/Pages/MyContact/Modal/ModalCustomField'
-import useWa from '@/hooks/useWa'
 import db, { type Contact } from '@/libs/db'
-import ContactActivityModel from '@/models/ContactActivityModel'
 import CustomFieldModel from '@/models/CustomFieldModel'
 import { Icon } from '@iconify/react'
 import {
-  ActionIcon,
   Button,
   Group,
-  MultiSelect,
   NumberInput,
   PasswordInput,
   Rating,
@@ -26,7 +21,7 @@ import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect } from 'react'
 
 interface Props {
   contactInfo: Contact
@@ -34,9 +29,7 @@ interface Props {
 
 // Define the component as a function constant
 const TabProfile: React.FC<Props> = ({ contactInfo }) => {
-  const wa = useWa()
   const [showModalCustomField, modalCustomField] = useDisclosure(false)
-  const [showModalCreateLabel, modalCreateLabel] = useDisclosure(false)
 
   // Fetch custom fields for the current contact
   const customFields = useLiveQuery(async () => {
@@ -77,79 +70,6 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
       form.reset()
     }
   }, [contactInfo])
-
-  // Fetch all available labels
-  const allLabels = useLiveQuery(
-    async () => await db.labels.where({ show: 1 }).toArray(),
-    [],
-  )
-
-  // Memoize the data format for the MultiSelect component
-  const multiSelectLabelsData = useMemo(() => {
-    return (
-      allLabels?.map((label) => ({
-        value: label.id.toString(),
-        label: label.label,
-      })) || []
-    )
-  }, [allLabels])
-
-  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])
-
-  // Effect to determine which labels are currently selected for the active chat contact
-  useEffect(() => {
-    if (allLabels && wa.activeChat?.formattedNumber) {
-      const contactNumber = wa.activeChat.formattedNumber
-      const currentSelectedIds =
-        allLabels
-          .filter(
-            (label) => label.numbers && label.numbers.includes(contactNumber),
-          )
-          .map((label) => label.id.toString()) || []
-      setSelectedLabelIds(currentSelectedIds)
-    } else {
-      setSelectedLabelIds([])
-    }
-  }, [allLabels, wa.activeChat, contactInfo])
-
-  // Handles adding/removing a contact from a label's number list
-  const handleLabelChange = async (newSelectedIds: string[]) => {
-    if (!allLabels || !wa.activeChat?.formattedNumber || !contactInfo?.id)
-      return
-    const contactNumber = wa.activeChat.formattedNumber
-    const previousSelectedIds = [...selectedLabelIds]
-    for (const label of allLabels) {
-      const labelIdStr = label.id.toString()
-      const isNowSelected = newSelectedIds.includes(labelIdStr)
-      const wasPreviouslySelected = previousSelectedIds.includes(labelIdStr)
-      let currentNumbers = Array.isArray(label.numbers)
-        ? [...label.numbers]
-        : []
-      if (isNowSelected && !wasPreviouslySelected) {
-        if (!currentNumbers.includes(contactNumber)) {
-          currentNumbers.push(contactNumber)
-          await db.labels.update(label.id, { numbers: currentNumbers })
-          await ContactActivityModel.add(
-            contactInfo.id,
-            'Label',
-            `Label "${label.label}" added.`,
-          )
-        }
-      } else if (!isNowSelected && wasPreviouslySelected) {
-        const index = currentNumbers.indexOf(contactNumber)
-        if (index > -1) {
-          currentNumbers.splice(index, 1)
-          await db.labels.update(label.id, { numbers: currentNumbers })
-          await ContactActivityModel.add(
-            contactInfo.id,
-            'Label',
-            `Label "${label.label}" removed.`,
-          )
-        }
-      }
-    }
-    setSelectedLabelIds(newSelectedIds)
-  }
 
   // Updates a custom field value in the database
   const handleUpdateValue = async (
@@ -384,43 +304,11 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         </Group>
         <TextInput label="Name" {...form.getInputProps('name')} />
         <TextInput value={form.values.number} label="Number" readOnly />
-        {!_.isEmpty(wa.activeChat?.formattedNumber) &&
-          allLabels &&
-          allLabels.length > 0 && (
-            <MultiSelect
-              label={
-                <Group justify="space-between" w="100%">
-                  <Text fw={500}>Labels</Text>
-                  <ActionIcon
-                    variant="subtle"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      modalCreateLabel.open()
-                    }}
-                    title="Add new label"
-                  >
-                    <Icon icon="tabler:plus" />
-                  </ActionIcon>
-                </Group>
-              }
-              placeholder="Select labels"
-              data={multiSelectLabelsData}
-              value={selectedLabelIds}
-              onChange={handleLabelChange}
-              searchable
-              clearable
-            />
-          )}
         {customFields?.map((field, index) => renderCustomField(field, index))}
       </Stack>
       <ModalCustomField
         opened={showModalCustomField}
         onClose={modalCustomField.close}
-      />
-      <ModalCreateUpdateLabel
-        opened={showModalCreateLabel}
-        onClose={modalCreateLabel.close}
       />
     </>
   )
