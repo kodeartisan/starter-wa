@@ -4,7 +4,6 @@ import db from '@/libs/db'
 import wa from '@/libs/wa'
 import parse from '@/utils/parse'
 import { delay, generateRandomDelay } from '@/utils/util'
-import type { Message as WppMessage } from '@wppconnect/wa-js/dist/whatsapp'
 import React from 'react'
 
 const ChatbotListener: React.FC = () => {
@@ -15,7 +14,7 @@ const ChatbotListener: React.FC = () => {
       return
     }
 
-    const message: WppMessage = event.data.body
+    const message = event.data.body
 
     // Ensure there is a message body to analyze
     if (!message || !message.body) {
