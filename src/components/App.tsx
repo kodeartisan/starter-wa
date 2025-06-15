@@ -1,3 +1,4 @@
+// src/components/App.tsx
 import { Action, Page, Setting } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
@@ -28,6 +29,7 @@ import ModalActivation from './Modal/ModalActivation'
 import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcast from './Pages/Broadcast/PageBroadcast'
 import PageChatbot from './Pages/Chatbot/PageChatbot'
+import PageDashboard from './Pages/Dashboard/PageDashboard'
 import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
@@ -38,7 +40,7 @@ import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
 import PageSettings from './Pages/Settings/PageSettings'
 import PageStatus from './Pages/Status/PageStatus'
-import FirstTimeTour from './Tour/FirstTimeTour' // ++ IMPORT: The new tour component.
+import FirstTimeTour from './Tour/FirstTimeTour'
 
 const App: React.FC = () => {
   const wa = useWa()
@@ -48,22 +50,16 @@ const App: React.FC = () => {
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
   const [showModalDirectChat, modalDirectChat] = useDisclosure(false)
-  const [activeTab, setActiveTab] = useState<string | null>(null)
-  const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
 
-  // ++ START: Add state and handler for the first-time user tour.
+  // The default active tab is now the Dashboard.
+  const [activeTab, setActiveTab] = useState<string | null>(Page.DASHBOARD)
+  const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
   const [tourOpened, tourHandlers] = useDisclosure(false)
 
-  /**
-   * @description Handles closing the first-time tour.
-   * It ensures the tour is not shown again by setting the `IS_FIRST_TIME` flag to false.
-   */
   const handleTourClose = () => {
     tourHandlers.close()
-    // Set the flag to false so the tour doesn't show again on subsequent visits.
     setIsFirstTime(false).catch(console.error)
   }
-  // ++ END: Add state and handler for the tour.
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -101,11 +97,9 @@ const App: React.FC = () => {
   useEffect(() => {
     if (isFirstTime && isReady) {
       seed.run().then().catch(console.error)
-
       tourHandlers.open()
     }
   }, [isFirstTime, isReady])
-  // ++ END: MODIFIED useEffect.
 
   useEffect(() => {
     ;(async function () {
@@ -135,6 +129,16 @@ const App: React.FC = () => {
     setActiveTab(value)
   }
 
+  /**
+   * ADD THIS FUNCTION
+   * @description A handler function to change the active tab. This will be passed down
+   * to child components like the Dashboard to allow them to trigger navigation.
+   * @param {string | null} page - The key of the page to navigate to from the `Page` enum.
+   */
+  const handleNavigate = (page: string | null) => {
+    setActiveTab(page)
+  }
+
   const renderTabList = (
     <Tabs.List
       style={{
@@ -146,6 +150,12 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
+          {/* The new tab icon for the Dashboard, placed at the top. */}
+          <Tabs.Tab value={Page.DASHBOARD} className={classes.tab}>
+            <Tooltip label="Dashboard">
+              <Icon icon="tabler:home" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
             <Tooltip label="Broadcast">
               <Icon icon="tabler:broadcast" color="white" fontSize={26} />
@@ -228,6 +238,11 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
+      {/* The panel that corresponds to the Dashboard tab. */}
+      <Tabs.Panel value={Page.DASHBOARD}>
+        {/* MODIFY THIS LINE: Pass the `handleNavigate` function as a prop */}
+        <PageDashboard onNavigate={handleNavigate} />
+      </Tabs.Panel>
       <Tabs.Panel value={Page.BROADCAST}>
         <PageBroadcast />
       </Tabs.Panel>
@@ -263,6 +278,7 @@ const App: React.FC = () => {
       </Tabs.Panel>
     </>
   )
+
   return (
     <>
       <When condition={wa.isReady}>
@@ -283,7 +299,6 @@ const App: React.FC = () => {
           </Tabs>
         </Group>
       </When>
-
       <ModalUpgrade opened={showModalUpgrade} onClose={modalUpgrade.close} />
       <ModalActivation
         opened={showModalActivation}
@@ -293,12 +308,7 @@ const App: React.FC = () => {
         opened={showModalDirectChat}
         onClose={modalDirectChat.close}
       />
-
-      {/* ++ START: Render the new FirstTimeTour component. */}
-      {/* It is controlled by the `tourOpened` state and will call `handleTourClose` when finished. */}
       <FirstTimeTour opened={tourOpened} onClose={handleTourClose} />
-      {/* ++ END: Render the tour component. */}
-
       <BroadcastListener />
       <PrivacyListener />
       <StatusListener />

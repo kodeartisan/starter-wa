@@ -2,6 +2,7 @@ export * as Action from './action'
 export * as Setting from './setting'
 
 export const Page = {
+  DASHBOARD: 'DASHBOARD',
   HOME: 'HOME',
   BROADCAST: 'BROADCAST',
   BROADCAST_CONTACT: 'BROADCAST_CONTACT',
