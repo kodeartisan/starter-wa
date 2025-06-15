@@ -52,7 +52,7 @@ const App: React.FC = () => {
   const [showModalDirectChat, modalDirectChat] = useDisclosure(false)
 
   // The default active tab is now the Dashboard.
-  const [activeTab, setActiveTab] = useState<string | null>(Page.DASHBOARD)
+  const [activeTab, setActiveTab] = useState<string | null>(null)
   const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
   const [tourOpened, tourHandlers] = useDisclosure(false)
 
