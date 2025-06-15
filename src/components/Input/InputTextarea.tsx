@@ -1,15 +1,14 @@
 // src/components/Input/InputTextarea.tsx
-
 import { Status } from '@/constants'
-import useAi from '@/hooks/useAi' // ++ IMPORT THE NEW AI HOOK
+import useAi from '@/hooks/useAi'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Box,
   Button,
   Group,
-  LoadingOverlay, // ++ IMPORT LoadingOverlay
-  Menu, // ++ IMPORT Menu
+  LoadingOverlay,
+  Menu,
   Popover,
   Stack,
   Text,
@@ -37,14 +36,10 @@ const InputTextarea: React.FC<Props> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [emojiPickerOpened, setEmojiPickerOpened] = useState<boolean>(false)
   const [showPreview, setShowPreview] = useState<boolean>(false)
-
-  // ++ START: ADD STATE FOR AI OPERATIONS
   const ai = useAi()
   const [isRewriting, setIsRewriting] = useState(false)
-  // ++ END: ADD STATE FOR AI OPERATIONS
 
   const applyFormat = (startTag: string, endTag: string = '') => {
-    // ... (no changes in this function)
     const textarea = textareaRef.current
     if (!textarea) return
     const start = textarea.selectionStart
@@ -76,7 +71,6 @@ const InputTextarea: React.FC<Props> = ({
   }
 
   const insertVariable = (variable: string) => {
-    // ... (no changes in this function)
     const textarea = textareaRef.current
     if (!textarea) return
     const start = textarea.selectionStart
@@ -92,23 +86,19 @@ const InputTextarea: React.FC<Props> = ({
     }, 0)
   }
 
-  // ++ START: NEW FUNCTION TO HANDLE AI REWRITE
   const handleAiRewrite = async (rewriteType: string) => {
     if (!value) {
       alert('Please enter a message to rewrite.')
       return
     }
-
     const prompts: Record<string, string> = {
       professional: 'Rewrite the following message to be more professional',
       friendly: 'Rewrite the following message to be more friendly and casual',
       fix_grammar:
         'Correct any spelling and grammar mistakes in the following message',
     }
-
     const prompt = prompts[rewriteType]
     if (!prompt) return
-
     setIsRewriting(true)
     try {
       const result = await ai.rewriteMessage(prompt, value)
@@ -123,10 +113,8 @@ const InputTextarea: React.FC<Props> = ({
       setIsRewriting(false)
     }
   }
-  // ++ END: NEW FUNCTION TO HANDLE AI REWRITE
 
   const renderEmojiToolbar = () => {
-    // ... (no changes in this function)
     return (
       <Popover
         opened={emojiPickerOpened}
@@ -195,7 +183,58 @@ const InputTextarea: React.FC<Props> = ({
             </ActionIcon>
           </Tooltip>
 
-          {/* ++ START: AI REWRITE MENU BUTTON */}
+          {/* ++ START: MODIFIED - Help Popover with corrected JSX syntax. */}
+          {/* This Popover provides users with in-context help on how to use advanced formatting features. */}
+          <Popover width={350} position="top-start" withArrow shadow="md">
+            <Popover.Target>
+              <Tooltip label="Personalization Help" position="top">
+                <ActionIcon variant="subtle">
+                  <Icon icon="tabler:help-circle" fontSize={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <Stack gap="sm">
+                {/* Section explaining Spintax */}
+                <Box>
+                  <Text fw={500} size="sm">
+                    Message Variations (Spintax)
+                  </Text>
+                  <Text c="dimmed" size="xs">
+                    Create random text variations to make your messages unique.
+                    Wrap your options in curly braces `{}` and separate them
+                    with a pipe `|`.
+                  </Text>
+                  <Text size="xs" mt={4}>
+                    <b>Example:</b>{' '}
+                    <code>
+                      {'{Hi|Hello}'}, have a {'{great|wonderful}'} day!
+                    </code>
+                  </Text>
+                </Box>
+
+                {/* Section explaining Personalization variables */}
+                <Box>
+                  <Text fw={500} size="sm">
+                    Personalization
+                  </Text>
+                  <Text c="dimmed" size="xs">
+                    Use variables to automatically insert contact-specific
+                    details into your message.
+                  </Text>
+                  <Text size="xs" mt={4}>
+                    - <code>{'{name}'}</code>: Inserts the contact's saved name.
+                  </Text>
+                  <Text size="xs">
+                    - <code>{'{number}'}</code>: Inserts the contact's phone
+                    number.
+                  </Text>
+                </Box>
+              </Stack>
+            </Popover.Dropdown>
+          </Popover>
+          {/* ++ END: MODIFIED - Help Popover. */}
+
           <Menu shadow="md" width={220} position="top-start" withArrow>
             <Menu.Target>
               <Tooltip label="Rewrite with AI" position="top">
@@ -226,13 +265,9 @@ const InputTextarea: React.FC<Props> = ({
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
-          {/* ++ END: AI REWRITE MENU BUTTON */}
-
           {renderEmojiToolbar()}
         </Group>
       </Group>
-
-      {/* ++ START: WRAP TEXTAREA WITH BOX FOR LOADING OVERLAY */}
       <Box style={{ position: 'relative' }}>
         <LoadingOverlay
           visible={isRewriting}
@@ -273,8 +308,6 @@ const InputTextarea: React.FC<Props> = ({
           )}
         </Stack>
       </Box>
-      {/* ++ END: WRAP TEXTAREA */}
-
       {error && (
         <Text c="red" size="sm">
           {error}
