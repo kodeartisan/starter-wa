@@ -38,6 +38,7 @@ import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
 import PageSettings from './Pages/Settings/PageSettings'
 import PageStatus from './Pages/Status/PageStatus'
+import FirstTimeTour from './Tour/FirstTimeTour' // ++ IMPORT: The new tour component.
 
 const App: React.FC = () => {
   const wa = useWa()
@@ -48,6 +49,20 @@ const App: React.FC = () => {
   const [showModalDirectChat, modalDirectChat] = useDisclosure(false)
   const [activeTab, setActiveTab] = useState<string | null>(null)
   const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
+
+  // ++ START: Add state and handler for the first-time user tour.
+  const [tourOpened, tourHandlers] = useDisclosure(false)
+
+  /**
+   * @description Handles closing the first-time tour.
+   * It ensures the tour is not shown again by setting the `IS_FIRST_TIME` flag to false.
+   */
+  const handleTourClose = () => {
+    tourHandlers.close()
+    // Set the flag to false so the tour doesn't show again on subsequent visits.
+    setIsFirstTime(false).catch(console.error)
+  }
+  // ++ END: Add state and handler for the tour.
 
   useWindowMessage(async (event: MessageEvent) => {
     const {
@@ -82,12 +97,19 @@ const App: React.FC = () => {
     license.init().then().catch(console.error)
   }, [])
 
+  // ++ START: MODIFIED: This effect now triggers the tour for first-time users.
   useEffect(() => {
+    // Check if it's the user's first time launching the extension.
     if (isFirstTime) {
+      // Seed initial database data (e.g., labels for filtering).
       seed.run().then().catch(console.error)
-      setIsFirstTime(false).then().catch(console.error)
+      // Open the welcome tour modal to guide the user.
+      tourHandlers.open()
+      // The `isFirstTime` flag will be set to false inside `handleTourClose`
+      // after the user completes or skips the tour.
     }
   }, [isFirstTime])
+  // ++ END: MODIFIED useEffect.
 
   useEffect(() => {
     ;(async function () {
@@ -231,7 +253,6 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
-
       <Tabs.Panel value={Page.PRIVACY}>
         <PagePrivacy />
       </Tabs.Panel>
@@ -246,7 +267,6 @@ const App: React.FC = () => {
       </Tabs.Panel>
     </>
   )
-
   return (
     <>
       <When condition={wa.isReady}>
@@ -267,6 +287,7 @@ const App: React.FC = () => {
           </Tabs>
         </Group>
       </When>
+
       <ModalUpgrade opened={showModalUpgrade} onClose={modalUpgrade.close} />
       <ModalActivation
         opened={showModalActivation}
@@ -276,6 +297,12 @@ const App: React.FC = () => {
         opened={showModalDirectChat}
         onClose={modalDirectChat.close}
       />
+
+      {/* ++ START: Render the new FirstTimeTour component. */}
+      {/* It is controlled by the `tourOpened` state and will call `handleTourClose` when finished. */}
+      <FirstTimeTour opened={tourOpened} onClose={handleTourClose} />
+      {/* ++ END: Render the tour component. */}
+
       <BroadcastListener />
       <PrivacyListener />
       <StatusListener />
