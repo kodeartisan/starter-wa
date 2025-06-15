@@ -13,24 +13,35 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import React from 'react'
 import ModalAiSettings from './Modal/ModalAiSettings'
-// ++ ADDED: Import the new backup/restore modal
 import ModalBackupRestore from './Modal/ModalBackupRestore'
+import ModalManageLabels from './Modal/ModalManageLabels'
+
+// ++ ADDED: Import the new label management modal
 
 const PageSettings: React.FC = () => {
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
-  // ++ ADDED: State management for the new modal
   const [
     backupRestoreOpened,
     { open: openBackupRestore, close: closeBackupRestore },
   ] = useDisclosure(false)
+  // ++ ADDED: State management for the new label management modal
+  const [
+    manageLabelsOpened,
+    { open: openManageLabels, close: closeManageLabels },
+  ] = useDisclosure(false)
 
-  // ++ MODIFIED: Added a new item for Backup & Restore
+  // ++ MODIFIED: Added a new item for Label Management
   const settingsItems = [
     {
       label: 'AI',
       icon: 'tabler:robot',
       onClick: openAiSettings,
+    },
+    {
+      label: 'Labels',
+      icon: 'tabler:tags',
+      onClick: openManageLabels,
     },
     {
       label: 'Backup',
@@ -55,11 +66,16 @@ const PageSettings: React.FC = () => {
           </SimpleGrid>
         </Stack>
       </LayoutPage>
+
       <ModalAiSettings opened={aiSettingsOpened} onClose={closeAiSettings} />
-      {/* ++ ADDED: Render the new modal component */}
       <ModalBackupRestore
         opened={backupRestoreOpened}
         onClose={closeBackupRestore}
+      />
+      {/* ++ ADDED: Render the new modal component */}
+      <ModalManageLabels
+        opened={manageLabelsOpened}
+        onClose={closeManageLabels}
       />
     </>
   )

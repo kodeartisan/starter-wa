@@ -18,14 +18,12 @@ export interface Broadcast {
   isTyping: boolean
   isScheduler: boolean
   status: string
-  // ++ START: Added new fields for anti-blocking settings
   delayMin?: number
   delayMax?: number
   pauseEnabled?: boolean
   pauseAfter?: number
   pauseDuration?: number
   pausedUntil?: Date | null
-  // ++ END: Added new fields
 }
 
 export interface BroadcastContact {
@@ -53,6 +51,8 @@ export interface Label {
   show: number
   custom: number
   numbers?: any[]
+  color?: string // ++ ADDED: For label color coding
+  group?: string // ++ ADDED: For grouping labels
 }
 
 export interface QuickReply {
@@ -165,16 +165,16 @@ const db = new Dexie(packageJson.name) as Dexie & {
   segments: EntityTable<Segment, 'id'>
 }
 
-db.version(1).stores({
+// ++ MODIFIED: Upgraded database version to 2 and updated the labels schema.
+// Dexie will handle this change non-destructively for existing users.
+db.version(2).stores({
   media: '++id, parentId, type, name, file, ext',
-  // ++ START: Updated schema to include new fields for anti-blocking feature.
   broadcasts:
     '++id, name, type, message, isTyping, isScheduler, status, delayMin, delayMax, pauseEnabled, pauseAfter, pauseDuration, pausedUntil',
-  // ++ END: Updated schema
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',
-  labels: '++id, label, value, show, custom, *numbers',
+  labels: '++id, label, value, show, custom, color, group, *numbers', // ++ MODIFIED: Added color and group fields
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',
   customFields: '++id, name, type',

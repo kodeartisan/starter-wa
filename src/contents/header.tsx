@@ -6,8 +6,8 @@ import style from '@/utils/style'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Badge, // ++ MODIFIED: Imported Badge
   Box,
-  Button,
   Group,
   MantineProvider,
   Popover,
@@ -62,21 +62,33 @@ const Header = () => {
   }
 
   const handleDeleteLabel = async (label: Label) => {
-    await db.labels.delete(label.id)
+    // Prevent deletion of non-custom labels
+    if (!label.custom) {
+      alert('Default labels cannot be deleted.')
+      return
+    }
+    if (
+      confirm(`Are you sure you want to delete the label "${label.label}"?`)
+    ) {
+      await db.labels.delete(label.id)
+    }
   }
 
+  // ++ MODIFIED: This function now renders labels as colored Badges for better visual distinction.
   const renderLabel = (label: Label) => {
     return (
       <When condition={label.show} key={label.id}>
-        <Button
-          size="compact-sm"
+        <Badge
+          size="lg"
           variant="light"
-          radius={'md'}
+          color={label.color || 'gray'} // Use label color
+          radius={'sm'}
           onClick={() => handleFilterChat(label)}
           mr={'sm'}
+          style={{ cursor: 'pointer' }}
         >
           {label.label}
-        </Button>
+        </Badge>
       </When>
     )
   }
@@ -84,7 +96,17 @@ const Header = () => {
   const renderLabelAdjustment = (label: Label) => {
     return (
       <Group justify="space-between" key={`adjustment-${label.id}`}>
-        <Text>{label.label}</Text>
+        <Group gap="xs">
+          <Box
+            w={10}
+            h={10}
+            style={{
+              borderRadius: '50%',
+              backgroundColor: label.color || 'gray',
+            }}
+          />
+          <Text>{label.label}</Text>
+        </Group>
         <Group gap={1}>
           <ActionIcon
             variant="transparent"
@@ -95,14 +117,20 @@ const Header = () => {
               icon={label.show ? 'tabler:eye' : 'tabler:eye-closed'}
             />
           </ActionIcon>
-
-          <ActionIcon
-            variant="transparent"
-            color={label.custom ? 'red' : 'gray'}
-            onClick={() => handleDeleteLabel(label)}
-          >
-            <Icon fontSize={18} icon={'tabler:trash'} />
-          </ActionIcon>
+          {/* Only allow deleting custom labels */}
+          {label.custom ? (
+            <ActionIcon
+              variant="transparent"
+              color="red"
+              onClick={() => handleDeleteLabel(label)}
+            >
+              <Icon fontSize={18} icon={'tabler:trash'} />
+            </ActionIcon>
+          ) : (
+            <ActionIcon variant="transparent" color="gray" disabled>
+              <Icon fontSize={18} icon={'tabler:trash'} />
+            </ActionIcon>
+          )}
         </Group>
       </Group>
     )
@@ -141,7 +169,6 @@ const Header = () => {
               {labels?.map(renderLabel)}
             </Box>
           </ScrollArea>
-
           <Group mr={60}>
             <ActionIcon variant="transparent" onClick={modalLabel.toggle}>
               <Icon fontSize={22} icon={'tabler:plus'} />
