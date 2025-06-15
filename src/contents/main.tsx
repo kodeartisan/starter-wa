@@ -3,6 +3,7 @@ import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
 import { MantineProvider } from '@mantine/core'
+import { relayMessage } from '@plasmohq/messaging'
 import type { PlasmoCSConfig, PlasmoGetShadowHostId } from 'plasmo'
 import { useEffect } from 'react'
 
@@ -11,6 +12,10 @@ export const getShadowHostId: PlasmoGetShadowHostId = () => `crm-main`
 export const config: PlasmoCSConfig = {
   matches: ['https://web.whatsapp.com/*'],
 }
+
+relayMessage({
+  name: 'ai',
+})
 
 export const getStyle = () => {
   const $style = document.createElement('style')

@@ -231,9 +231,7 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.SETTING}>
-        <PageSettings />
-      </Tabs.Panel>
+
       <Tabs.Panel value={Page.PRIVACY}>
         <PagePrivacy />
       </Tabs.Panel>
@@ -242,6 +240,9 @@ const App: React.FC = () => {
       </Tabs.Panel>
       <Tabs.Panel value={Page.PROFILE}>
         <PageProfile />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.SETTING}>
+        <PageSettings />
       </Tabs.Panel>
     </>
   )

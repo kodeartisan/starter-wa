@@ -1,8 +1,15 @@
+// src/components/Input/InputTextarea.tsx
+
+import { Status } from '@/constants'
+import useAi from '@/hooks/useAi' // ++ IMPORT THE NEW AI HOOK
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Box,
   Button,
   Group,
+  LoadingOverlay, // ++ IMPORT LoadingOverlay
+  Menu, // ++ IMPORT Menu
   Popover,
   Stack,
   Text,
@@ -31,7 +38,13 @@ const InputTextarea: React.FC<Props> = ({
   const [emojiPickerOpened, setEmojiPickerOpened] = useState<boolean>(false)
   const [showPreview, setShowPreview] = useState<boolean>(false)
 
+  // ++ START: ADD STATE FOR AI OPERATIONS
+  const ai = useAi()
+  const [isRewriting, setIsRewriting] = useState(false)
+  // ++ END: ADD STATE FOR AI OPERATIONS
+
   const applyFormat = (startTag: string, endTag: string = '') => {
+    // ... (no changes in this function)
     const textarea = textareaRef.current
     if (!textarea) return
     const start = textarea.selectionStart
@@ -57,12 +70,13 @@ const InputTextarea: React.FC<Props> = ({
     applyFormat('{option1|option2}')
   }
 
-  const handleEmojiSelect = (emojiData) => {
+  const handleEmojiSelect = (emojiData: any) => {
     applyFormat(emojiData.emoji)
     setEmojiPickerOpened(false)
   }
 
   const insertVariable = (variable: string) => {
+    // ... (no changes in this function)
     const textarea = textareaRef.current
     if (!textarea) return
     const start = textarea.selectionStart
@@ -78,7 +92,41 @@ const InputTextarea: React.FC<Props> = ({
     }, 0)
   }
 
+  // ++ START: NEW FUNCTION TO HANDLE AI REWRITE
+  const handleAiRewrite = async (rewriteType: string) => {
+    if (!value) {
+      alert('Please enter a message to rewrite.')
+      return
+    }
+
+    const prompts: Record<string, string> = {
+      professional: 'Rewrite the following message to be more professional',
+      friendly: 'Rewrite the following message to be more friendly and casual',
+      fix_grammar:
+        'Correct any spelling and grammar mistakes in the following message',
+    }
+
+    const prompt = prompts[rewriteType]
+    if (!prompt) return
+
+    setIsRewriting(true)
+    try {
+      const result = await ai.rewriteMessage(prompt, value)
+      if (result.status === Status.SUCCESS && result.data) {
+        onChange(result.data)
+      } else {
+        alert(result.error || 'Failed to rewrite message.')
+      }
+    } catch (error: any) {
+      alert(error.message || 'An error occurred.')
+    } finally {
+      setIsRewriting(false)
+    }
+  }
+  // ++ END: NEW FUNCTION TO HANDLE AI REWRITE
+
   const renderEmojiToolbar = () => {
+    // ... (no changes in this function)
     return (
       <Popover
         opened={emojiPickerOpened}
@@ -147,42 +195,86 @@ const InputTextarea: React.FC<Props> = ({
             </ActionIcon>
           </Tooltip>
 
+          {/* ++ START: AI REWRITE MENU BUTTON */}
+          <Menu shadow="md" width={220} position="top-start" withArrow>
+            <Menu.Target>
+              <Tooltip label="Rewrite with AI" position="top">
+                <ActionIcon variant="subtle" loading={isRewriting}>
+                  <Icon icon="tabler:sparkles" fontSize={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>AI Actions</Menu.Label>
+              <Menu.Item
+                leftSection={<Icon icon="tabler:briefcase" />}
+                onClick={() => handleAiRewrite('professional')}
+              >
+                Make More Professional
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<Icon icon="tabler:mood-smile-beam" />}
+                onClick={() => handleAiRewrite('friendly')}
+              >
+                Make More Friendly
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<Icon icon="tabler:language" />}
+                onClick={() => handleAiRewrite('fix_grammar')}
+              >
+                Fix Spelling & Grammar
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          {/* ++ END: AI REWRITE MENU BUTTON */}
+
           {renderEmojiToolbar()}
         </Group>
       </Group>
-      <Stack gap={8}>
-        <Textarea
-          ref={textareaRef}
-          value={value}
-          onChange={(event) => onChange(event.currentTarget.value)}
-          placeholder={
-            placeholder ||
-            'Write a message... Try variations with Spintax: {Hi|Hello}'
-          }
-          minRows={6}
-          autosize
-          styles={{
-            input: {
-              ...(error ? { borderColor: 'red', borderWidth: '1px' } : {}),
-              transition: 'border-color 0.3s ease',
-            },
-          }}
+
+      {/* ++ START: WRAP TEXTAREA WITH BOX FOR LOADING OVERLAY */}
+      <Box style={{ position: 'relative' }}>
+        <LoadingOverlay
+          visible={isRewriting}
+          zIndex={1000}
+          overlayProps={{ radius: 'sm', blur: 1 }}
         />
-        {variables.length > 0 && (
-          <Group mb={4}>
-            {variables.map((variable, index) => (
-              <Button
-                key={index}
-                variant="outline"
-                size="compact-xs"
-                onClick={() => insertVariable(variable.variable)}
-              >
-                {variable.label}
-              </Button>
-            ))}
-          </Group>
-        )}
-      </Stack>
+        <Stack gap={8}>
+          <Textarea
+            ref={textareaRef}
+            value={value}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            placeholder={
+              placeholder ||
+              'Write a message... Try variations with Spintax: {Hi|Hello}'
+            }
+            minRows={6}
+            autosize
+            styles={{
+              input: {
+                ...(error ? { borderColor: 'red', borderWidth: '1px' } : {}),
+                transition: 'border-color 0.3s ease',
+              },
+            }}
+          />
+          {variables.length > 0 && (
+            <Group mb={4}>
+              {variables.map((variable, index) => (
+                <Button
+                  key={index}
+                  variant="outline"
+                  size="compact-xs"
+                  onClick={() => insertVariable(variable.variable)}
+                >
+                  {variable.label}
+                </Button>
+              ))}
+            </Group>
+          )}
+        </Stack>
+      </Box>
+      {/* ++ END: WRAP TEXTAREA */}
+
       {error && (
         <Text c="red" size="sm">
           {error}

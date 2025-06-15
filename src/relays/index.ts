@@ -1,3 +1,4 @@
+import initAiRelay from './ai.relay'
 import initChatRelay from './chat.relay'
 import initConnRelays from './conn.relay'
 import initContactRelay from './contact.relay'
@@ -12,6 +13,7 @@ export const initInjectScriptRelays = () => {
   initGroupRelay()
   initChatRelay()
   initStatusRelay()
+  initAiRelay()
 }
 
 export const initContentScriptRelays = () => {}

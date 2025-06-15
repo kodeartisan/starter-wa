@@ -1,5 +1,6 @@
 export const App = {
   HTTP: 'App.HTPP',
+  AI: 'App.AI',
 }
 
 export const Chat = {
@@ -39,6 +40,11 @@ export const Status = {
   SEND_TEXT_STATUS: 'Status.SEND_TEXT_STATUS',
   SEND_IMAGE_STATUS: 'Status.SEND_IMAGE_STATUS',
   SEND_VIDEO_STATUS: 'Status.SEND_VIDEO_STATUS',
+}
+
+// ++ START: ADDED AI ACTION
+export const AI = {
+  REWRITE_MESSAGE: 'AI.REWRITE_MESSAGE',
 }
 
 export const Window = {

@@ -6,6 +6,7 @@ import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
 import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWarning'
 import { Media, Message, Setting, Status } from '@/constants'
+import useAi from '@/hooks/useAi'
 import useLicense from '@/hooks/useLicense'
 import db, { type BroadcastContact } from '@/libs/db'
 import { storage } from '@/libs/storage'
@@ -66,6 +67,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
+  const ai = useAi()
 
   const form = useForm({
     initialValues: defaultValues,
@@ -147,6 +149,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   }
 
   const handlePreviewBroadcast = async () => {
+    const result = await ai.rewriteMessage('sdf', 'dfd')
+    console.log('bla', result)
+    return
     if (inputMessageForm.validate().hasErrors) {
       return
     }

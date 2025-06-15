@@ -11,6 +11,7 @@
     "package": "plasmo package"
   },
   "dependencies": {
+    "@ai-sdk/google": "^1.2.19",
     "@haverstack/axios-fetch-adapter": "^0.12.0",
     "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@mantine/core": "^8.0.0",
@@ -21,6 +22,7 @@
     "@plasmohq/messaging": "^0.7.1",
     "@plasmohq/storage": "^1.15.0",
     "@wppconnect/wa-js": "^3.17.6",
+    "ai": "^4.3.16",
     "axios": "^1.8.4",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",

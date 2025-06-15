@@ -18,5 +18,7 @@ const onInstall = async () => {
   await storage.set(Setting.BLUR_USER_GROUP_NAMES, false)
   await storage.set(Setting.BLUR_RECENT_MESSAGES, false)
   await storage.set(Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING, false)
+  await storage.set(Setting.AI_PROVIDER, 'gemini')
+  await storage.set(Setting.AI_MODEL, 'gemini-1.5-pro')
   browser.tab.openWa().then().catch(console.error)
 }
