@@ -13,17 +13,29 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import React from 'react'
 import ModalAiSettings from './Modal/ModalAiSettings'
+// ++ ADDED: Import the new backup/restore modal
+import ModalBackupRestore from './Modal/ModalBackupRestore'
 
 const PageSettings: React.FC = () => {
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
+  // ++ ADDED: State management for the new modal
+  const [
+    backupRestoreOpened,
+    { open: openBackupRestore, close: closeBackupRestore },
+  ] = useDisclosure(false)
 
+  // ++ MODIFIED: Added a new item for Backup & Restore
   const settingsItems = [
     {
       label: 'AI',
       icon: 'tabler:robot',
       onClick: openAiSettings,
-      disabled: false,
+    },
+    {
+      label: 'Backup',
+      icon: 'tabler:database-export',
+      onClick: openBackupRestore,
     },
   ]
 
@@ -38,18 +50,22 @@ const PageSettings: React.FC = () => {
                 icon={item.icon}
                 label={item.label}
                 onClick={item.onClick}
-                disabled={item.disabled}
               />
             ))}
           </SimpleGrid>
         </Stack>
       </LayoutPage>
       <ModalAiSettings opened={aiSettingsOpened} onClose={closeAiSettings} />
+      {/* ++ ADDED: Render the new modal component */}
+      <ModalBackupRestore
+        opened={backupRestoreOpened}
+        onClose={closeBackupRestore}
+      />
     </>
   )
 }
 
-// Reusable card component (no changes needed here)
+// Reusable card component for a consistent look and feel
 const SettingsCard = ({
   icon,
   label,
@@ -77,7 +93,7 @@ const SettingsCard = ({
           >
             <Icon icon={icon} fontSize={rem(28)} />
           </ThemeIcon>
-          <Text fw={500} size="sm">
+          <Text fw={500} size="sm" ta="center">
             {label}
           </Text>
         </Stack>
