@@ -1,4 +1,5 @@
 // src/components/Pages/Broadcast/Modal/ModalCreateBroadcast.tsx
+
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
@@ -20,10 +21,12 @@ import {
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
+  ActionIcon, // ++ ADDED: Import ActionIcon for the help button
   Button,
   Fieldset,
   Group,
   NumberInput,
+  Popover, // ++ ADDED: Import Popover for the help text
   ScrollArea,
   Stack,
   Switch,
@@ -68,7 +71,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const ai = useAi()
-
   const form = useForm({
     initialValues: defaultValues,
     // ++ MODIFIED: Switched to field-level validation
@@ -130,7 +132,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           : null,
     },
   })
-
   const {
     form: inputMessageForm,
     getMessage,
@@ -149,9 +150,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   }
 
   const handlePreviewBroadcast = async () => {
-    const result = await ai.rewriteMessage('sdf', 'dfd')
-    console.log('bla', result)
-    return
     if (inputMessageForm.validate().hasErrors) {
       return
     }
@@ -164,7 +162,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     }
 
     const myChatId = `${profile.number}@c.us`
-
     try {
       const { type } = inputMessageForm.values
       switch (type) {
@@ -242,6 +239,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
+
     try {
       const {
         name,
@@ -341,7 +339,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
-
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
@@ -400,8 +397,31 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               )}
             </Stack>
             <InputMessage form={inputMessageForm} />
-
-            <Fieldset legend="Anti-Blocking Settings">
+            {/* ++ START: MODIFIED - Added In-Context Help for Anti-Blocking Settings */}
+            <Fieldset
+              legend={
+                <Group gap="xs">
+                  <Text fw={500}>Anti-Blocking Settings</Text>
+                  <Popover width={300} position="top" withArrow shadow="md">
+                    <Popover.Target>
+                      <ActionIcon variant="transparent" radius="xl" size="sm">
+                        <Icon icon="tabler:help-circle" />
+                      </ActionIcon>
+                    </Popover.Target>
+                    <Popover.Dropdown style={{ pointerEvents: 'none' }}>
+                      <Text size="sm">
+                        These settings help mimic human-like sending behavior to
+                        reduce the risk of your account being blocked by
+                        WhatsApp. It is highly recommended to use random delays
+                        and pauses, especially when sending to a large number of
+                        contacts.
+                      </Text>
+                    </Popover.Dropdown>
+                  </Popover>
+                </Group>
+              }
+            >
+              {/* The rest of the Fieldset content remains the same */}
               <Stack>
                 <InputTyping form={form} />
                 <Group grow>
@@ -420,7 +440,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 </Group>
                 <Switch
                   label="Pause after a number of messages"
-                  {...form.getInputProps('pauseEnabled', { type: 'checkbox' })}
+                  {...form.getInputProps('pauseEnabled', {
+                    type: 'checkbox',
+                  })}
                 />
                 {form.values.pauseEnabled && (
                   <Group grow>
@@ -440,6 +462,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 )}
               </Stack>
             </Fieldset>
+            {/* ++ END: MODIFIED */}
 
             <InputSendLater form={form} />
             <Group justify="flex-end" mt="lg">
@@ -466,14 +489,12 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           </Stack>
         </ScrollArea>
       </Modal>
-
       <ModalManageSources
         opened={showSourcesModal}
         onClose={sourcesModalHandlers.close}
         onSubmit={handleUpdateRecipients}
         initialRecipients={form.values.numbers}
       />
-
       <ModalFirstBroadcastWarning
         opened={showWarningModal}
         onClose={warningModalHandlers.close}

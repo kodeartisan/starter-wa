@@ -12,6 +12,7 @@ import {
   Group,
   Loader, // <-- IMPORT: Add Loader for visual feedback
   MultiSelect,
+  Popover, // ++ ADDED: Import Popover for the help text
   rem,
   ScrollArea,
   Select,
@@ -141,7 +142,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       (s: any) => s.id.toString() === sourceId,
     )
     if (!source) return null
-
     const fieldType = source.type || selectedType
 
     if ([Operator.IS_CHECKED, Operator.IS_UNCHECKED].includes(rule.operator)) {
@@ -250,6 +250,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         style={{ width: '200px' }}
       />
       {renderValueInput()}
+
       {selectedType === 'label' ? (
         <MultiSelect
           placeholder="Source"
@@ -318,7 +319,6 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       },
     },
   })
-
   // ++ START: Add state for real-time evaluation feedback
   const [matchCount, setMatchCount] = useState<number | null>(null)
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false)
@@ -424,7 +424,6 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       value: '',
     })
   }
-
   const handleDeleteRule = (index: number) => {
     form.removeListItem('rules', index)
   }
@@ -481,12 +480,33 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
   return (
     <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
       <Stack p={'sm'}>
+        {/* ++ START: MODIFIED - Added In-Context Help for Segment Name */}
         <TextInput
-          label="Segment Name"
+          label={
+            <Group gap="xs">
+              <Text fw={500}>Segment Name</Text>
+              <Popover width={350} position="top" withArrow shadow="md">
+                <Popover.Target>
+                  <ActionIcon variant="transparent" radius="xl" size="sm">
+                    <Icon icon="tabler:help-circle" />
+                  </ActionIcon>
+                </Popover.Target>
+                <Popover.Dropdown style={{ pointerEvents: 'none' }}>
+                  <Text size="sm">
+                    A Dynamic Segment is a smart list of contacts that
+                    automatically updates based on the rules you define below.
+                    Use segments to target specific audiences for your
+                    broadcasts without manually selecting contacts each time.
+                  </Text>
+                </Popover.Dropdown>
+              </Popover>
+            </Group>
+          }
           placeholder="e.g., High-Value Leads"
           required
           {...form.getInputProps('name')}
         />
+        {/* ++ END: MODIFIED */}
         <TextInput
           label="Description (Optional)"
           placeholder="e.g., Contacts with deal value over $1000"
