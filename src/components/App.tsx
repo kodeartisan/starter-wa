@@ -42,7 +42,8 @@ import FirstTimeTour from './Tour/FirstTimeTour' // ++ IMPORT: The new tour comp
 
 const App: React.FC = () => {
   const wa = useWa()
-  const { setIsReady, setGroups, setProfile, setActiveChat } = useAppStore()
+  const { setIsReady, setGroups, setProfile, setActiveChat, isReady } =
+    useAppStore()
   const license = useLicense()
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
@@ -97,18 +98,13 @@ const App: React.FC = () => {
     license.init().then().catch(console.error)
   }, [])
 
-  // ++ START: MODIFIED: This effect now triggers the tour for first-time users.
   useEffect(() => {
-    // Check if it's the user's first time launching the extension.
-    if (isFirstTime) {
-      // Seed initial database data (e.g., labels for filtering).
+    if (isFirstTime && isReady) {
       seed.run().then().catch(console.error)
-      // Open the welcome tour modal to guide the user.
+
       tourHandlers.open()
-      // The `isFirstTime` flag will be set to false inside `handleTourClose`
-      // after the user completes or skips the tour.
     }
-  }, [isFirstTime])
+  }, [isFirstTime, isReady])
   // ++ END: MODIFIED useEffect.
 
   useEffect(() => {
