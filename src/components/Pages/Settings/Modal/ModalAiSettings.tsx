@@ -25,22 +25,12 @@ interface Props {
 const ModalAiSettings: React.FC<Props> = ({ opened, onClose }) => {
   const [provider, setProvider] = useStorage(Setting.AI_PROVIDER, 'gemini')
   const [key, setKey] = useStorage(Setting.AI_KEY, '')
-  const [model, setModel] = useStorage(Setting.AI_MODEL, 'gemini-pro')
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [model, setModel] = useStorage(Setting.AI_MODEL)
 
   // Handler for saving the settings
   const handleSave = async () => {
-    setIsSaving(true)
     await Promise.all([setProvider(provider), setKey(key), setModel(model)])
-    setTimeout(() => {
-      setIsSaving(false)
-      setSaveSuccess(true)
-      setTimeout(() => {
-        setSaveSuccess(false)
-        onClose() // Close modal after successful save
-      }, 1500)
-    }, 500)
+    onClose() // Close modal after successful save
   }
 
   return (
@@ -99,21 +89,7 @@ const ModalAiSettings: React.FC<Props> = ({ opened, onClose }) => {
 
         {/* Action Buttons */}
         <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSave}
-            loading={isSaving}
-            color={saveSuccess ? 'teal' : 'blue'}
-            leftSection={
-              <Icon
-                icon={saveSuccess ? 'tabler:check' : 'tabler:device-floppy'}
-              />
-            }
-          >
-            {saveSuccess ? 'Settings Saved!' : 'Save Settings'}
-          </Button>
+          <Button onClick={handleSave}>Save Settings</Button>
         </Group>
       </Stack>
     </Modal>
