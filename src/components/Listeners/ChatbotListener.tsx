@@ -15,7 +15,6 @@ const ChatbotListener: React.FC = () => {
     }
 
     const message = event.data.body
-
     // Ensure there is a message body to analyze
     if (!message || !message.body) {
       return
@@ -31,15 +30,31 @@ const ChatbotListener: React.FC = () => {
       const messageBodyLower = message.body.toLowerCase()
       let matchedRule = null
 
-      // 2. Find the first rule that matches a keyword in the incoming message
+      // 2. Find the first rule that matches the incoming message
       for (const rule of enabledRules) {
-        const foundKeyword = rule.keywords.find((keyword) =>
-          messageBodyLower.includes(keyword.toLowerCase()),
-        )
+        // ++ START: MODIFIED - The entire matching logic is updated to support different match types.
+        // It defaults to 'CONTAINS' for backward compatibility with older rules that don't have this field.
+        const matchType = rule.matchType || 'CONTAINS'
+
+        // Use Array.find() to check if any keyword in the rule matches the message based on the matchType.
+        const foundKeyword = rule.keywords.find((keyword) => {
+          const keywordLower = keyword.toLowerCase()
+          switch (matchType) {
+            case 'EXACT_MATCH':
+              return messageBodyLower === keywordLower
+            case 'STARTS_WITH':
+              return messageBodyLower.startsWith(keywordLower)
+            case 'CONTAINS':
+            default:
+              return messageBodyLower.includes(keywordLower)
+          }
+        })
+
         if (foundKeyword) {
           matchedRule = rule
           break // Use the first matched rule and stop searching
         }
+        // ++ END: MODIFIED
       }
 
       // If no rule matches, do nothing
@@ -49,7 +64,6 @@ const ChatbotListener: React.FC = () => {
 
       // 3. Prepare and send the reply based on the matched rule
       const chatId = message.from
-
       // Add a random delay to avoid being detected as a bot
       await delay(generateRandomDelay(1000, 3000))
 
@@ -62,27 +76,20 @@ const ChatbotListener: React.FC = () => {
           await wa.send.text(chatId, replyText)
           break
         }
-
         case Message.IMAGE:
         case Message.VIDEO:
         case Message.FILE: {
           const mediaFile = await db.media
-            .where({
-              parentId: matchedRule.id,
-              type: 'CHATBOT_REPLY',
-            })
+            .where({ parentId: matchedRule.id, type: 'CHATBOT_REPLY' })
             .first()
-
           if (!mediaFile || !mediaFile.file) {
             console.error(
               `Chatbot: Media file not found for rule ID ${matchedRule.id}`,
             )
             return
           }
-
           const messageData = matchedRule.message as { caption?: string }
           const caption = await parse.text(messageData.caption || '', chatId)
-
           let fileType: 'image' | 'video' | 'document' = 'document'
           if (matchedRule.type === Message.IMAGE) fileType = 'image'
           if (matchedRule.type === Message.VIDEO) fileType = 'video'
@@ -93,7 +100,6 @@ const ChatbotListener: React.FC = () => {
           })
           break
         }
-
         case Message.LOCATION: {
           const locationData = matchedRule.message as {
             lat: string
@@ -105,7 +111,6 @@ const ChatbotListener: React.FC = () => {
           await wa.send.location(chatId, { ...locationData })
           break
         }
-
         case Message.POLL: {
           const { name, choices } = matchedRule.message as {
             name: string
@@ -115,7 +120,6 @@ const ChatbotListener: React.FC = () => {
           await wa.send.poll(chatId, pollName, choices)
           break
         }
-
         default:
           console.warn(
             `Chatbot: Unsupported message type "${matchedRule.type}" for rule ID ${matchedRule.id}`,

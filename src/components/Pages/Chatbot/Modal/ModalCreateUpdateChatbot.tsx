@@ -8,6 +8,7 @@ import {
   Button,
   Center,
   Group,
+  Select, // ++ ADDED: Import Select component
   Stack,
   TagsInput,
   TextInput,
@@ -35,14 +36,19 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
   } = useInputMessage()
 
   const form = useForm({
+    // ++ MODIFIED: Added `matchType` to the form's initial values.
     initialValues: {
       name: '',
       keywords: [] as string[],
+      matchType: 'CONTAINS', // Default to 'CONTAINS' for new rules.
     },
     validate: {
       name: (value) => (_.isEmpty(value) ? 'Rule name is required' : null),
       keywords: (value) =>
         value.length === 0 ? 'At least one keyword is required' : null,
+      // ++ ADDED: Validation for the new field.
+      matchType: (value) =>
+        _.isEmpty(value) ? 'Match type is required' : null,
     },
   })
 
@@ -50,12 +56,16 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     if (opened) {
       if (data) {
         // Edit Mode
-        form.setValues({ name: data.name, keywords: data.keywords })
+        // ++ MODIFIED: Populate all form fields from the existing data, including the new `matchType`.
+        form.setValues({
+          name: data.name,
+          keywords: data.keywords,
+          matchType: data.matchType || 'CONTAINS', // Default to 'CONTAINS' for older rules.
+        })
         const messageData = data.message as any
         const type = data.type
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -110,11 +120,9 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) return
 
     const { type } = inputMessageForm.values
-    const { name, keywords } = form.values
+    const { name, keywords, matchType } = form.values // ++ MODIFIED: Destructure `matchType` from form values.
     const messagePayload = getMessage()
 
-    // It's better to define a new Media type for chatbot replies to avoid conflicts.
-    // Let's create a placeholder for it.
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
     const rulePayload = {
@@ -123,6 +131,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
       type,
       message: messagePayload,
       enabled: data ? data.enabled : true, // Preserve status on edit, default to true on create
+      matchType, // ++ MODIFIED: Include `matchType` in the payload to be saved.
     }
 
     if (data && data.id) {
@@ -132,7 +141,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
         (type === Message.FILE && inputMessageForm.values.inputFile.file)
-
       if (isTypeMessageMedia(type) && newFileIsSelected) {
         // A new file was selected, so we replace the old one.
         await db.media
@@ -150,10 +158,8 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         }
       }
     }
-
     handleClose()
   }
-
   return (
     <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
       <Stack>
@@ -173,6 +179,19 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
           required
           {...form.getInputProps('keywords')}
         />
+        {/* ++ START: ADDED - A new Select component for choosing the keyword match type. */}
+        <Select
+          label="Keyword Match Type"
+          description="Select how the bot should match the keywords in a message."
+          data={[
+            { value: 'CONTAINS', label: 'Contains Keyword' },
+            { value: 'EXACT_MATCH', label: 'Exact Match' },
+            { value: 'STARTS_WITH', label: 'Starts With' },
+          ]}
+          required
+          {...form.getInputProps('matchType')}
+        />
+        {/* ++ END: ADDED */}
         <InputMessage form={inputMessageForm} />
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={handleClose}>

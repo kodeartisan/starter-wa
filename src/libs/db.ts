@@ -129,6 +129,7 @@ export interface Chatbot {
   type: string
   message: any
   enabled: boolean
+  matchType?: string | null // ++ ADDED: To control keyword matching logic
 }
 
 export interface SegmentRule {
@@ -165,16 +166,14 @@ const db = new Dexie(packageJson.name) as Dexie & {
   segments: EntityTable<Segment, 'id'>
 }
 
-// ++ MODIFIED: Upgraded database version to 2 and updated the labels schema.
-// Dexie will handle this change non-destructively for existing users.
-db.version(2).stores({
+db.version(1).stores({
   media: '++id, parentId, type, name, file, ext',
   broadcasts:
     '++id, name, type, message, isTyping, isScheduler, status, delayMin, delayMax, pauseEnabled, pauseAfter, pauseDuration, pausedUntil',
   broadcastContacts:
     '++id, broadcastId, number, name, status, error, scheduledAt, sendAt',
   broadcastTemplates: '++id, name, type, message',
-  labels: '++id, label, value, show, custom, color, group, *numbers', // ++ MODIFIED: Added color and group fields
+  labels: '++id, label, value, show, custom, color, group, *numbers',
   quickReplies: '++id, name, type, message, pinned',
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
@@ -184,7 +183,7 @@ db.version(2).stores({
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
-  chatbot: '++id, name, enabled, *keywords',
+  chatbot: '++id, name, enabled, matchType, *keywords', // ++ MODIFIED: Added matchType index
   segments: '++id, name',
 })
 
