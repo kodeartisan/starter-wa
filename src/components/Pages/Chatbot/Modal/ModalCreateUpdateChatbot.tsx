@@ -163,9 +163,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
   return (
     <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
       <Stack>
-        <Center>
-          <Title order={3}>{data ? 'Edit' : 'Create'} Chatbot Rule</Title>
-        </Center>
         <TextInput
           label="Rule Name"
           placeholder="e.g., Info Produk A"
