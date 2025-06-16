@@ -165,7 +165,7 @@ const PageChatbot: React.FC = () => {
   )
 
   return (
-    <LayoutPage title="Automated Replies (Chatbot)">
+    <LayoutPage title="Automated Replies (Chatbot)" width={800}>
       <Stack>
         <Group justify="space-between">
           <TextInput

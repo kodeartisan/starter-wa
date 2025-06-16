@@ -1,3 +1,4 @@
+// src/libs/db.ts
 import Dexie, { type EntityTable } from 'dexie'
 import packageJson from '../../package.json'
 
@@ -129,7 +130,11 @@ export interface Chatbot {
   type: string
   message: any
   enabled: boolean
-  matchType?: string | null // ++ ADDED: To control keyword matching logic
+  matchType?: string | null // To control keyword matching logic
+  // ++ START: ADDED - New fields for typing effect and delay.
+  isTyping?: boolean
+  delay?: number
+  // ++ END: ADDED
 }
 
 export interface SegmentRule {
@@ -183,7 +188,9 @@ db.version(1).stores({
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
-  chatbot: '++id, name, enabled, matchType, *keywords', // ++ MODIFIED: Added matchType index
+  // ++ START: MODIFIED - Added isTyping and delay to the chatbot table index.
+  chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords',
+  // ++ END: MODIFIED
   segments: '++id, name',
 })
 

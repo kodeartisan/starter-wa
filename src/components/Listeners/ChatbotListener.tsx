@@ -1,3 +1,4 @@
+// src/components/Listeners/ChatbotListener.tsx
 import { Action, Media, Message } from '@/constants'
 import useWindowMessage from '@/hooks/useWindowMessage'
 import db from '@/libs/db'
@@ -13,8 +14,8 @@ const ChatbotListener: React.FC = () => {
     if (event.data.action !== Action.Window.NEW_MESSAGE) {
       return
     }
-
     const message = event.data.body
+
     // Ensure there is a message body to analyze
     if (!message || !message.body) {
       return
@@ -32,11 +33,7 @@ const ChatbotListener: React.FC = () => {
 
       // 2. Find the first rule that matches the incoming message
       for (const rule of enabledRules) {
-        // ++ START: MODIFIED - The entire matching logic is updated to support different match types.
-        // It defaults to 'CONTAINS' for backward compatibility with older rules that don't have this field.
         const matchType = rule.matchType || 'CONTAINS'
-
-        // Use Array.find() to check if any keyword in the rule matches the message based on the matchType.
         const foundKeyword = rule.keywords.find((keyword) => {
           const keywordLower = keyword.toLowerCase()
           switch (matchType) {
@@ -49,12 +46,10 @@ const ChatbotListener: React.FC = () => {
               return messageBodyLower.includes(keywordLower)
           }
         })
-
         if (foundKeyword) {
           matchedRule = rule
           break // Use the first matched rule and stop searching
         }
-        // ++ END: MODIFIED
       }
 
       // If no rule matches, do nothing
@@ -64,8 +59,20 @@ const ChatbotListener: React.FC = () => {
 
       // 3. Prepare and send the reply based on the matched rule
       const chatId = message.from
-      // Add a random delay to avoid being detected as a bot
-      await delay(generateRandomDelay(1000, 3000))
+
+      // ++ START: MODIFIED - Implement delay and typing effect from the matched rule.
+      // Apply a specified delay before sending, if configured in the rule.
+      if (matchedRule.delay && matchedRule.delay > 0) {
+        await delay(matchedRule.delay * 1000)
+      }
+
+      // Prepare options for sending the message, including the typing effect.
+      const sendOptions: { delay?: number; caption?: string; type?: any } = {}
+      if (matchedRule.isTyping) {
+        // This 'delay' option in wppconnect simulates the "typing..." indicator.
+        sendOptions.delay = generateRandomDelay(1000, 3000)
+      }
+      // ++ END: MODIFIED
 
       switch (matchedRule.type) {
         case Message.TEXT: {
@@ -73,7 +80,8 @@ const ChatbotListener: React.FC = () => {
             matchedRule.message as string,
             chatId,
           )
-          await wa.send.text(chatId, replyText)
+          // ++ MODIFIED: Pass sendOptions to the send function.
+          await wa.send.text(chatId, replyText, sendOptions)
           break
         }
         case Message.IMAGE:
@@ -82,22 +90,28 @@ const ChatbotListener: React.FC = () => {
           const mediaFile = await db.media
             .where({ parentId: matchedRule.id, type: 'CHATBOT_REPLY' })
             .first()
+
           if (!mediaFile || !mediaFile.file) {
             console.error(
               `Chatbot: Media file not found for rule ID ${matchedRule.id}`,
             )
             return
           }
+
           const messageData = matchedRule.message as { caption?: string }
           const caption = await parse.text(messageData.caption || '', chatId)
+
           let fileType: 'image' | 'video' | 'document' = 'document'
           if (matchedRule.type === Message.IMAGE) fileType = 'image'
           if (matchedRule.type === Message.VIDEO) fileType = 'video'
 
-          await wa.send.file(chatId, mediaFile.file, {
+          // ++ MODIFIED: Merge existing options with the new sendOptions.
+          const finalOptions = {
+            ...sendOptions,
             type: fileType,
             caption: caption,
-          })
+          }
+          await wa.send.file(chatId, mediaFile.file, finalOptions)
           break
         }
         case Message.LOCATION: {
@@ -108,6 +122,8 @@ const ChatbotListener: React.FC = () => {
             address?: string
             url?: string
           }
+          // Note: wppconnect's sendLocationMessage does not support the 'delay' for typing effect.
+          // The pre-send delay is still active.
           await wa.send.location(chatId, { ...locationData })
           break
         }
@@ -117,7 +133,8 @@ const ChatbotListener: React.FC = () => {
             choices: string[]
           }
           const pollName = await parse.text(name, chatId)
-          await wa.send.poll(chatId, pollName, choices)
+          // ++ MODIFIED: Pass sendOptions to the send function.
+          await wa.send.poll(chatId, pollName, choices, sendOptions)
           break
         }
         default:
