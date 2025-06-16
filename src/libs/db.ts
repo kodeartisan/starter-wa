@@ -97,8 +97,7 @@ export interface UserStatus {
   scheduledAt?: Date | null
   postedAt?: Date | null
   // ++ START: ADDED - New field for status repetition.
-  repeat?: 'NONE' | 'DAILY' | 'WEEKLY'
-  // ++ END: ADDED
+  repeat?: 'NONE' | 'DAILY' | 'WEEKLY' // ++ END: ADDED
 }
 
 export interface ContactNote {
@@ -155,6 +154,14 @@ export interface Segment {
   rules: SegmentRule[]
 }
 
+// ++ ADDED: Interface for saved recipient lists.
+export interface RecipientList {
+  id: number
+  name: string
+  recipients: { name: string; number: string; source: string }[]
+  createdAt: Date
+}
+
 const db = new Dexie(packageJson.name) as Dexie & {
   media: EntityTable<Media, 'id'>
   broadcasts: EntityTable<Broadcast, 'id'>
@@ -171,6 +178,8 @@ const db = new Dexie(packageJson.name) as Dexie & {
   contactTasks: EntityTable<ContactTask, 'id'>
   chatbot: EntityTable<Chatbot, 'id'>
   segments: EntityTable<Segment, 'id'>
+  // ++ ADDED: recipientLists table to the Dexie interface.
+  recipientLists: EntityTable<RecipientList, 'id'>
 }
 
 db.version(1).stores({
@@ -187,14 +196,15 @@ db.version(1).stores({
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
   // ++ START: MODIFIED - Added 'repeat' to the userStatuses index for querying.
   userStatuses:
-    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat',
-  // ++ END: MODIFIED
+    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat', // ++ END: MODIFIED
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
   // ++ START: MODIFIED - Added isTyping and delay to the chatbot table index.
   chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords', // ++ END: MODIFIED
   segments: '++id, name',
+  // ++ ADDED: schema for the new recipientLists table.
+  recipientLists: '++id, name, createdAt',
 })
 
 export default db

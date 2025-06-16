@@ -16,6 +16,9 @@ import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useEffect, useState } from 'react'
 import ModalEditRecipient from './ModalEditRecipient'
+// ++ ADDED: Import the new modals for saving and loading lists.
+import ModalLoadRecipientList from './ModalLoadRecipientList'
+import ModalSaveRecipientList from './ModalSaveRecipientList'
 import ModalSourceExcel from './ModalSourceExcel'
 import ModalSourceLabels from './ModalSourceLabels'
 import ModalSourceManual from './ModalSourceManual'
@@ -42,6 +45,9 @@ const ModalManageSources: React.FC<Props> = ({
   const [showMyContactModal, myContactModalHandlers] = useDisclosure(false)
   const [showEditModal, editModalHandlers] = useDisclosure(false)
   const [showSegmentModal, segmentModalHandlers] = useDisclosure(false)
+  // ++ ADDED: State management for the new save and load modals.
+  const [showSaveListModal, saveListModalHandlers] = useDisclosure(false)
+  const [showLoadListModal, loadListModalHandlers] = useDisclosure(false)
 
   // Sync with initial recipients when modal opens
   useEffect(() => {
@@ -142,6 +148,20 @@ const ModalManageSources: React.FC<Props> = ({
             <Group justify="space-between">
               <Text fw={500}>Current Recipients ({recipients.length})</Text>
               <Group>
+                {/* ++ START: MODIFIED - Add "Save List" button */}
+                <Button
+                  size="xs"
+                  color="blue"
+                  variant="outline"
+                  onClick={saveListModalHandlers.open}
+                  disabled={recipients.length === 0}
+                  leftSection={
+                    <Icon icon="tabler:device-floppy" fontSize={16} />
+                  }
+                >
+                  Save List
+                </Button>
+                {/* ++ END: MODIFIED */}
                 <Button
                   size="xs"
                   color="red"
@@ -162,6 +182,18 @@ const ModalManageSources: React.FC<Props> = ({
                     </Button>
                   </Menu.Target>
                   <Menu.Dropdown>
+                    {/* ++ START: MODIFIED - Add "Load from Saved List" menu item */}
+                    <Menu.Label>Saved Lists</Menu.Label>
+                    <Menu.Item
+                      leftSection={
+                        <Icon icon="tabler:list-check" fontSize={16} />
+                      }
+                      onClick={loadListModalHandlers.open}
+                    >
+                      Load from Saved List
+                    </Menu.Item>
+                    <Menu.Divider />
+                    {/* ++ END: MODIFIED */}
                     <Menu.Label>Sources</Menu.Label>
                     <Menu.Item
                       leftSection={
@@ -235,7 +267,6 @@ const ModalManageSources: React.FC<Props> = ({
           </Group>
         </Stack>
       </Modal>
-
       <ModalEditRecipient
         opened={showEditModal}
         onClose={editModalHandlers.close}
@@ -257,11 +288,22 @@ const ModalManageSources: React.FC<Props> = ({
         onClose={labelsModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
-
       <ModalSourceSegment
         opened={showSegmentModal}
         onClose={segmentModalHandlers.close}
         onSubmit={handleAddRecipients}
+      />
+
+      {/* ++ ADDED: Render the new modals for saving and loading lists. */}
+      <ModalSaveRecipientList
+        opened={showSaveListModal}
+        onClose={saveListModalHandlers.close}
+        recipients={recipients}
+      />
+      <ModalLoadRecipientList
+        opened={showLoadListModal}
+        onClose={loadListModalHandlers.close}
+        onLoad={handleAddRecipients} // Use the existing handler to merge the loaded list
       />
     </>
   )
