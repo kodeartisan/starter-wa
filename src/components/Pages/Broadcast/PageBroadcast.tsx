@@ -33,44 +33,47 @@ import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import ModalCreateBroadcast from './Modal/ModalCreateBroadcast'
-// ++ START: Import the new modal component.
 import ModalFollowUpAction from './Modal/ModalFollowUpAction'
-
-// ++ END: Import the new modal component.
 
 const PageBroadcast: React.FC = () => {
   const dataQuery = useDataQuery<Broadcast>({
     table: db.broadcasts,
     initialPageSize: 10,
     searchField: 'name',
-    initialSort: { field: 'id', direction: 'desc' }, // Sort by newest first.
+    initialSort: { field: 'id', direction: 'desc' },
   })
+
   const broadcastHook = useBroadcast()
   const [showModalCreateBroadcast, modalCreateBroadcastHandlers] =
     useDisclosure(false)
   const [showModalDetailHistory, modalDetailHistoryHandlers] =
     useDisclosure(false)
-  // ++ START: Add state hooks for the new Follow-up Action modal.
   const [showModalFollowUp, modalFollowUpHandlers] = useDisclosure(false)
   const [followUpBroadcastData, setFollowUpBroadcastData] =
     useState<Broadcast | null>(null)
-  // ++ END: Add state hooks.
-
   const [isExporting, setIsExporting] = useState(false)
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
 
+  // ++ START: ADDED - State to hold broadcast data for cloning.
+  const [cloneData, setCloneData] = useState<Broadcast | null>(null)
+  // ++ END: ADDED
+
   const allBroadcastContacts =
     useLiveQuery(() => db.broadcastContacts.toArray(), []) || []
-
   const license = useLicense()
 
-  // ++ START: Handler to open the follow-up modal with the selected broadcast data.
   const handleFollowUpAction = (broadcast: Broadcast) => {
     setFollowUpBroadcastData(broadcast)
     modalFollowUpHandlers.open()
   }
-  // ++ END: Handler to open the follow-up modal.
+
+  // ++ START: ADDED - Handler to set the broadcast data to be cloned and open the creation modal.
+  const handleClone = (broadcast: Broadcast) => {
+    setCloneData(broadcast)
+    modalCreateBroadcastHandlers.open()
+  }
+  // ++ END: ADDED
 
   const handleViewDetails = (broadcast: Broadcast) => {
     setDetailBroadcastData(broadcast)
@@ -114,7 +117,6 @@ const PageBroadcast: React.FC = () => {
     }
   }
 
-  // (The handleExport, renderMessagePreview, and getContactStats functions remain unchanged)
   const handleExport = async (broadcast: Broadcast, format: 'csv' | 'xlsx') => {
     setIsExporting(true)
     try {
@@ -128,6 +130,7 @@ const PageBroadcast: React.FC = () => {
 
       const isGroupBroadcast =
         contacts.length > 0 && contacts[0].number.includes('@g.us')
+
       let dataForExport
       if (isGroupBroadcast) {
         dataForExport = contacts.map((c: BroadcastContact) => ({
@@ -311,27 +314,32 @@ const PageBroadcast: React.FC = () => {
               <Text size="xs">Total: {stats.total}</Text>
               {stats.success > 0 && (
                 <Text size="xs" c="green">
-                  Success: {stats.success}
+                  {' '}
+                  Success: {stats.success}{' '}
                 </Text>
               )}
               {(stats.pending > 0 || stats.running > 0) && (
                 <Text size="xs" c="yellow">
-                  In Progress: {stats.pending + stats.running}
+                  {' '}
+                  In Progress: {stats.pending + stats.running}{' '}
                 </Text>
               )}
               {stats.failed > 0 && (
                 <Text size="xs" c="red">
-                  Failed: {stats.failed}
+                  {' '}
+                  Failed: {stats.failed}{' '}
                 </Text>
               )}
               {stats.cancelled > 0 && (
                 <Text size="xs" c="gray">
-                  Cancelled: {stats.cancelled}
+                  {' '}
+                  Cancelled: {stats.cancelled}{' '}
                 </Text>
               )}
               {stats.scheduled > 0 && (
                 <Text size="xs" c="blue">
-                  Scheduled: {stats.scheduled}
+                  {' '}
+                  Scheduled: {stats.scheduled}{' '}
                 </Text>
               )}
             </Stack>
@@ -355,7 +363,6 @@ const PageBroadcast: React.FC = () => {
                 <Icon icon="tabler:eye" />
               </ActionIcon>
             </Tooltip>
-            {/* ++ START: Add the "Follow-up Action" button. It's only visible for completed broadcasts. */}
             {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
               broadcast.status,
             ) && (
@@ -369,7 +376,19 @@ const PageBroadcast: React.FC = () => {
                 </ActionIcon>
               </Tooltip>
             )}
-            {/* ++ END: Add the "Follow-up Action" button. */}
+            {/* ++ START: MODIFIED - Added "Clone" action icon. It appears for any broadcast that is not currently running or pending. */}
+            {![Status.PENDING, Status.RUNNING].includes(broadcast.status) && (
+              <Tooltip label="Clone Broadcast">
+                <ActionIcon
+                  variant="subtle"
+                  color="teal"
+                  onClick={() => handleClone(broadcast)}
+                >
+                  <Icon icon="tabler:copy" />
+                </ActionIcon>
+              </Tooltip>
+            )}
+            {/* ++ END: MODIFIED */}
             <Menu shadow="md" position="left" withArrow>
               <Menu.Target>
                 <ActionIcon variant="subtle">
@@ -418,9 +437,8 @@ const PageBroadcast: React.FC = () => {
         ),
       },
     ],
-    [allBroadcastContacts], // Dependency array for useMemo
+    [allBroadcastContacts],
   )
-
   return (
     <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>
@@ -437,7 +455,8 @@ const PageBroadcast: React.FC = () => {
               leftSection={<Icon icon="tabler:plus" fontSize={18} />}
               onClick={modalCreateBroadcastHandlers.toggle}
             >
-              Create Broadcast
+              {' '}
+              Create Broadcast{' '}
             </Button>
           </Group>
         </Group>
@@ -478,25 +497,30 @@ const PageBroadcast: React.FC = () => {
           />
         </Box>
       </Stack>
+      {/* ++ START: MODIFIED - Pass cloneData to the modal and set up handlers to clear it on close/success. */}
       <ModalCreateBroadcast
         opened={showModalCreateBroadcast}
-        onClose={modalCreateBroadcastHandlers.close}
+        onClose={() => {
+          modalCreateBroadcastHandlers.close()
+          setCloneData(null) // Clear clone data when modal is closed.
+        }}
         onSuccess={() => {
           modalCreateBroadcastHandlers.close()
+          setCloneData(null) // Clear clone data on success as well.
         }}
+        cloneData={cloneData}
       />
+      {/* ++ END: MODIFIED */}
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}
         data={detailBroadcastData}
       />
-      {/* ++ START: Render the new modal component in the JSX. */}
       <ModalFollowUpAction
         opened={showModalFollowUp}
         onClose={modalFollowUpHandlers.close}
         broadcast={followUpBroadcastData}
       />
-      {/* ++ END: Render the new modal component. */}
     </LayoutPage>
   )
 }

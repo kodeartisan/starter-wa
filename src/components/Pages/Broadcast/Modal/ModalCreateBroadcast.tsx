@@ -1,5 +1,4 @@
 // src/components/Pages/Broadcast/Modal/ModalCreateBroadcast.tsx
-
 import InputSendLater from '@/components/Input/InputSendLater'
 import InputTyping from '@/components/Input/InputTyping'
 import InputMessage from '@/components/Input/Message/InputMessage'
@@ -9,7 +8,7 @@ import ModalFirstBroadcastWarning from '@/components/Modal/ModalFirstBroadcastWa
 import { Media, Message, Setting, Status } from '@/constants'
 import useAi from '@/hooks/useAi'
 import useLicense from '@/hooks/useLicense'
-import db, { type BroadcastContact } from '@/libs/db'
+import db, { type Broadcast, type BroadcastContact } from '@/libs/db'
 import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { useAppStore } from '@/stores/app'
@@ -21,12 +20,12 @@ import {
 } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
-  ActionIcon, // ++ ADDED: Import ActionIcon for the help button
+  ActionIcon,
   Button,
   Fieldset,
   Group,
   NumberInput,
-  Popover, // ++ ADDED: Import Popover for the help text
+  Popover,
   ScrollArea,
   Stack,
   Switch,
@@ -37,7 +36,7 @@ import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import ModalManageSources from './ModalManageSources'
 
 const defaultValues = {
@@ -59,12 +58,14 @@ interface Props {
   opened: boolean
   onClose: () => void
   onSuccess: () => void
+  cloneData?: Broadcast | null // ++ ADDED: Prop to receive broadcast data for cloning.
 }
 
 const ModalCreateBroadcast: React.FC<Props> = ({
   opened,
   onClose,
   onSuccess,
+  cloneData = null, // ++ ADDED: Default prop value to null.
 }) => {
   const license = useLicense()
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
@@ -73,7 +74,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const ai = useAi()
   const form = useForm({
     initialValues: defaultValues,
-    // ++ MODIFIED: Switched to field-level validation
     validate: {
       numbers: (value) => {
         if (_.isEmpty(value)) {
@@ -138,6 +138,92 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     insertBroadcastFile,
   } = useInputMessage()
 
+  // ++ START: ADDED - This effect populates the form when cloning a broadcast.
+  useEffect(() => {
+    const populateFormForCloning = async () => {
+      if (cloneData) {
+        // Fetch recipients from the original broadcast
+        const originalRecipients = await db.broadcastContacts
+          .where({ broadcastId: cloneData.id })
+          .toArray()
+        const formattedRecipients = originalRecipients.map((contact) => ({
+          number: contact.number,
+          name: contact.name,
+        }))
+
+        // Populate the main form fields
+        form.setValues({
+          name: `${cloneData.name || 'Broadcast'} (Copy)`,
+          numbers: formattedRecipients,
+          isTyping: cloneData.isTyping || false,
+          scheduler: {
+            enabled: false, // Always reset scheduler for a clone
+            scheduledAt: addMinutes(new Date(), 5),
+          },
+          delayMin: cloneData.delayMin ? cloneData.delayMin / 1000 : 3,
+          delayMax: cloneData.delayMax ? cloneData.delayMax / 1000 : 6,
+          pauseEnabled: cloneData.pauseEnabled || false,
+          pauseAfter: cloneData.pauseAfter || 50,
+          pauseDuration: cloneData.pauseDuration || 5,
+        })
+
+        // Populate the message form fields
+        const { type, message } = cloneData
+        inputMessageForm.setFieldValue('type', type)
+
+        switch (type) {
+          case Message.TEXT:
+            inputMessageForm.setFieldValue('inputText', message as string)
+            break
+          case Message.IMAGE:
+          case Message.VIDEO:
+          case Message.FILE:
+            const mediaFile = await db.media
+              .where({ parentId: cloneData.id, type: Media.BROADCAST })
+              .first()
+
+            const caption =
+              (message as any)?.caption ||
+              (typeof message === 'string' ? message : '')
+
+            if (type === Message.IMAGE) {
+              inputMessageForm.setFieldValue('inputImage', {
+                file: mediaFile?.file || null,
+                caption,
+              })
+            } else if (type === Message.VIDEO) {
+              inputMessageForm.setFieldValue('inputVideo', {
+                file: mediaFile?.file || null,
+                caption,
+              })
+            } else {
+              inputMessageForm.setFieldValue('inputFile', {
+                file: mediaFile?.file || null,
+                caption,
+              })
+            }
+            break
+          case Message.LOCATION:
+            inputMessageForm.setFieldValue('inputLocation', message)
+            break
+          case Message.POLL:
+            inputMessageForm.setFieldValue('inputPoll', message)
+            break
+        }
+      }
+    }
+
+    if (opened && cloneData) {
+      populateFormForCloning().catch(console.error)
+    } else if (!opened) {
+      // Reset forms when modal is closed
+      form.reset()
+      inputMessageForm.reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloneData, opened])
+  // ++ END: ADDED
+
   const handleClose = () => {
     form.reset()
     inputMessageForm.reset()
@@ -160,7 +246,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       setIsPreviewing(false)
       return
     }
-
     const myChatId = `${profile.number}@c.us`
     try {
       const { type } = inputMessageForm.values
@@ -312,6 +397,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               inputMessageForm.values.inputImage.file ||
               inputMessageForm.values.inputVideo.file ||
               inputMessageForm.values.inputFile.file
+
             if (fileToUpload) {
               await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
             } else {
@@ -387,17 +473,18 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                   onClick={sourcesModalHandlers.open}
                   leftSection={<Icon icon="tabler:users-plus" fontSize={16} />}
                 >
-                  Manage Recipients
+                  {' '}
+                  Manage Recipients{' '}
                 </Button>
               </Group>
               {form.errors.numbers && (
                 <Text c="red" size="sm">
-                  {form.errors.numbers}
+                  {' '}
+                  {form.errors.numbers}{' '}
                 </Text>
               )}
             </Stack>
             <InputMessage form={inputMessageForm} />
-            {/* ++ START: MODIFIED - Added In-Context Help for Anti-Blocking Settings */}
             <Fieldset
               legend={
                 <Group gap="xs">
@@ -410,18 +497,18 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                     </Popover.Target>
                     <Popover.Dropdown style={{ pointerEvents: 'none' }}>
                       <Text size="sm">
+                        {' '}
                         These settings help mimic human-like sending behavior to
                         reduce the risk of your account being blocked by
                         WhatsApp. It is highly recommended to use random delays
                         and pauses, especially when sending to a large number of
-                        contacts.
+                        contacts.{' '}
                       </Text>
                     </Popover.Dropdown>
                   </Popover>
                 </Group>
               }
             >
-              {/* The rest of the Fieldset content remains the same */}
               <Stack>
                 <InputTyping form={form} />
                 <Group grow>
@@ -440,9 +527,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 </Group>
                 <Switch
                   label="Pause after a number of messages"
-                  {...form.getInputProps('pauseEnabled', {
-                    type: 'checkbox',
-                  })}
+                  {...form.getInputProps('pauseEnabled', { type: 'checkbox' })}
                 />
                 {form.values.pauseEnabled && (
                   <Group grow>
@@ -462,8 +547,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 )}
               </Stack>
             </Fieldset>
-            {/* ++ END: MODIFIED */}
-
             <InputSendLater form={form} />
             <Group justify="flex-end" mt="lg">
               <Button
@@ -473,12 +556,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 loading={isPreviewing}
                 disabled={isPreviewing}
               >
-                Send Preview
+                {' '}
+                Send Preview{' '}
               </Button>
               <Button
                 leftSection={<Icon icon="tabler:send" fontSize={18} />}
                 onClick={handleSendBroadcast}
               >
+                {' '}
                 {form.values.scheduler.enabled &&
                 form.values.scheduler.scheduledAt &&
                 isFuture(new Date(form.values.scheduler.scheduledAt))
