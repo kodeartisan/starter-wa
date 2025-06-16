@@ -18,6 +18,7 @@ import {
 } from '@mantine/core'
 import React from 'react'
 import { When } from 'react-if'
+// ++ ADDED: Import package.json to access version information.
 import packageJson from '../../../../package.json'
 
 const PageProfile: React.FC = () => {
@@ -103,6 +104,8 @@ const PageProfile: React.FC = () => {
               label="Account Type"
               value={profile?.type}
             />
+            {/* ++ MODIFIED: Added InfoItem to display the application version. */}
+            {/* This provides essential diagnostic information for support. */}
             <InfoItem
               icon="tabler:info-circle"
               label="App Version"
