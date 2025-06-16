@@ -53,15 +53,14 @@ const PageBroadcast: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false)
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
-
   // ++ START: MODIFIED - Update state definition to allow recipients array for resend/clone.
   const [cloneData, setCloneData] = useState<
     (Broadcast & { recipients?: any[] }) | null
   >(null)
   // ++ END: MODIFIED
-
   const allBroadcastContacts =
     useLiveQuery(() => db.broadcastContacts.toArray(), []) || []
+
   const license = useLicense()
 
   const handleFollowUpAction = (broadcast: Broadcast) => {
@@ -81,17 +80,14 @@ const PageBroadcast: React.FC = () => {
     const failedRecipients = await db.broadcastContacts
       .where({ broadcastId: broadcast.id, status: Status.FAILED })
       .toArray()
-
     if (failedRecipients.length === 0) {
       alert('No failed recipients to resend to.')
       return
     }
-
     const recipients = failedRecipients.map((c) => ({
       number: c.number,
       name: c.name,
     }))
-
     // Pass the original broadcast data along with the specific list of failed recipients.
     // This will be handled by the create broadcast modal.
     setCloneData({ ...broadcast, recipients })
@@ -151,29 +147,34 @@ const PageBroadcast: React.FC = () => {
         alert('No data to export.')
         return
       }
-      const isGroupBroadcast =
-        contacts.length > 0 && contacts[0].number.includes('@g.us')
-      let dataForExport
-      if (isGroupBroadcast) {
-        dataForExport = contacts.map((c: BroadcastContact) => ({
-          'Group Name': c.name || c.number.split('@')[0],
-          Status: c.status,
-          'Sent At': c.sendAt
-            ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
-            : '-',
-          Error: c.error || '-',
-        }))
-      } else {
-        dataForExport = contacts.map((c: BroadcastContact) => ({
-          Number: c.number.split('@')[0],
-          Name: c.name || '-',
-          Status: c.status,
-          'Sent At': c.sendAt
-            ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
-            : '-',
-          Error: c.error || '-',
-        }))
-      }
+      // ++ MODIFIED: Handle mixed (contacts and groups) or group-only broadcasts in the export.
+      const dataForExport = contacts.map((c: BroadcastContact) => {
+        const isGroup = c.number.includes('@g.us')
+        if (isGroup) {
+          return {
+            'Recipient Type': 'Group',
+            'Group Name': c.name || c.number.split('@')[0],
+            'Group ID': c.number,
+            Status: c.status,
+            'Sent At': c.sendAt
+              ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
+              : '-',
+            Error: c.error || '-',
+          }
+        } else {
+          return {
+            'Recipient Type': 'Contact',
+            Name: c.name || '-',
+            Number: c.number.split('@')[0],
+            Status: c.status,
+            'Sent At': c.sendAt
+              ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
+              : '-',
+            Error: c.error || '-',
+          }
+        }
+      })
+
       if (license.isFree()) {
         dataForExport = dataForExport.map((item, index) =>
           index >= 10 ? _.mapValues(item, () => '********') : item,
@@ -182,6 +183,7 @@ const PageBroadcast: React.FC = () => {
       const filename = `broadcast_${
         broadcast.name || broadcast.id
       }_${new Date().toISOString().slice(0, 10)}`
+
       if (format === 'xlsx') {
         const worksheet = XLSX.utils.json_to_sheet(dataForExport)
         const workbook = XLSX.utils.book_new()
@@ -201,6 +203,7 @@ const PageBroadcast: React.FC = () => {
               .join(','),
           ),
         ].join('\n')
+
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         FileSaver.saveAs(blob, `${filename}.csv`)
       }
@@ -475,6 +478,7 @@ const PageBroadcast: React.FC = () => {
     ],
     [allBroadcastContacts],
   )
+
   return (
     <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>

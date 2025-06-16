@@ -20,6 +20,8 @@ import ModalEditRecipient from './ModalEditRecipient'
 import ModalLoadRecipientList from './ModalLoadRecipientList'
 import ModalSaveRecipientList from './ModalSaveRecipientList'
 import ModalSourceExcel from './ModalSourceExcel'
+// ++ ADDED: Import the new ModalSourceGroups component.
+import ModalSourceGroups from './ModalSourceGroups'
 import ModalSourceLabels from './ModalSourceLabels'
 import ModalSourceManual from './ModalSourceManual'
 import ModalSourceSegment from './ModalSourceSegment'
@@ -39,12 +41,15 @@ const ModalManageSources: React.FC<Props> = ({
 }) => {
   const [recipients, setRecipients] = useState<any[]>([])
   const [editingRecipient, setEditingRecipient] = useState<any | null>(null)
+
   const [showManualModal, manualModalHandlers] = useDisclosure(false)
   const [showLabelsModal, labelsModalHandlers] = useDisclosure(false)
   const [showExcelModal, excelModalHandlers] = useDisclosure(false)
   const [showMyContactModal, myContactModalHandlers] = useDisclosure(false)
   const [showEditModal, editModalHandlers] = useDisclosure(false)
   const [showSegmentModal, segmentModalHandlers] = useDisclosure(false)
+  // ++ ADDED: State management for the new groups modal.
+  const [showGroupsModal, groupsModalHandlers] = useDisclosure(false)
   // ++ ADDED: State management for the new save and load modals.
   const [showSaveListModal, saveListModalHandlers] = useDisclosure(false)
   const [showLoadListModal, loadListModalHandlers] = useDisclosure(false)
@@ -174,10 +179,7 @@ const ModalManageSources: React.FC<Props> = ({
                 </Button>
                 <Menu shadow="md">
                   <Menu.Target>
-                    <Button
-                      size="xs"
-                      leftSection={<Icon icon="tabler:plus" fontSize={16} />}
-                    >
+                    <Button size="xs" leftSection={<Icon icon="tabler:plus" fontSize={16} />}>
                       Add Recipients
                     </Button>
                   </Menu.Target>
@@ -211,6 +213,13 @@ const ModalManageSources: React.FC<Props> = ({
                     >
                       From Excel
                     </Menu.Item>
+                    {/* ++ ADDED: Menu item to open the groups modal. */}
+                    <Menu.Item
+                      leftSection={<Icon icon="tabler:users" fontSize={16} />}
+                      onClick={groupsModalHandlers.open}
+                    >
+                      From Groups
+                    </Menu.Item>
                     <Menu.Item
                       leftSection={<Icon icon="tabler:tags" fontSize={16} />}
                       onClick={labelsModalHandlers.open}
@@ -229,10 +238,7 @@ const ModalManageSources: React.FC<Props> = ({
                     <Menu.Label>Advanced</Menu.Label>
                     <Menu.Item
                       leftSection={
-                        <Icon
-                          icon="tabler:adjustments-horizontal"
-                          fontSize={16}
-                        />
+                        <Icon icon="tabler:adjustments-horizontal" fontSize={16} />
                       }
                       onClick={segmentModalHandlers.open}
                     >
@@ -267,6 +273,7 @@ const ModalManageSources: React.FC<Props> = ({
           </Group>
         </Stack>
       </Modal>
+
       <ModalEditRecipient
         opened={showEditModal}
         onClose={editModalHandlers.close}
@@ -288,12 +295,17 @@ const ModalManageSources: React.FC<Props> = ({
         onClose={labelsModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
+      {/* ++ ADDED: Render the new ModalSourceGroups component. */}
+      <ModalSourceGroups
+        opened={showGroupsModal}
+        onClose={groupsModalHandlers.close}
+        onSubmit={handleAddRecipients}
+      />
       <ModalSourceSegment
         opened={showSegmentModal}
         onClose={segmentModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
-
       {/* ++ ADDED: Render the new modals for saving and loading lists. */}
       <ModalSaveRecipientList
         opened={showSaveListModal}
