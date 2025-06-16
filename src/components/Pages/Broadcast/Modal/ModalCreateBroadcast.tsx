@@ -36,7 +36,9 @@ import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
-import React, { useEffect, useState } from 'react'
+// ++ START: MODIFIED - Import `useMemo` from React for performance optimization.
+import React, { useEffect, useMemo, useState } from 'react'
+// ++ END: MODIFIED
 import ModalManageSources from './ModalManageSources'
 
 const defaultValues = {
@@ -140,6 +142,47 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     insertBroadcastFile,
   } = useInputMessage()
 
+  // ++ START: ADDED - Broadcast Time Estimator Calculation
+  // This `useMemo` hook calculates the estimated time for the broadcast to complete.
+  // It re-calculates only when the number of recipients or the delay settings change,
+  // improving performance by avoiding unnecessary recalculations on every render.
+  const estimatedTime = useMemo(() => {
+    const { numbers, delayMin, delayMax } = form.values
+    const recipientCount = numbers.length
+
+    // Do not show an estimate if there are no recipients or if delay values are invalid.
+    if (
+      recipientCount === 0 ||
+      !delayMin ||
+      !delayMax ||
+      delayMin <= 0 ||
+      delayMax <= 0
+    ) {
+      return ''
+    }
+
+    const minSeconds = recipientCount * delayMin
+    const maxSeconds = recipientCount * delayMax
+
+    // Convert total seconds to the nearest minute for a user-friendly display.
+    const minMinutes = Math.round(minSeconds / 60)
+    const maxMinutes = Math.round(maxSeconds / 60)
+
+    // Handle cases where the total time is very short.
+    if (maxMinutes < 1) {
+      return 'Less than a minute.'
+    }
+
+    // If the minimum and maximum times are the same after rounding.
+    if (minMinutes === maxMinutes) {
+      return `About ${minMinutes} minute${minMinutes > 1 ? 's' : ''}.`
+    }
+
+    // The default case, providing a time range.
+    return `About ${minMinutes} to ${maxMinutes} minutes.`
+  }, [form.values.numbers.length, form.values.delayMin, form.values.delayMax])
+  // ++ END: ADDED
+
   // ++ START: MODIFIED - The useEffect now handles both cloning and resending.
   useEffect(() => {
     const populateForm = async () => {
@@ -182,7 +225,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         // Populate the message form fields (this logic is unchanged).
         const { type, message } = cloneData
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', message as string)
@@ -222,7 +264,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         }
       }
     }
-
     if (opened && cloneData) {
       populateForm().catch(console.error)
     } else if (!opened) {
@@ -348,11 +389,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
-
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
-
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -364,7 +403,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
-
       const finalNumbers: { number: string; name: string }[] = numbers
       if (_.isEmpty(finalNumbers)) {
         alert(
@@ -372,7 +410,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         )
         return
       }
-
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -393,14 +430,12 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             pauseDuration,
             pausedUntil: null,
           })
-
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
-
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
@@ -415,7 +450,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
-
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             finalNumbers.map((contact) => {
               const isGroupBroadcast = contact.number.includes('@g.us')
@@ -556,6 +590,35 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               </Stack>
             </Fieldset>
             <InputSendLater form={form} />
+
+            {/* ++ START: ADDED - UI for Broadcast Time Estimator */}
+            {/* This block displays the estimated completion time calculated in the `useMemo` hook. */}
+            {/* It only renders when there is a valid estimation to show. */}
+            {estimatedTime && (
+              <Group
+                justify="flex-start"
+                mt="lg"
+                p="xs"
+                style={{
+                  backgroundColor: 'var(--mantine-color-gray-0)',
+                  borderRadius: 'var(--mantine-radius-sm)',
+                  border: '1px solid var(--mantine-color-gray-2)',
+                }}
+              >
+                <Icon
+                  icon="tabler:clock-hour-4"
+                  style={{
+                    verticalAlign: 'middle',
+                    color: 'var(--mantine-color-dimmed)',
+                  }}
+                />
+                <Text size="sm" c="dimmed">
+                  <b>Estimated Completion:</b> {estimatedTime}
+                </Text>
+              </Group>
+            )}
+            {/* ++ END: ADDED */}
+
             <Group justify="flex-end" mt="lg">
               <Button
                 variant="outline"
