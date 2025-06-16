@@ -148,7 +148,7 @@ const PageBroadcast: React.FC = () => {
         return
       }
       // ++ MODIFIED: Handle mixed (contacts and groups) or group-only broadcasts in the export.
-      const dataForExport = contacts.map((c: BroadcastContact) => {
+      let dataForExport = contacts.map((c: BroadcastContact) => {
         const isGroup = c.number.includes('@g.us')
         if (isGroup) {
           return {
@@ -176,6 +176,7 @@ const PageBroadcast: React.FC = () => {
       })
 
       if (license.isFree()) {
+        //@ts-ignore
         dataForExport = dataForExport.map((item, index) =>
           index >= 10 ? _.mapValues(item, () => '********') : item,
         )
