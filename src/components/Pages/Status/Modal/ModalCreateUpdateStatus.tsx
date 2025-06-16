@@ -1,3 +1,4 @@
+// src/components/Pages/Status/Modal/ModalCreateUpdateStatus.tsx
 import InputSendLater from '@/components/Input/InputSendLater'
 import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
@@ -32,8 +33,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   opened,
   onClose,
   data = null,
-}: Props) => {
+}) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
+
   const form = useForm({
     initialValues: {
       name: '',
@@ -43,6 +45,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       file: null as File | null,
       backgroundColor: '#008069',
       font: 1,
+      // ++ START: ADDED - Add 'repeat' to initial form values.
+      repeat: 'NONE' as 'NONE' | 'DAILY' | 'WEEKLY',
+      // ++ END: ADDED
       scheduler: {
         enabled: false,
         scheduledAt: addMinutes(new Date(), 5),
@@ -80,6 +85,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           file: null, // File is reset, user must re-upload if changing
           backgroundColor: data.backgroundColor || '#008069',
           font: data.font || 1,
+          // ++ START: ADDED - Populate 'repeat' field from existing data or default to 'NONE'.
+          repeat: data.repeat || 'NONE',
+          // ++ END: ADDED
           scheduler: {
             enabled: data.isScheduled || false,
             scheduledAt: data.scheduledAt || addMinutes(new Date(), 5),
@@ -91,6 +99,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           enabled: false,
           scheduledAt: addMinutes(new Date(), 5),
         })
+        // ++ START: ADDED - Ensure 'repeat' is reset for new entries.
+        form.setFieldValue('repeat', 'NONE')
+        // ++ END: ADDED
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,7 +109,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
-
     setIsSubmitting(true)
     const {
       type,
@@ -109,6 +119,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       backgroundColor,
       font,
       scheduler,
+      repeat, // ++ ADDED - Destructure 'repeat' from form values.
     } = form.values
 
     let targetDbStatus: string = StatusState.DRAFT
@@ -149,6 +160,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       font: type === StatusType.TEXT ? font : undefined,
       isScheduled: isActuallyScheduled,
       scheduledAt: actualScheduledAt,
+      // ++ START: ADDED - Include 'repeat' in the payload. Only allow repeat if scheduling is enabled.
+      repeat: scheduler.enabled ? repeat : 'NONE',
+      // ++ END: ADDED
     }
 
     let mediaFileId: number | undefined = undefined
@@ -224,6 +238,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
         })
+
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
@@ -232,6 +247,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       }
+
       form.reset()
       onClose()
     } catch (error: any) {
@@ -241,6 +257,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       setIsSubmitting(false)
     }
   }
+
   const fontOptions = [
     { value: '0', label: 'Default (Sans Serif)' },
     { value: '1', label: 'Serif' },
@@ -319,7 +336,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </Group>
             </Radio.Group>
-
             {form.values.type === StatusType.TEXT && (
               <>
                 <Textarea
@@ -347,7 +363,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                 />
               </>
             )}
-
             {(form.values.type === StatusType.IMAGE ||
               form.values.type === StatusType.VIDEO) && (
               <>
@@ -375,6 +390,20 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               </>
             )}
             <InputSendLater form={form} />
+            {/* ++ START: ADDED - Add the repeat schedule select input, visible only when scheduling is enabled. */}
+            {form.values.scheduler.enabled && (
+              <Select
+                label="Repeat Schedule"
+                description="Automatically re-post this status after it's sent."
+                data={[
+                  { value: 'NONE', label: 'Do not repeat' },
+                  { value: 'DAILY', label: 'Repeat Daily' },
+                  { value: 'WEEKLY', label: 'Repeat Weekly' },
+                ]}
+                {...form.getInputProps('repeat')}
+              />
+            )}
+            {/* ++ END: ADDED */}
           </Stack>
         </Grid.Col>
       </Grid>

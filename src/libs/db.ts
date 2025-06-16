@@ -96,6 +96,9 @@ export interface UserStatus {
   isScheduled?: boolean
   scheduledAt?: Date | null
   postedAt?: Date | null
+  // ++ START: ADDED - New field for status repetition.
+  repeat?: 'NONE' | 'DAILY' | 'WEEKLY'
+  // ++ END: ADDED
 }
 
 export interface ContactNote {
@@ -133,8 +136,7 @@ export interface Chatbot {
   matchType?: string | null // To control keyword matching logic
   // ++ START: ADDED - New fields for typing effect and delay.
   isTyping?: boolean
-  delay?: number
-  // ++ END: ADDED
+  delay?: number // ++ END: ADDED
 }
 
 export interface SegmentRule {
@@ -183,14 +185,15 @@ db.version(1).stores({
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
+  // ++ START: MODIFIED - Added 'repeat' to the userStatuses index for querying.
   userStatuses:
-    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt',
+    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat',
+  // ++ END: MODIFIED
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
   // ++ START: MODIFIED - Added isTyping and delay to the chatbot table index.
-  chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords',
-  // ++ END: MODIFIED
+  chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords', // ++ END: MODIFIED
   segments: '++id, name',
 })
 

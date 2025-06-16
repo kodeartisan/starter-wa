@@ -1,3 +1,4 @@
+// src/hooks/useStatusScheduler.ts
 import { Status as StatusState, StatusType } from '@/constants'
 import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
 import wa from '@/libs/wa'
@@ -14,7 +15,6 @@ const useStatusScheduler = () => {
       .where('status')
       .equals(StatusState.RUNNING)
       .modify({ status: StatusState.PENDING })
-
     await checkScheduled()
   }
 
@@ -24,6 +24,7 @@ const useStatusScheduler = () => {
     }
 
     const now = new Date()
+
     const dueScheduled = await db.userStatuses
       .where('status')
       .equals(StatusState.SCHEDULER)
@@ -39,6 +40,7 @@ const useStatusScheduler = () => {
         `StatusScheduler: Found ${dueScheduled} scheduled statuses due. Changed to PENDING.`,
       )
     }
+
     await init()
   }
 
@@ -47,18 +49,15 @@ const useStatusScheduler = () => {
       return
     }
     isProcessing.current = true
-
     try {
       const statusToPost = await db.userStatuses
         .where('status')
         .equals(StatusState.PENDING)
         .first()
-
       if (!statusToPost) {
         isProcessing.current = false
         return
       }
-
       await postStatus(statusToPost)
     } catch (error) {
       console.error('StatusScheduler: Error during init or posting:', error)
@@ -88,10 +87,13 @@ const useStatusScheduler = () => {
         )
         if (!media || !media.file) {
           throw new Error(
-            `Media file not found for status ID: ${status.id}, fileId: ${(status.message as any).fileId}`,
+            `Media file not found for status ID: ${status.id}, fileId: ${
+              (status.message as any).fileId
+            }`,
           )
         }
         const caption = (status.message as { caption?: string })?.caption
+
         if (status.type === StatusType.IMAGE) {
           result = await wa.status.sendImageStatus(media.file, { caption })
         } else {
@@ -114,9 +116,48 @@ const useStatusScheduler = () => {
           status: StatusState.POSTED,
           postedAt: new Date(),
         })
+
+        // ++ START: ADDED - Logic to handle repeating statuses.
+        // After a status is successfully posted, check if it needs to be repeated.
+        if (status.repeat && status.repeat !== 'NONE') {
+          // Create a deep clone of the original status, but remove the database ID
+          // so a new record will be created.
+          const newStatusData = _.cloneDeep(status)
+          delete newStatusData.id
+
+          let nextScheduleDate: Date | null = null
+
+          // Calculate the next schedule date based on the repeat setting.
+          if (status.repeat === 'DAILY') {
+            nextScheduleDate = dayjs().add(1, 'day').toDate()
+          } else if (status.repeat === 'WEEKLY') {
+            nextScheduleDate = dayjs().add(7, 'days').toDate()
+          }
+
+          if (nextScheduleDate) {
+            // Prepare the new status object for insertion into the database.
+            const repeatedStatus: UserStatus = {
+              ...newStatusData,
+              isScheduled: true,
+              scheduledAt: nextScheduleDate,
+              status: StatusState.SCHEDULER, // Set the new status to 'SCHEDULER'.
+              postedAt: null, // Reset the postedAt timestamp.
+              createdAt: new Date(), // Set a new creation date.
+            }
+
+            // Add the new, rescheduled status to the database.
+            await db.userStatuses.add(repeatedStatus)
+            console.log(
+              `StatusScheduler: Repeated status ID ${status.id}. New scheduled post created for ${nextScheduleDate}.`,
+            )
+          }
+        }
+        // ++ END: ADDED
       } else {
         throw new Error(
-          `Failed to post status ID ${status.id}: ${result?.error || result?.message || 'Unknown WPP error'}`,
+          `Failed to post status ID ${status.id}: ${
+            result?.error || result?.message || 'Unknown WPP error'
+          }`,
         )
       }
     } catch (error: any) {
@@ -129,7 +170,6 @@ const useStatusScheduler = () => {
       })
     } finally {
       isProcessing.current = false
-
       await init()
     }
   }
