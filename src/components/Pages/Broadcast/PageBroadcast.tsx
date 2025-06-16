@@ -42,7 +42,6 @@ const PageBroadcast: React.FC = () => {
     searchField: 'name',
     initialSort: { field: 'id', direction: 'desc' },
   })
-
   const broadcastHook = useBroadcast()
   const [showModalCreateBroadcast, modalCreateBroadcastHandlers] =
     useDisclosure(false)
@@ -55,9 +54,11 @@ const PageBroadcast: React.FC = () => {
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
 
-  // ++ START: ADDED - State to hold broadcast data for cloning.
-  const [cloneData, setCloneData] = useState<Broadcast | null>(null)
-  // ++ END: ADDED
+  // ++ START: MODIFIED - Update state definition to allow recipients array for resend/clone.
+  const [cloneData, setCloneData] = useState<
+    (Broadcast & { recipients?: any[] }) | null
+  >(null)
+  // ++ END: MODIFIED
 
   const allBroadcastContacts =
     useLiveQuery(() => db.broadcastContacts.toArray(), []) || []
@@ -68,9 +69,32 @@ const PageBroadcast: React.FC = () => {
     modalFollowUpHandlers.open()
   }
 
-  // ++ START: ADDED - Handler to set the broadcast data to be cloned and open the creation modal.
+  // ++ START: MODIFIED - The handler for a standard clone action.
   const handleClone = (broadcast: Broadcast) => {
-    setCloneData(broadcast)
+    setCloneData(broadcast) // No recipients are passed, triggering the standard clone logic.
+    modalCreateBroadcastHandlers.open()
+  }
+  // ++ END: MODIFIED
+
+  // ++ START: ADDED - Handler to prepare data for resending only to failed contacts.
+  const handleResendToFailed = async (broadcast: Broadcast) => {
+    const failedRecipients = await db.broadcastContacts
+      .where({ broadcastId: broadcast.id, status: Status.FAILED })
+      .toArray()
+
+    if (failedRecipients.length === 0) {
+      alert('No failed recipients to resend to.')
+      return
+    }
+
+    const recipients = failedRecipients.map((c) => ({
+      number: c.number,
+      name: c.name,
+    }))
+
+    // Pass the original broadcast data along with the specific list of failed recipients.
+    // This will be handled by the create broadcast modal.
+    setCloneData({ ...broadcast, recipients })
     modalCreateBroadcastHandlers.open()
   }
   // ++ END: ADDED
@@ -127,10 +151,8 @@ const PageBroadcast: React.FC = () => {
         alert('No data to export.')
         return
       }
-
       const isGroupBroadcast =
         contacts.length > 0 && contacts[0].number.includes('@g.us')
-
       let dataForExport
       if (isGroupBroadcast) {
         dataForExport = contacts.map((c: BroadcastContact) => ({
@@ -152,17 +174,14 @@ const PageBroadcast: React.FC = () => {
           Error: c.error || '-',
         }))
       }
-
       if (license.isFree()) {
         dataForExport = dataForExport.map((item, index) =>
           index >= 10 ? _.mapValues(item, () => '********') : item,
         )
       }
-
       const filename = `broadcast_${
         broadcast.name || broadcast.id
       }_${new Date().toISOString().slice(0, 10)}`
-
       if (format === 'xlsx') {
         const worksheet = XLSX.utils.json_to_sheet(dataForExport)
         const workbook = XLSX.utils.book_new()
@@ -352,89 +371,106 @@ const PageBroadcast: React.FC = () => {
         title: <Box mr="xs">Actions</Box>,
         textAlign: 'right',
         width: '0%',
-        render: (broadcast) => (
-          <Group gap={4} justify="flex-end" wrap="nowrap">
-            <Tooltip label="View Details">
-              <ActionIcon
-                variant="subtle"
-                color="blue"
-                onClick={() => handleViewDetails(broadcast)}
-              >
-                <Icon icon="tabler:eye" />
-              </ActionIcon>
-            </Tooltip>
-            {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
-              broadcast.status,
-            ) && (
-              <Tooltip label="Create Follow-up Action">
+        render: (broadcast) => {
+          const stats = getContactStats(broadcast.id)
+          return (
+            <Group gap={4} justify="flex-end" wrap="nowrap">
+              <Tooltip label="View Details">
                 <ActionIcon
                   variant="subtle"
-                  color="grape"
-                  onClick={() => handleFollowUpAction(broadcast)}
+                  color="blue"
+                  onClick={() => handleViewDetails(broadcast)}
                 >
-                  <Icon icon="tabler:automatic-gearbox" />
+                  <Icon icon="tabler:eye" />
                 </ActionIcon>
               </Tooltip>
-            )}
-            {/* ++ START: MODIFIED - Added "Clone" action icon. It appears for any broadcast that is not currently running or pending. */}
-            {![Status.PENDING, Status.RUNNING].includes(broadcast.status) && (
-              <Tooltip label="Clone Broadcast">
-                <ActionIcon
-                  variant="subtle"
-                  color="teal"
-                  onClick={() => handleClone(broadcast)}
-                >
-                  <Icon icon="tabler:copy" />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            {/* ++ END: MODIFIED */}
-            <Menu shadow="md" position="left" withArrow>
-              <Menu.Target>
-                <ActionIcon variant="subtle">
-                  <Icon icon="tabler:download" />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item onClick={() => handleExport(broadcast, 'csv')}>
-                  <Text>Export as CSV</Text>
-                </Menu.Item>
-                <Menu.Item onClick={() => handleExport(broadcast, 'xlsx')}>
-                  <Text>Export as XLSX</Text>
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-            {[Status.PENDING, Status.RUNNING, Status.SCHEDULER].includes(
-              broadcast.status,
-            ) && (
-              <Tooltip label="Cancel Broadcast">
-                <ActionIcon
-                  variant="subtle"
-                  color="orange"
-                  onClick={() => handleCancel(broadcast.id)}
-                >
-                  <Icon icon="tabler:player-stop" />
-                </ActionIcon>
-              </Tooltip>
-            )}
-            {[
-              Status.SUCCESS,
-              Status.FAILED,
-              Status.CANCELLED,
-              Status.DRAFT,
-            ].includes(broadcast.status) && (
-              <Tooltip label="Delete Broadcast">
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  onClick={() => handleDelete(broadcast)}
-                >
-                  <Icon icon="tabler:trash" />
-                </ActionIcon>
-              </Tooltip>
-            )}
-          </Group>
-        ),
+              {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
+                broadcast.status,
+              ) && (
+                <Tooltip label="Create Follow-up Action">
+                  <ActionIcon
+                    variant="subtle"
+                    color="grape"
+                    onClick={() => handleFollowUpAction(broadcast)}
+                  >
+                    <Icon icon="tabler:automatic-gearbox" />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+              {/* ++ START: ADDED - "Resend to Failed" action icon. */}
+              {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
+                broadcast.status,
+              ) &&
+                stats.failed > 0 && (
+                  <Tooltip label="Resend to Failed">
+                    <ActionIcon
+                      variant="subtle"
+                      color="purple"
+                      onClick={() => handleResendToFailed(broadcast)}
+                    >
+                      <Icon icon="tabler:send-off" />
+                    </ActionIcon>
+                  </Tooltip>
+                )}
+              {/* ++ END: ADDED */}
+              {![Status.PENDING, Status.RUNNING].includes(broadcast.status) && (
+                <Tooltip label="Clone Broadcast">
+                  <ActionIcon
+                    variant="subtle"
+                    color="teal"
+                    onClick={() => handleClone(broadcast)}
+                  >
+                    <Icon icon="tabler:copy" />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+              <Menu shadow="md" position="left" withArrow>
+                <Menu.Target>
+                  <ActionIcon variant="subtle">
+                    <Icon icon="tabler:download" />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item onClick={() => handleExport(broadcast, 'csv')}>
+                    <Text>Export as CSV</Text>
+                  </Menu.Item>
+                  <Menu.Item onClick={() => handleExport(broadcast, 'xlsx')}>
+                    <Text>Export as XLSX</Text>
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+              {[Status.PENDING, Status.RUNNING, Status.SCHEDULER].includes(
+                broadcast.status,
+              ) && (
+                <Tooltip label="Cancel Broadcast">
+                  <ActionIcon
+                    variant="subtle"
+                    color="orange"
+                    onClick={() => handleCancel(broadcast.id)}
+                  >
+                    <Icon icon="tabler:player-stop" />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+              {[
+                Status.SUCCESS,
+                Status.FAILED,
+                Status.CANCELLED,
+                Status.DRAFT,
+              ].includes(broadcast.status) && (
+                <Tooltip label="Delete Broadcast">
+                  <ActionIcon
+                    variant="subtle"
+                    color="red"
+                    onClick={() => handleDelete(broadcast)}
+                  >
+                    <Icon icon="tabler:trash" />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+          )
+        },
       },
     ],
     [allBroadcastContacts],
@@ -497,16 +533,16 @@ const PageBroadcast: React.FC = () => {
           />
         </Box>
       </Stack>
-      {/* ++ START: MODIFIED - Pass cloneData to the modal and set up handlers to clear it on close/success. */}
+      {/* ++ START: MODIFIED - Pass cloneData and set up handlers to clear it on close/success. */}
       <ModalCreateBroadcast
         opened={showModalCreateBroadcast}
         onClose={() => {
           modalCreateBroadcastHandlers.close()
-          setCloneData(null) // Clear clone data when modal is closed.
+          setCloneData(null) // Clear clone/resend data when modal is closed.
         }}
         onSuccess={() => {
           modalCreateBroadcastHandlers.close()
-          setCloneData(null) // Clear clone data on success as well.
+          setCloneData(null) // Clear clone/resend data on success as well.
         }}
         cloneData={cloneData}
       />

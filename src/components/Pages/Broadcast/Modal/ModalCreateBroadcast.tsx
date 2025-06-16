@@ -54,18 +54,20 @@ const defaultValues = {
   pauseDuration: 5,
 }
 
+// ++ START: MODIFIED - Update the Props interface to accept recipients within cloneData.
 interface Props {
   opened: boolean
   onClose: () => void
   onSuccess: () => void
-  cloneData?: Broadcast | null // ++ ADDED: Prop to receive broadcast data for cloning.
+  cloneData?: (Broadcast & { recipients?: any[] }) | null // Added optional recipients array
 }
+// ++ END: MODIFIED
 
 const ModalCreateBroadcast: React.FC<Props> = ({
   opened,
   onClose,
   onSuccess,
-  cloneData = null, // ++ ADDED: Default prop value to null.
+  cloneData = null,
 }) => {
   const license = useLicense()
   const [showWarningModal, warningModalHandlers] = useDisclosure(false)
@@ -138,26 +140,36 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     insertBroadcastFile,
   } = useInputMessage()
 
-  // ++ START: ADDED - This effect populates the form when cloning a broadcast.
+  // ++ START: MODIFIED - The useEffect now handles both cloning and resending.
   useEffect(() => {
-    const populateFormForCloning = async () => {
+    const populateForm = async () => {
       if (cloneData) {
-        // Fetch recipients from the original broadcast
-        const originalRecipients = await db.broadcastContacts
-          .where({ broadcastId: cloneData.id })
-          .toArray()
-        const formattedRecipients = originalRecipients.map((contact) => ({
-          number: contact.number,
-          name: contact.name,
-        }))
+        let recipientsToSet: any[] = []
+        let nameSuffix = ' (Copy)' // Default for a standard clone.
+        const broadcastName = `${cloneData.name || 'Broadcast'}`
 
-        // Populate the main form fields
+        // Check if this is a "Resend to Failed" action by looking for a recipients array.
+        if (cloneData.recipients && cloneData.recipients.length > 0) {
+          recipientsToSet = cloneData.recipients
+          nameSuffix = ' (Resend)'
+        } else {
+          // This is a standard clone, so fetch all recipients from the original broadcast.
+          const originalRecipients = await db.broadcastContacts
+            .where({ broadcastId: cloneData.id })
+            .toArray()
+          recipientsToSet = originalRecipients.map((contact) => ({
+            number: contact.number,
+            name: contact.name,
+          }))
+        }
+
+        // Populate the main form fields.
         form.setValues({
-          name: `${cloneData.name || 'Broadcast'} (Copy)`,
-          numbers: formattedRecipients,
+          name: `${broadcastName}${nameSuffix}`,
+          numbers: recipientsToSet,
           isTyping: cloneData.isTyping || false,
           scheduler: {
-            enabled: false, // Always reset scheduler for a clone
+            enabled: false, // Always reset scheduler for a clone or resend.
             scheduledAt: addMinutes(new Date(), 5),
           },
           delayMin: cloneData.delayMin ? cloneData.delayMin / 1000 : 3,
@@ -167,7 +179,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           pauseDuration: cloneData.pauseDuration || 5,
         })
 
-        // Populate the message form fields
+        // Populate the message form fields (this logic is unchanged).
         const { type, message } = cloneData
         inputMessageForm.setFieldValue('type', type)
 
@@ -181,11 +193,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             const mediaFile = await db.media
               .where({ parentId: cloneData.id, type: Media.BROADCAST })
               .first()
-
             const caption =
               (message as any)?.caption ||
               (typeof message === 'string' ? message : '')
-
             if (type === Message.IMAGE) {
               inputMessageForm.setFieldValue('inputImage', {
                 file: mediaFile?.file || null,
@@ -214,15 +224,15 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     }
 
     if (opened && cloneData) {
-      populateFormForCloning().catch(console.error)
+      populateForm().catch(console.error)
     } else if (!opened) {
-      // Reset forms when modal is closed
+      // Reset forms when modal is closed.
       form.reset()
       inputMessageForm.reset()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloneData, opened])
-  // ++ END: ADDED
+  // ++ END: MODIFIED
 
   const handleClose = () => {
     form.reset()
@@ -324,7 +334,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
-
     try {
       const {
         name,
@@ -397,7 +406,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               inputMessageForm.values.inputImage.file ||
               inputMessageForm.values.inputVideo.file ||
               inputMessageForm.values.inputFile.file
-
             if (fileToUpload) {
               await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
             } else {
