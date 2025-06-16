@@ -1,16 +1,18 @@
+// src/components/Modal/ModalDetailHistory.tsx
 import MessageStatus from '@/components/Datatable/MessageStatus'
 import Modal from '@/components/Modal/Modal'
 import { Status } from '@/constants'
 import type { Broadcast, BroadcastContact } from '@/libs/db'
 import db from '@/libs/db'
 import { Icon } from '@iconify/react'
+// ++ START: MODIFIED - Import additional components from Mantine for the funnel chart.
 import {
+  Box,
   Card,
   Center,
   Divider,
   Grid,
   Group,
-  RingProgress,
   ScrollArea,
   SimpleGrid,
   Stack,
@@ -18,7 +20,9 @@ import {
   Text,
   ThemeIcon,
   Title,
+  useMantineTheme,
 } from '@mantine/core'
+// ++ END: MODIFIED
 import dayjs from 'dayjs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import React, { useMemo } from 'react'
@@ -28,6 +32,83 @@ interface Props {
   onClose: () => void
   data?: Broadcast | null
 }
+
+// ++ START: ADDED - A new component to render the funnel chart visualization.
+// This component displays campaign performance as a series of stacked, colored trapezoids.
+const FunnelChart = ({ stats }: { stats: any }) => {
+  const theme = useMantineTheme()
+
+  // Define the stages for the funnel, ensuring that stages with zero value are not rendered.
+  const funnelData = [
+    {
+      label: 'Total Recipients',
+      value: stats.total,
+      color: theme.colors.blue[7],
+    },
+    {
+      label: 'Successful',
+      value: stats.success,
+      color: theme.colors.teal[6],
+    },
+    { label: 'Failed', value: stats.failed, color: theme.colors.red[6] },
+    {
+      label: 'Cancelled',
+      value: stats.cancelled,
+      color: theme.colors.gray[6],
+    },
+  ]
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value) // Sort from largest to smallest for visual consistency.
+
+  if (stats.total === 0) {
+    return <Text c="dimmed">No data to visualize.</Text>
+  }
+
+  return (
+    <Stack align="center" gap={0}>
+      {funnelData.map((item, index) => {
+        // Calculate the width of the segment. This creates the funnel effect.
+        const segmentWidth = 200 * (1 - index * 0.15)
+        const percentageOfTotal = (item.value / stats.total) * 100
+
+        return (
+          <Box
+            key={item.label}
+            style={{ textAlign: 'center', marginBottom: -1 }}
+          >
+            {/* The trapezoid shape is created using CSS clip-path */}
+            <Box
+              style={{
+                height: 50,
+                width: segmentWidth,
+                backgroundColor: item.color,
+                clipPath: 'polygon(10% 0, 90% 0, 100% 100%, 0% 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+              }}
+            >
+              <Stack gap={0} align="center">
+                <Text
+                  fw={700}
+                  size="sm"
+                  style={{ textShadow: '1px 1px 2px black' }}
+                >
+                  {item.label}
+                </Text>
+                <Text size="xs" style={{ textShadow: '1px 1px 2px black' }}>
+                  {item.value} ({percentageOfTotal.toFixed(1)}%)
+                </Text>
+              </Stack>
+            </Box>
+          </Box>
+        )
+      })}
+    </Stack>
+  )
+}
+// ++ END: ADDED
 
 const ModalDetailHistory: React.FC<Props> = ({
   opened,
@@ -39,7 +120,9 @@ const ModalDetailHistory: React.FC<Props> = ({
     return await db.broadcastContacts.where({ broadcastId: data.id }).toArray()
   }, [data])
 
-  const { stats, ringProgressData, summaryData } = useMemo(() => {
+  // ++ START: MODIFIED - The useMemo hook is simplified.
+  // The calculation for `ringProgressData` is removed as it's no longer needed.
+  const { stats, summaryData } = useMemo(() => {
     const defaultStats = {
       total: 0,
       success: 0,
@@ -51,7 +134,7 @@ const ModalDetailHistory: React.FC<Props> = ({
     }
 
     if (!contacts || contacts.length === 0) {
-      return { stats: defaultStats, ringProgressData: [], summaryData: [] }
+      return { stats: defaultStats, summaryData: [] }
     }
 
     const total = contacts.length
@@ -76,39 +159,6 @@ const ModalDetailHistory: React.FC<Props> = ({
       cancelled,
     }
 
-    const progressData = [
-      {
-        value: (success / total) * 100,
-        color: 'teal',
-        tooltip: `${success} Successful`,
-      },
-      {
-        value: (failed / total) * 100,
-        color: 'red',
-        tooltip: `${failed} Failed`,
-      },
-      {
-        value: (pending / total) * 100,
-        color: 'yellow',
-        tooltip: `${pending} Pending`,
-      },
-      {
-        value: (running / total) * 100,
-        color: 'orange',
-        tooltip: `${running} Running`,
-      },
-      {
-        value: (scheduled / total) * 100,
-        color: 'blue',
-        tooltip: `${scheduled} Scheduled`,
-      },
-      {
-        value: (cancelled / total) * 100,
-        color: 'gray',
-        tooltip: `${cancelled} Cancelled`,
-      },
-    ].filter((section) => section.value > 0)
-
     const summaryItems = [
       {
         title: 'Success',
@@ -116,12 +166,7 @@ const ModalDetailHistory: React.FC<Props> = ({
         color: 'teal',
         icon: 'tabler:circle-check',
       },
-      {
-        title: 'Failed',
-        value: failed,
-        color: 'red',
-        icon: 'tabler:circle-x',
-      },
+      { title: 'Failed', value: failed, color: 'red', icon: 'tabler:circle-x' },
       {
         title: 'Pending',
         value: pending,
@@ -150,10 +195,10 @@ const ModalDetailHistory: React.FC<Props> = ({
 
     return {
       stats: calculatedStats,
-      ringProgressData: progressData,
       summaryData: summaryItems,
     }
   }, [contacts])
+  // ++ END: MODIFIED
 
   const renderSummaryCards = () => {
     return summaryData.map((item) => (
@@ -197,29 +242,14 @@ const ModalDetailHistory: React.FC<Props> = ({
         <Title order={3} ta="center">
           Report for: {data?.name || 'Broadcast'}
         </Title>
-
         {contacts && contacts.length > 0 ? (
           <>
             <Card withBorder radius="md" mt="md" shadow="none">
+              {/* ++ START: MODIFIED - The RingProgress has been replaced by the new FunnelChart. */}
               <Grid align="center">
                 <Grid.Col span={{ base: 12, md: 4 }}>
-                  <Center>
-                    <RingProgress
-                      size={170}
-                      thickness={16}
-                      sections={ringProgressData}
-                      label={
-                        <Stack align="center" gap={0}>
-                          <Text c="dimmed" size="sm">
-                            Total
-                          </Text>
-                          <Title order={2}>{stats.total}</Title>
-                          <Text c="dimmed" size="sm">
-                            Recipients
-                          </Text>
-                        </Stack>
-                      }
-                    />
+                  <Center h={230}>
+                    <FunnelChart stats={stats} />
                   </Center>
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, md: 8 }}>
@@ -228,10 +258,9 @@ const ModalDetailHistory: React.FC<Props> = ({
                   </SimpleGrid>
                 </Grid.Col>
               </Grid>
+              {/* ++ END: MODIFIED */}
             </Card>
-
             <Divider my="md" label="Recipient Details" labelPosition="center" />
-
             <ScrollArea h={300}>
               <Table striped highlightOnHover withTableBorder>
                 <Table.Thead>
