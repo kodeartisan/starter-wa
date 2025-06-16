@@ -1,3 +1,4 @@
+// src/components/Pages/Export/PageExport.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Icon } from '@iconify/react'
 import { Box, Card, Group, rem, Stack, Tabs, Text, Title } from '@mantine/core'
@@ -5,9 +6,12 @@ import React, { useState } from 'react'
 import TabChat from './Tab/TabChat'
 import TabContact from './Tab/TabContact'
 import TabGroup from './Tab/TabGroup'
-import TabSetting from './Tab/TabSetting'
 
-// Define tab information in an array for easier mapping
+// -- REMOVED: The import for TabSetting is no longer needed.
+// import TabSetting from './Tab/TabSetting'
+
+// -- MODIFIED: The TABS constant no longer includes the "Settings" tab.
+// It has been moved to a modal in the main settings page.
 const TABS = [
   {
     value: 'CONTACT',
@@ -29,13 +33,6 @@ const TABS = [
     icon: 'tabler:users-group',
     description: 'Export members from specific groups.',
     component: <TabGroup />,
-  },
-  {
-    value: 'SETTING',
-    label: 'Settings',
-    icon: 'tabler:settings',
-    description: 'Configure the columns for your data exports.',
-    component: <TabSetting />,
   },
 ]
 

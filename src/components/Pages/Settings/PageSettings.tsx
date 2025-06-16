@@ -1,13 +1,10 @@
 // src/components/Pages/Settings/PageSettings.tsx
-// ++ MODIFIED: Import more components from Mantine for the new layout.
-// ++ ADDED: Import `db` for database operations and `useState` for loading states.
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { Media, Status } from '@/constants' // ++ ADDED: Import Status and Media constants
-import db from '@/libs/db' // ++ ADDED
+import { Media, Status } from '@/constants'
+import db from '@/libs/db'
 import { Icon } from '@iconify/react'
 import {
-  Alert, // ++ ADDED
-  Button, // ++ ADDED
+  Alert,
   Card,
   Divider,
   Group,
@@ -19,19 +16,21 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import React, { useState } from 'react' // ++ MODIFIED
+import React, { useState } from 'react'
 import ModalAiSettings from './Modal/ModalAiSettings'
 import ModalBackupRestore from './Modal/ModalBackupRestore'
+// ++ ADDED: Import the new ModalExportSettings component.
+import ModalExportSettings from './Modal/ModalExportSettings'
 import ModalManageLabels from './Modal/ModalManageLabels'
 
-// ++ MODIFIED: Added an 'isDanger' prop to conditionally style the list item icon.
+// SettingsListItem component remains unchanged.
 const SettingsListItem = ({
   icon,
   label,
   description,
   onClick,
   disabled = false,
-  isDanger = false, // This new prop will control the icon color.
+  isDanger = false,
 }: {
   icon: string
   label: string
@@ -53,7 +52,7 @@ const SettingsListItem = ({
         opacity: disabled ? 0.5 : 1,
         cursor: disabled ? 'not-allowed' : 'pointer',
       }}
-      className="mantine-focusable" // To get focus ring
+      className="mantine-focusable"
     >
       <Group wrap="nowrap" align="center">
         <ThemeIcon
@@ -75,9 +74,8 @@ const SettingsListItem = ({
   )
 }
 
-// ++ MODIFIED: The main settings page component is reorganized to include the Danger Zone.
 const PageSettings: React.FC = () => {
-  // Modal state management remains the same.
+  // Modal state management
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
   const [
@@ -88,15 +86,16 @@ const PageSettings: React.FC = () => {
     manageLabelsOpened,
     { open: openManageLabels, close: closeManageLabels },
   ] = useDisclosure(false)
+  // ++ ADDED: State management for the new export settings modal.
+  const [
+    exportSettingsOpened,
+    { open: openExportSettings, close: closeExportSettings },
+  ] = useDisclosure(false)
 
-  // ++ START: ADDED - State to manage loading indicators for each cleaning action.
+  // State for loading indicators during cleaning actions remains unchanged.
   const [isCleaning, setIsCleaning] = useState(false)
-  // ++ END: ADDED
 
-  // ++ START: ADDED - Handlers for granular data cleaning.
-  /**
-   * @description Clears all completed, failed, and cancelled broadcast history.
-   */
+  // All data cleaning handlers (handleClearBroadcastHistory, etc.) remain unchanged.
   const handleClearBroadcastHistory = async () => {
     if (
       !confirm(
@@ -104,7 +103,6 @@ const PageSettings: React.FC = () => {
       )
     )
       return
-
     setIsCleaning(true)
     try {
       await db.transaction(
@@ -117,15 +115,11 @@ const PageSettings: React.FC = () => {
             .where('status')
             .anyOf(Status.SUCCESS, Status.FAILED, Status.CANCELLED)
             .toArray()
-
           if (finishedBroadcasts.length === 0) {
             alert('No broadcast history to clear.')
             return
           }
-
           const broadcastIds = finishedBroadcasts.map((b) => b.id)
-
-          // Delete associated contacts and media
           await db.broadcastContacts
             .where('broadcastId')
             .anyOf(broadcastIds)
@@ -135,8 +129,6 @@ const PageSettings: React.FC = () => {
             .anyOf(broadcastIds)
             .and((media) => media.type === Media.BROADCAST)
             .delete()
-
-          // Delete the broadcasts themselves
           await db.broadcasts.bulkDelete(broadcastIds)
         },
       )
@@ -148,10 +140,6 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
-
-  /**
-   * @description Clears all contacts and their related data (custom fields, notes, etc.).
-   */
   const handleClearAllContacts = async () => {
     if (
       !confirm(
@@ -159,7 +147,6 @@ const PageSettings: React.FC = () => {
       )
     )
       return
-
     setIsCleaning(true)
     try {
       await db.contacts.clear()
@@ -167,8 +154,6 @@ const PageSettings: React.FC = () => {
       await db.contactNotes.clear()
       await db.contactActivities.clear()
       await db.contactTasks.clear()
-
-      // Remove contact numbers from all labels
       const allLabels = await db.labels.toArray()
       for (const label of allLabels) {
         if (label.numbers && label.numbers.length > 0) {
@@ -183,10 +168,6 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
-
-  /**
-   * @description Clears all chatbot rules and their associated media.
-   */
   const handleClearChatbotRules = async () => {
     if (
       !confirm(
@@ -194,7 +175,6 @@ const PageSettings: React.FC = () => {
       )
     )
       return
-
     setIsCleaning(true)
     try {
       await db.transaction('rw', db.chatbot, db.media, async () => {
@@ -204,13 +184,11 @@ const PageSettings: React.FC = () => {
           return
         }
         const ruleIds = rules.map((r) => r.id)
-
         await db.media
           .where('parentId')
           .anyOf(ruleIds)
           .and((media) => media.type === 'CHATBOT_REPLY')
           .delete()
-
         await db.chatbot.clear()
       })
       alert('All chatbot rules have been cleared.')
@@ -221,10 +199,6 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
-
-  /**
-   * @description Clears all quick reply templates and their associated media.
-   */
   const handleClearQuickReplies = async () => {
     if (
       !confirm(
@@ -232,7 +206,6 @@ const PageSettings: React.FC = () => {
       )
     )
       return
-
     setIsCleaning(true)
     try {
       await db.transaction('rw', db.quickReplies, db.media, async () => {
@@ -242,13 +215,11 @@ const PageSettings: React.FC = () => {
           return
         }
         const replyIds = replies.map((r) => r.id)
-
         await db.media
           .where('parentId')
           .anyOf(replyIds)
           .and((media) => media.type === Media.QUICK_REPLY)
           .delete()
-
         await db.quickReplies.clear()
       })
       alert('All quick reply templates have been cleared.')
@@ -259,10 +230,6 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
-
-  /**
-   * @description Clears all status history and their associated media.
-   */
   const handleClearStatusHistory = async () => {
     if (
       !confirm(
@@ -270,7 +237,6 @@ const PageSettings: React.FC = () => {
       )
     )
       return
-
     setIsCleaning(true)
     try {
       await db.transaction('rw', db.userStatuses, db.media, async () => {
@@ -280,13 +246,11 @@ const PageSettings: React.FC = () => {
           return
         }
         const statusIds = statuses.map((s) => s.id)
-
         await db.media
           .where('parentId')
           .anyOf(statusIds)
           .and((media) => media.type === Media.STATUS_CONTENT)
           .delete()
-
         await db.userStatuses.clear()
       })
       alert('All status history has been cleared.')
@@ -297,8 +261,6 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
-
-  // ++ END: ADDED
 
   const settingCategories = [
     {
@@ -355,7 +317,35 @@ const PageSettings: React.FC = () => {
             </Card>
           ))}
 
-          {/* ++ MODIFIED: Danger Zone Card now includes granular cleaning actions */}
+          {/* ++ START: ADDED - New "Data & Storage" Card */}
+          <Card withBorder radius="md">
+            <Stack gap="xs">
+              <Title order={4}>Data & Storage Management</Title>
+              <Text size="sm" c="dimmed">
+                Manage data backups, restores, and export configurations.
+              </Text>
+              <Divider my="xs" />
+              <Stack gap={0}>
+                <SettingsListItem
+                  key="Export Settings"
+                  icon="tabler:file-settings"
+                  label="Export Settings"
+                  description="Configure the columns for your data exports."
+                  onClick={openExportSettings}
+                />
+                <SettingsListItem
+                  key="Backup & Restore"
+                  icon="tabler:database-export"
+                  label="Backup & Restore Data"
+                  description="Save all data to a file or restore from a backup."
+                  onClick={openBackupRestore}
+                />
+              </Stack>
+            </Stack>
+          </Card>
+          {/* ++ END: ADDED */}
+
+          {/* Danger Zone Card */}
           <Card
             withBorder
             radius="md"
@@ -377,24 +367,7 @@ const PageSettings: React.FC = () => {
               </Text>
               <Divider my="xs" />
               <Stack gap={0}>
-                {/* Backup & Restore */}
-                <SettingsListItem
-                  key="Backup & Restore"
-                  icon="tabler:database-export"
-                  label="Backup & Restore Data"
-                  description="Save all data to a file or restore it. Restoring overwrites existing data."
-                  onClick={openBackupRestore}
-                  isDanger={true}
-                  disabled={isCleaning} // Disable while another cleaning action is in progress
-                />
-
-                {/* ++ START: ADDED - Granular cleaning actions */}
-                <Divider
-                  label="Granular Cleaning"
-                  labelPosition="center"
-                  my="xs"
-                />
-
+                {/* Granular cleaning actions */}
                 <SettingsListItem
                   key="Clear Broadcasts"
                   icon="tabler:broadcast-off"
@@ -404,7 +377,6 @@ const PageSettings: React.FC = () => {
                   isDanger={true}
                   disabled={isCleaning}
                 />
-
                 <SettingsListItem
                   key="Clear Quick Replies"
                   icon="tabler:message-circle-off"
@@ -414,7 +386,6 @@ const PageSettings: React.FC = () => {
                   isDanger={true}
                   disabled={isCleaning}
                 />
-
                 <SettingsListItem
                   key="Clear Status History"
                   icon="tabler:history-off"
@@ -424,7 +395,6 @@ const PageSettings: React.FC = () => {
                   isDanger={true}
                   disabled={isCleaning}
                 />
-
                 <SettingsListItem
                   key="Clear Chatbots"
                   icon="tabler:robot-off"
@@ -434,25 +404,22 @@ const PageSettings: React.FC = () => {
                   isDanger={true}
                   disabled={isCleaning}
                 />
-
                 <SettingsListItem
                   key="Clear Contacts"
-                  icon="tabler:address-book"
+                  icon="tabler:address-book-off"
                   label="Clear All Contacts"
-                  description="Permanently delete all contacts and their related notes, tasks, etc."
+                  description="Permanently delete all contacts and their related data."
                   onClick={handleClearAllContacts}
                   isDanger={true}
                   disabled={isCleaning}
                 />
-
-                {/* ++ END: ADDED */}
               </Stack>
             </Stack>
           </Card>
         </Stack>
       </LayoutPage>
 
-      {/* Modals are rendered at the end, as before. */}
+      {/* RENDER ALL MODALS */}
       <ModalAiSettings opened={aiSettingsOpened} onClose={closeAiSettings} />
       <ModalBackupRestore
         opened={backupRestoreOpened}
@@ -461,6 +428,11 @@ const PageSettings: React.FC = () => {
       <ModalManageLabels
         opened={manageLabelsOpened}
         onClose={closeManageLabels}
+      />
+      {/* ++ ADDED: Render the new modal. */}
+      <ModalExportSettings
+        opened={exportSettingsOpened}
+        onClose={closeExportSettings}
       />
     </>
   )
