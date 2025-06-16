@@ -15,11 +15,13 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
+// ++ ADDED: Import useDisclosure hook to manage modal state.
 import { useDisclosure } from '@mantine/hooks'
 import React, { useState } from 'react'
+// ++ ADDED: Import the ModalCustomField component from its location.
+import ModalCustomField from '../MyContact/Modal/ModalCustomField'
 import ModalAiSettings from './Modal/ModalAiSettings'
 import ModalBackupRestore from './Modal/ModalBackupRestore'
-// ++ ADDED: Import the new ModalExportSettings component.
 import ModalExportSettings from './Modal/ModalExportSettings'
 import ModalManageLabels from './Modal/ModalManageLabels'
 
@@ -86,10 +88,14 @@ const PageSettings: React.FC = () => {
     manageLabelsOpened,
     { open: openManageLabels, close: closeManageLabels },
   ] = useDisclosure(false)
-  // ++ ADDED: State management for the new export settings modal.
   const [
     exportSettingsOpened,
     { open: openExportSettings, close: closeExportSettings },
+  ] = useDisclosure(false)
+  // ++ ADDED: State management for the new Custom Fields modal.
+  const [
+    manageCustomFieldsOpened,
+    { open: openManageCustomFields, close: closeManageCustomFields },
   ] = useDisclosure(false)
 
   // State for loading indicators during cleaning actions remains unchanged.
@@ -115,10 +121,12 @@ const PageSettings: React.FC = () => {
             .where('status')
             .anyOf(Status.SUCCESS, Status.FAILED, Status.CANCELLED)
             .toArray()
+
           if (finishedBroadcasts.length === 0) {
             alert('No broadcast history to clear.')
             return
           }
+
           const broadcastIds = finishedBroadcasts.map((b) => b.id)
           await db.broadcastContacts
             .where('broadcastId')
@@ -140,6 +148,7 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
+
   const handleClearAllContacts = async () => {
     if (
       !confirm(
@@ -154,12 +163,14 @@ const PageSettings: React.FC = () => {
       await db.contactNotes.clear()
       await db.contactActivities.clear()
       await db.contactTasks.clear()
+
       const allLabels = await db.labels.toArray()
       for (const label of allLabels) {
         if (label.numbers && label.numbers.length > 0) {
           await db.labels.update(label.id, { numbers: [] })
         }
       }
+
       alert('All contacts and their related data have been cleared.')
     } catch (error) {
       console.error('Failed to clear all contacts:', error)
@@ -168,6 +179,7 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
+
   const handleClearChatbotRules = async () => {
     if (
       !confirm(
@@ -199,6 +211,7 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
+
   const handleClearQuickReplies = async () => {
     if (
       !confirm(
@@ -230,6 +243,7 @@ const PageSettings: React.FC = () => {
       setIsCleaning(false)
     }
   }
+
   const handleClearStatusHistory = async () => {
     if (
       !confirm(
@@ -273,6 +287,15 @@ const PageSettings: React.FC = () => {
           icon: 'tabler:tags',
           onClick: openManageLabels,
         },
+        // ++ START: ADDED - New settings item to open the Custom Fields modal.
+        {
+          label: 'Manage Custom Fields',
+          description:
+            'Create, edit, and manage custom data fields for your contacts.',
+          icon: 'tabler:list-details',
+          onClick: openManageCustomFields,
+        },
+        // ++ END: ADDED
       ],
     },
     {
@@ -317,7 +340,7 @@ const PageSettings: React.FC = () => {
             </Card>
           ))}
 
-          {/* ++ START: ADDED - New "Data & Storage" Card */}
+          {/* Data & Storage Card */}
           <Card withBorder radius="md">
             <Stack gap="xs">
               <Title order={4}>Data & Storage Management</Title>
@@ -343,7 +366,6 @@ const PageSettings: React.FC = () => {
               </Stack>
             </Stack>
           </Card>
-          {/* ++ END: ADDED */}
 
           {/* Danger Zone Card */}
           <Card
@@ -418,7 +440,6 @@ const PageSettings: React.FC = () => {
           </Card>
         </Stack>
       </LayoutPage>
-
       {/* RENDER ALL MODALS */}
       <ModalAiSettings opened={aiSettingsOpened} onClose={closeAiSettings} />
       <ModalBackupRestore
@@ -429,10 +450,14 @@ const PageSettings: React.FC = () => {
         opened={manageLabelsOpened}
         onClose={closeManageLabels}
       />
-      {/* ++ ADDED: Render the new modal. */}
       <ModalExportSettings
         opened={exportSettingsOpened}
         onClose={closeExportSettings}
+      />
+      {/* ++ ADDED: Render the new modal for managing custom fields. */}
+      <ModalCustomField
+        opened={manageCustomFieldsOpened}
+        onClose={closeManageCustomFields}
       />
     </>
   )
