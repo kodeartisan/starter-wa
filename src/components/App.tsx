@@ -40,6 +40,7 @@ import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
 import PageSettings from './Pages/Settings/PageSettings'
 import PageStatus from './Pages/Status/PageStatus'
+import PageTools from './Pages/Tools/PageTools'
 import FirstTimeTour from './Tour/FirstTimeTour'
 
 const App: React.FC = () => {
@@ -200,6 +201,11 @@ const App: React.FC = () => {
               <Icon icon="tabler:eye" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+          <Tabs.Tab value={Page.TOOL} className={classes.tab}>
+            <Tooltip label="Tools">
+              <Icon icon="tabler:tools" color="white" fontSize={26} />
+            </Tooltip>
+          </Tabs.Tab>
           <Tabs.Tab value={Page.SETTING} className={classes.tab}>
             <Tooltip label="Settings">
               <Icon icon="tabler:settings" color="white" fontSize={26} />
@@ -272,6 +278,9 @@ const App: React.FC = () => {
       </Tabs.Panel>
       <Tabs.Panel value={Page.PROFILE}>
         <PageProfile />
+      </Tabs.Panel>
+      <Tabs.Panel value={Page.TOOL}>
+        <PageTools />
       </Tabs.Panel>
       <Tabs.Panel value={Page.SETTING}>
         <PageSettings />
