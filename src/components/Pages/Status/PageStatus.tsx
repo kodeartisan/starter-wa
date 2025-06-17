@@ -1,3 +1,4 @@
+// src/components/Pages/Status/PageStatus.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Status as StatusState, StatusType } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
@@ -30,7 +31,6 @@ const PageStatus: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<UserStatus | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const statusScheduler = useStatusScheduler()
-
   const dataQuery = useDataQuery<UserStatus>({
     table: db.userStatuses,
     initialPageSize: 10,
@@ -51,10 +51,11 @@ const PageStatus: React.FC = () => {
   const handleDelete = async (statusId: number) => {
     const statusToDelete = await db.userStatuses.get(statusId)
     if (!statusToDelete) return
-
     if (
       confirm(
-        `Are you sure you want to delete this status: "${statusToDelete.name || 'Unnamed Status'}"?`,
+        `Are you sure you want to delete this status: "${
+          statusToDelete.name || 'Unnamed Status'
+        }"?`,
       )
     ) {
       setIsLoading(true)
@@ -69,7 +70,6 @@ const PageStatus: React.FC = () => {
             await db.media.delete(fileId)
           }
         }
-
         await dataQuery._delete(statusId)
       } catch (error) {
         console.error('Failed to delete status:', error)
@@ -118,12 +118,32 @@ const PageStatus: React.FC = () => {
     {
       accessor: 'name',
       title: 'Name',
+      // ++ START: MODIFIED - Added a repeat icon next to the status name for clarity.
       render: (status) => (
-        <Text truncate>
-          {status.name ||
-            (status.type === StatusType.TEXT ? 'Text Status' : 'Media Status')}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text truncate>
+            {status.name ||
+              (status.type === StatusType.TEXT
+                ? 'Text Status'
+                : 'Media Status')}
+          </Text>
+          {/* This condition checks if the status is set to repeat and displays an icon. */}
+          {status.repeat && status.repeat !== 'NONE' && (
+            <Tooltip
+              label={`Repeats ${status.repeat.toLowerCase()}`}
+              withArrow
+              position="top"
+            >
+              <Icon
+                icon="tabler:repeat"
+                style={{ color: 'var(--mantine-color-dimmed)' }}
+                fontSize={16}
+              />
+            </Tooltip>
+          )}
+        </Group>
       ),
+      // ++ END: MODIFIED
       sortable: true,
       width: 180,
     },
@@ -209,13 +229,18 @@ const PageStatus: React.FC = () => {
             status.scheduledAt &&
             status.status === StatusState.SCHEDULER && (
               <Tooltip
-                label={`Scheduled for: ${dayjs(status.scheduledAt).format('DD MMM YYYY, HH:mm')}`}
+                label={`Scheduled for: ${dayjs(status.scheduledAt).format(
+                  'DD MMM YYYY, HH:mm',
+                )}`}
               >
                 <Text size="xs" c="dimmed">
                   <Icon
                     icon="tabler:clock"
                     fontSize={12}
-                    style={{ verticalAlign: 'middle', marginRight: '2px' }}
+                    style={{
+                      verticalAlign: 'middle',
+                      marginRight: '2px',
+                    }}
                   />
                   {dayjs(status.scheduledAt).format('DD/MM HH:mm')}
                 </Text>
@@ -223,7 +248,9 @@ const PageStatus: React.FC = () => {
             )}
           {status.status === StatusState.POSTED && status.postedAt && (
             <Tooltip
-              label={`Posted on: ${dayjs(status.postedAt).format('DD MMM YYYY, HH:mm')}`}
+              label={`Posted on: ${dayjs(status.postedAt).format(
+                'DD MMM YYYY, HH:mm',
+              )}`}
             >
               <Text size="xs" c="dimmed">
                 <Icon
