@@ -52,8 +52,8 @@ export interface Label {
   show: number
   custom: number
   numbers?: any[]
-  color?: string // ++ ADDED: For label color coding
-  group?: string // ++ ADDED: For grouping labels
+  color?: string
+  group?: string
 }
 
 export interface QuickReply {
@@ -96,8 +96,16 @@ export interface UserStatus {
   isScheduled?: boolean
   scheduledAt?: Date | null
   postedAt?: Date | null
-  // ++ START: ADDED - New field for status repetition.
-  repeat?: 'NONE' | 'DAILY' | 'WEEKLY' // ++ END: ADDED
+  // ++ START: MODIFIED - The 'repeat' field is now an object to support custom schedules.
+  // It holds the type of repetition and an optional configuration object for 'CUSTOM' types.
+  repeat?: {
+    type: 'NONE' | 'DAILY' | 'WEEKLY' | 'CUSTOM' | string
+    config?: {
+      days?: number[] // For days of the week (0=Sun, 1=Mon, ...)
+      dayOfMonth?: number | null // For day of the month
+    }
+  } | null
+  // ++ END: MODIFIED
 }
 
 export interface ContactNote {
@@ -132,16 +140,15 @@ export interface Chatbot {
   type: string
   message: any
   enabled: boolean
-  matchType?: string | null // To control keyword matching logic
-  // ++ START: ADDED - New fields for typing effect and delay.
+  matchType?: string | null
   isTyping?: boolean
-  delay?: number // ++ END: ADDED
+  delay?: number
 }
 
 export interface SegmentRule {
-  id: string // Unique ID for React keys
+  id: string
   type: 'label' | 'customField' | 'task'
-  sourceId: string | string[] // Can be a single ID (for customField) or an array of IDs (for label)
+  sourceId: string | string[]
   sourceName: string
   operator: string
   value?: any
@@ -153,8 +160,6 @@ export interface Segment {
   description?: string
   rules: SegmentRule[]
 }
-
-// ++ ADDED: Interface for saved recipient lists.
 export interface RecipientList {
   id: number
   name: string
@@ -178,7 +183,6 @@ const db = new Dexie(packageJson.name) as Dexie & {
   contactTasks: EntityTable<ContactTask, 'id'>
   chatbot: EntityTable<Chatbot, 'id'>
   segments: EntityTable<Segment, 'id'>
-  // ++ ADDED: recipientLists table to the Dexie interface.
   recipientLists: EntityTable<RecipientList, 'id'>
 }
 
@@ -194,16 +198,15 @@ db.version(1).stores({
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
-  // ++ START: MODIFIED - Added 'repeat' to the userStatuses index for querying.
+  // ++ START: MODIFIED - The 'repeat' field in the index remains, Dexie will handle object storage.
   userStatuses:
-    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat', // ++ END: MODIFIED
+    '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat',
+  // ++ END: MODIFIED
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
   contactTasks: '++id, contactId, isCompleted, createdAt',
-  // ++ START: MODIFIED - Added isTyping and delay to the chatbot table index.
-  chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords', // ++ END: MODIFIED
+  chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords',
   segments: '++id, name',
-  // ++ ADDED: schema for the new recipientLists table.
   recipientLists: '++id, name, createdAt',
 })
 

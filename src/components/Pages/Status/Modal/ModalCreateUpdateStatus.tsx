@@ -5,23 +5,29 @@ import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
 import db, { type UserStatus } from '@/libs/db'
 import { Icon } from '@iconify/react'
+// ++ START: MODIFIED - Import MultiSelect and NumberInput for custom schedule UI.
 import {
   Button,
   ColorInput,
   Grid,
   Group,
   LoadingOverlay,
+  MultiSelect,
+  NumberInput,
   Radio,
+  ScrollArea,
   Select,
   Stack,
   Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
-import { useForm } from '@mantine/form' // yupResolver removed
+// ++ END: MODIFIED
+import { useForm } from '@mantine/form'
 import { addMinutes, isFuture } from 'date-fns'
-import _ from 'lodash' // Import lodash
+import _ from 'lodash'
 import React, { useEffect, useState } from 'react'
+import { When } from 'react-if'
 
 interface Props {
   opened: boolean
@@ -35,8 +41,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
-
   const form = useForm({
+    // ++ START: MODIFIED - Update initial form values for the new 'repeat' object structure.
     initialValues: {
       name: '',
       type: StatusType.TEXT,
@@ -45,14 +51,19 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       file: null as File | null,
       backgroundColor: '#008069',
       font: 1,
-      // ++ START: ADDED - Add 'repeat' to initial form values.
-      repeat: 'NONE' as 'NONE' | 'DAILY' | 'WEEKLY',
-      // ++ END: ADDED
+      repeat: {
+        type: 'NONE' as 'NONE' | 'DAILY' | 'WEEKLY' | 'CUSTOM',
+        config: {
+          days: [] as number[],
+          dayOfMonth: null as number | null,
+        },
+      },
       scheduler: {
         enabled: false,
         scheduledAt: addMinutes(new Date(), 5),
       },
     },
+    // ++ END: MODIFIED
     validate: {
       type: (value) => (_.isEmpty(value) ? 'Status type is required' : null),
       text: (value, values) =>
@@ -68,12 +79,29 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         return null
       },
+      // ++ START: ADDED - Validation for custom repeat configuration.
+      repeat: {
+        config: {
+          days: (value, values) => {
+            if (
+              values.repeat.type === 'CUSTOM' &&
+              _.isEmpty(value) &&
+              !values.repeat.config.dayOfMonth
+            ) {
+              return 'For custom repeat, please select days or a date.'
+            }
+            return null
+          },
+        },
+      },
+      // ++ END: ADDED
     },
   })
 
   useEffect(() => {
     if (opened) {
       if (data) {
+        // ++ START: MODIFIED - Populate the form with the new 'repeat' object structure.
         form.setValues({
           name: data.name || '',
           type: data.type,
@@ -85,23 +113,29 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           file: null, // File is reset, user must re-upload if changing
           backgroundColor: data.backgroundColor || '#008069',
           font: data.font || 1,
-          // ++ START: ADDED - Populate 'repeat' field from existing data or default to 'NONE'.
-          repeat: data.repeat || 'NONE',
-          // ++ END: ADDED
+          //@ts-ignore
+          repeat: data.repeat || {
+            type: 'NONE',
+            config: { days: [], dayOfMonth: null },
+          },
           scheduler: {
             enabled: data.isScheduled || false,
             scheduledAt: data.scheduledAt || addMinutes(new Date(), 5),
           },
         })
+        // ++ END: MODIFIED
       } else {
         form.reset()
         form.setFieldValue('scheduler', {
           enabled: false,
           scheduledAt: addMinutes(new Date(), 5),
         })
-        // ++ START: ADDED - Ensure 'repeat' is reset for new entries.
-        form.setFieldValue('repeat', 'NONE')
-        // ++ END: ADDED
+        // ++ START: MODIFIED - Ensure 'repeat' object is fully reset for new entries.
+        form.setFieldValue('repeat', {
+          type: 'NONE',
+          config: { days: [], dayOfMonth: null },
+        })
+        // ++ END: MODIFIED
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,6 +144,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
+    // ++ START: MODIFIED - Destructure the 'repeat' object from form values.
     const {
       type,
       text,
@@ -119,8 +154,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       backgroundColor,
       font,
       scheduler,
-      repeat, // ++ ADDED - Destructure 'repeat' from form values.
+      repeat,
     } = form.values
+    // ++ END: MODIFIED
 
     let targetDbStatus: string = StatusState.DRAFT
     let isActuallyScheduled = false
@@ -145,6 +181,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       }
     }
 
+    // ++ START: MODIFIED - Include the 'repeat' object in the payload.
+    // If scheduling is disabled, the repeat type is forced to 'NONE'.
     let statusPayload: Omit<
       UserStatus,
       'id' | 'createdAt' | 'status' | 'postedAt'
@@ -160,10 +198,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       font: type === StatusType.TEXT ? font : undefined,
       isScheduled: isActuallyScheduled,
       scheduledAt: actualScheduledAt,
-      // ++ START: ADDED - Include 'repeat' in the payload. Only allow repeat if scheduling is enabled.
-      repeat: scheduler.enabled ? repeat : 'NONE',
-      // ++ END: ADDED
+      repeat: scheduler.enabled ? repeat : { type: 'NONE' },
     }
+    // ++ END: MODIFIED
 
     let mediaFileId: number | undefined = undefined
 
@@ -210,7 +247,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         if (targetDbStatus === StatusState.POSTED)
           updateData.postedAt = new Date()
-
         await db.userStatuses.update(data.id, updateData)
 
         if (
@@ -238,7 +274,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
         })
-
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
@@ -271,7 +306,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       form.values.scheduler.enabled &&
       form.values.scheduler.scheduledAt &&
       isFuture(form.values.scheduler.scheduledAt)
-
     if (isScheduledForFuture) {
       return data && data.status === StatusState.POSTED
         ? 'Schedule Again'
@@ -293,145 +327,195 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       withCloseButton
     >
       <LoadingOverlay visible={isSubmitting} />
-      <Grid>
-        <Grid.Col span={12}>
-          <Stack>
-            <TextInput
-              label="Status Name"
-              placeholder="e.g., Morning Update"
-              {...form.getInputProps('name')}
-            />
-            <Radio.Group
-              label={<Text fw={500}>Status Type</Text>}
-              {...form.getInputProps('type')}
-              withAsterisk
-            >
-              <Group mt="xs">
-                <Radio
-                  value={StatusType.TEXT}
-                  label={
-                    <Group gap="xs" wrap="nowrap">
-                      <Icon icon="tabler:file-text" fontSize={20} />
-                      <Text>Text</Text>
-                    </Group>
-                  }
-                />
-                <Radio
-                  value={StatusType.IMAGE}
-                  label={
-                    <Group gap="xs" wrap="nowrap">
-                      <Icon icon="tabler:photo" fontSize={20} />
-                      <Text>Image</Text>
-                    </Group>
-                  }
-                />
-                <Radio
-                  value={StatusType.VIDEO}
-                  label={
-                    <Group gap="xs" wrap="nowrap">
-                      <Icon icon="tabler:video" fontSize={20} />
-                      <Text>Video</Text>
-                    </Group>
-                  }
-                />
-              </Group>
-            </Radio.Group>
-            {form.values.type === StatusType.TEXT && (
-              <>
-                <Textarea
-                  label="Text"
-                  placeholder="What's on your mind?"
-                  autosize
-                  minRows={4}
-                  {...form.getInputProps('text')}
-                />
-                <ColorInput
-                  label="Background Color"
-                  placeholder="Choose color"
-                  format="hex"
-                  {...form.getInputProps('backgroundColor')}
-                />
-                <Select
-                  label="Font Style"
-                  placeholder="Select font"
-                  data={fontOptions}
-                  {...form.getInputProps('font')}
-                  value={form.values.font?.toString()} // Ensure value is string for Select
-                  onChange={(value) =>
-                    form.setFieldValue('font', value ? parseInt(value) : 0)
-                  }
-                />
-              </>
-            )}
-            {(form.values.type === StatusType.IMAGE ||
-              form.values.type === StatusType.VIDEO) && (
-              <>
-                <Upload
-                  type={
-                    form.values.type === StatusType.IMAGE ? 'image' : 'video'
-                  }
-                  value={form.values.file}
-                  onDrop={(droppedFile) =>
-                    form.setFieldValue('file', droppedFile)
-                  }
-                />
-                {form.errors.file && (
-                  <Text c="red" size="sm">
-                    {form.errors.file}
-                  </Text>
-                )}
-                <Textarea
-                  label="Caption (Optional)"
-                  placeholder="Add a caption..."
-                  autosize
-                  minRows={2}
-                  {...form.getInputProps('caption')}
-                />
-              </>
-            )}
-            <InputSendLater form={form} />
-            {/* ++ START: ADDED - Add the repeat schedule select input, visible only when scheduling is enabled. */}
-            {form.values.scheduler.enabled && (
-              <Select
-                label="Repeat Schedule"
-                description="Automatically re-post this status after it's sent."
-                data={[
-                  { value: 'NONE', label: 'Do not repeat' },
-                  { value: 'DAILY', label: 'Repeat Daily' },
-                  { value: 'WEEKLY', label: 'Repeat Weekly' },
-                ]}
-                {...form.getInputProps('repeat')}
+      <ScrollArea h={650}>
+        <Grid>
+          <Grid.Col span={12}>
+            <Stack>
+              <TextInput
+                label="Status Name"
+                placeholder="e.g., Morning Update"
+                {...form.getInputProps('name')}
               />
-            )}
-            {/* ++ END: ADDED */}
-          </Stack>
-        </Grid.Col>
-      </Grid>
-      <Group justify="flex-end" mt="xl">
-        <Button
-          onClick={() => handleSubmit(false)}
-          loading={isSubmitting}
-          disabled={isSubmitting}
-        >
-          {data
-            ? form.values.scheduler.enabled &&
-              isFuture(form.values.scheduler.scheduledAt!)
-              ? 'Update Schedule'
-              : 'Update Draft'
-            : form.values.scheduler.enabled &&
+              <Radio.Group
+                label={<Text fw={500}>Status Type</Text>}
+                {...form.getInputProps('type')}
+                withAsterisk
+              >
+                <Group mt="xs">
+                  <Radio
+                    value={StatusType.TEXT}
+                    label={
+                      <Group gap="xs" wrap="nowrap">
+                        <Icon icon="tabler:file-text" fontSize={20} />
+                        <Text>Text</Text>
+                      </Group>
+                    }
+                  />
+                  <Radio
+                    value={StatusType.IMAGE}
+                    label={
+                      <Group gap="xs" wrap="nowrap">
+                        <Icon icon="tabler:photo" fontSize={20} />
+                        <Text>Image</Text>
+                      </Group>
+                    }
+                  />
+                  <Radio
+                    value={StatusType.VIDEO}
+                    label={
+                      <Group gap="xs" wrap="nowrap">
+                        <Icon icon="tabler:video" fontSize={20} />
+                        <Text>Video</Text>
+                      </Group>
+                    }
+                  />
+                </Group>
+              </Radio.Group>
+
+              {form.values.type === StatusType.TEXT && (
+                <>
+                  <Textarea
+                    label="Text"
+                    placeholder="What's on your mind?"
+                    autosize
+                    minRows={4}
+                    {...form.getInputProps('text')}
+                  />
+                  <ColorInput
+                    label="Background Color"
+                    placeholder="Choose color"
+                    format="hex"
+                    {...form.getInputProps('backgroundColor')}
+                  />
+                  <Select
+                    label="Font Style"
+                    placeholder="Select font"
+                    data={fontOptions}
+                    {...form.getInputProps('font')}
+                    value={form.values.font?.toString()} // Ensure value is string for Select
+                    onChange={(value) =>
+                      form.setFieldValue('font', value ? parseInt(value) : 0)
+                    }
+                  />
+                </>
+              )}
+
+              {(form.values.type === StatusType.IMAGE ||
+                form.values.type === StatusType.VIDEO) && (
+                <>
+                  <Upload
+                    type={
+                      form.values.type === StatusType.IMAGE ? 'image' : 'video'
+                    }
+                    value={form.values.file}
+                    onDrop={(droppedFile) =>
+                      form.setFieldValue('file', droppedFile)
+                    }
+                  />
+                  {form.errors.file && (
+                    <Text c="red" size="sm">
+                      {form.errors.file}
+                    </Text>
+                  )}
+                  <Textarea
+                    label="Caption (Optional)"
+                    placeholder="Add a caption..."
+                    autosize
+                    minRows={2}
+                    {...form.getInputProps('caption')}
+                  />
+                </>
+              )}
+
+              <InputSendLater form={form} />
+
+              {/* ++ START: MODIFIED - The repeat schedule UI is now more advanced. */}
+              <When condition={form.values.scheduler.enabled}>
+                <Select
+                  label="Repeat Schedule"
+                  description="Automatically re-post this status after it's sent."
+                  data={[
+                    { value: 'NONE', label: 'Do not repeat' },
+                    { value: 'DAILY', label: 'Repeat Daily' },
+                    { value: 'WEEKLY', label: 'Repeat Weekly' },
+                    { value: 'CUSTOM', label: 'Custom Repeat...' },
+                  ]}
+                  {...form.getInputProps('repeat.type')}
+                />
+                <When condition={form.values.repeat.type === 'CUSTOM'}>
+                  <Stack
+                    gap="sm"
+                    p="md"
+                    style={{
+                      border: '1px solid var(--mantine-color-gray-3)',
+                      borderRadius: 'var(--mantine-radius-md)',
+                    }}
+                  >
+                    <MultiSelect
+                      label="Repeat on specific days of the week"
+                      placeholder="e.g., Monday, Friday"
+                      data={[
+                        { value: '1', label: 'Monday' },
+                        { value: '2', label: 'Tuesday' },
+                        { value: '3', label: 'Wednesday' },
+                        { value: '4', label: 'Thursday' },
+                        { value: '5', label: 'Friday' },
+                        { value: '6', label: 'Saturday' },
+                        { value: '0', label: 'Sunday' },
+                      ]}
+                      {...form.getInputProps('repeat.config.days')}
+                      onChange={(values) =>
+                        form.setFieldValue(
+                          'repeat.config.days',
+                          values.map(Number),
+                        )
+                      }
+                      clearable
+                    />
+                    <Text size="sm" ta="center" c="dimmed">
+                      OR
+                    </Text>
+                    <NumberInput
+                      label="Repeat on a specific day of the month"
+                      placeholder="e.g., 15"
+                      min={1}
+                      max={31}
+                      {...form.getInputProps('repeat.config.dayOfMonth')}
+                      error={form.errors['repeat.config.days']}
+                    />
+                  </Stack>
+                </When>
+              </When>
+              {/* ++ END: MODIFIED */}
+            </Stack>
+          </Grid.Col>
+        </Grid>
+        <Group justify="flex-end" mt="xl">
+          <Button
+            onClick={() => handleSubmit(false)}
+            loading={isSubmitting}
+            disabled={isSubmitting}
+          >
+            {data
+              ? form.values.scheduler.enabled &&
                 isFuture(form.values.scheduler.scheduledAt!)
-              ? 'Save Schedule'
-              : 'Save Draft'}
-        </Button>
-        <Button
-          onClick={() => handleSubmit(true)}
-          loading={isSubmitting}
-          disabled={isSubmitting}
-          color="green"
-        >
-          {getSubmitButtonLabel()}
-        </Button>
-      </Group>
+                ? 'Update Schedule'
+                : 'Update Draft'
+              : form.values.scheduler.enabled &&
+                  isFuture(form.values.scheduler.scheduledAt!)
+                ? 'Save Schedule'
+                : 'Save Draft'}
+          </Button>
+          <Button
+            onClick={() => handleSubmit(true)}
+            loading={isSubmitting}
+            disabled={isSubmitting}
+            color="green"
+          >
+            {getSubmitButtonLabel()}
+          </Button>
+        </Group>
+      </ScrollArea>
     </Modal>
   )
 }

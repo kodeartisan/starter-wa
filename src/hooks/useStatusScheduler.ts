@@ -22,9 +22,7 @@ const useStatusScheduler = () => {
     if (isProcessing.current) {
       return
     }
-
     const now = new Date()
-
     const dueScheduled = await db.userStatuses
       .where('status')
       .equals(StatusState.SCHEDULER)
@@ -34,13 +32,11 @@ const useStatusScheduler = () => {
           dayjs(status.scheduledAt).isSame(now),
       )
       .modify({ status: StatusState.PENDING })
-
     if (dueScheduled > 0) {
       console.log(
         `StatusScheduler: Found ${dueScheduled} scheduled statuses due. Changed to PENDING.`,
       )
     }
-
     await init()
   }
 
@@ -54,6 +50,7 @@ const useStatusScheduler = () => {
         .where('status')
         .equals(StatusState.PENDING)
         .first()
+
       if (!statusToPost) {
         isProcessing.current = false
         return
@@ -65,10 +62,68 @@ const useStatusScheduler = () => {
     }
   }
 
+  // ++ START: ADDED - New helper function to calculate the next schedule date.
+  /**
+   * @description Calculates the next schedule date based on the repeat configuration.
+   * @param {UserStatus['repeat']} repeatConfig - The repeat configuration object.
+   * @returns {Date | null} The next scheduled date or null if not applicable.
+   */
+  const calculateNextScheduleDate = (
+    repeatConfig: UserStatus['repeat'],
+  ): Date | null => {
+    if (!repeatConfig || repeatConfig.type === 'NONE') {
+      return null
+    }
+
+    const now = dayjs()
+    const { type, config } = repeatConfig
+
+    switch (type) {
+      case 'DAILY':
+        return now.add(1, 'day').toDate()
+      case 'WEEKLY':
+        return now.add(7, 'days').toDate()
+      case 'CUSTOM': {
+        if (!config || (_.isEmpty(config.days) && !config.dayOfMonth)) {
+          return null
+        }
+
+        const candidateDates: dayjs.Dayjs[] = []
+
+        // Handle day of the month repeats
+        if (config.dayOfMonth) {
+          let nextDate = now.date(config.dayOfMonth)
+          if (nextDate.isBefore(now, 'day')) {
+            nextDate = nextDate.add(1, 'month')
+          }
+          candidateDates.push(nextDate)
+        }
+
+        // Handle day of the week repeats
+        if (config.days && config.days.length > 0) {
+          config.days.forEach((day) => {
+            let nextDate = now.day(day)
+            if (nextDate.isBefore(now, 'day')) {
+              nextDate = nextDate.add(1, 'week')
+            }
+            candidateDates.push(nextDate)
+          })
+        }
+
+        // Find the earliest future date from the candidates
+        if (candidateDates.length === 0) return null
+        candidateDates.sort((a, b) => a.valueOf() - b.valueOf())
+        return candidateDates[0].toDate()
+      }
+      default:
+        return null
+    }
+  }
+  // ++ END: ADDED
+
   const postStatus = async (status: UserStatus) => {
     try {
       await db.userStatuses.update(status.id, { status: StatusState.RUNNING })
-
       await delay(generateRandomDelay(1000, 3000))
 
       let result: any
@@ -93,7 +148,6 @@ const useStatusScheduler = () => {
           )
         }
         const caption = (status.message as { caption?: string })?.caption
-
         if (status.type === StatusType.IMAGE) {
           result = await wa.status.sendImageStatus(media.file, { caption })
         } else {
@@ -117,42 +171,28 @@ const useStatusScheduler = () => {
           postedAt: new Date(),
         })
 
-        // ++ START: ADDED - Logic to handle repeating statuses.
-        // After a status is successfully posted, check if it needs to be repeated.
-        if (status.repeat && status.repeat !== 'NONE') {
-          // Create a deep clone of the original status, but remove the database ID
-          // so a new record will be created.
+        // ++ START: MODIFIED - The repeat logic now uses the new helper function.
+        const nextScheduleDate = calculateNextScheduleDate(status.repeat)
+
+        if (nextScheduleDate) {
           const newStatusData = _.cloneDeep(status)
           delete newStatusData.id
 
-          let nextScheduleDate: Date | null = null
-
-          // Calculate the next schedule date based on the repeat setting.
-          if (status.repeat === 'DAILY') {
-            nextScheduleDate = dayjs().add(1, 'day').toDate()
-          } else if (status.repeat === 'WEEKLY') {
-            nextScheduleDate = dayjs().add(7, 'days').toDate()
+          const repeatedStatus: UserStatus = {
+            ...newStatusData,
+            isScheduled: true,
+            scheduledAt: nextScheduleDate,
+            status: StatusState.SCHEDULER,
+            postedAt: null,
+            createdAt: new Date(),
           }
 
-          if (nextScheduleDate) {
-            // Prepare the new status object for insertion into the database.
-            const repeatedStatus: UserStatus = {
-              ...newStatusData,
-              isScheduled: true,
-              scheduledAt: nextScheduleDate,
-              status: StatusState.SCHEDULER, // Set the new status to 'SCHEDULER'.
-              postedAt: null, // Reset the postedAt timestamp.
-              createdAt: new Date(), // Set a new creation date.
-            }
-
-            // Add the new, rescheduled status to the database.
-            await db.userStatuses.add(repeatedStatus)
-            console.log(
-              `StatusScheduler: Repeated status ID ${status.id}. New scheduled post created for ${nextScheduleDate}.`,
-            )
-          }
+          await db.userStatuses.add(repeatedStatus)
+          console.log(
+            `StatusScheduler: Repeated status ID ${status.id}. New scheduled post created for ${nextScheduleDate}.`,
+          )
         }
-        // ++ END: ADDED
+        // ++ END: MODIFIED
       } else {
         throw new Error(
           `Failed to post status ID ${status.id}: ${
@@ -182,7 +222,6 @@ const useStatusScheduler = () => {
         isScheduled: false,
         scheduledAt: null,
       })
-
     if (updated > 0) {
     } else {
       console.log(

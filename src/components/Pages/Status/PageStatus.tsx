@@ -31,6 +31,7 @@ const PageStatus: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<UserStatus | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const statusScheduler = useStatusScheduler()
+
   const dataQuery = useDataQuery<UserStatus>({
     table: db.userStatuses,
     initialPageSize: 10,
@@ -51,6 +52,7 @@ const PageStatus: React.FC = () => {
   const handleDelete = async (statusId: number) => {
     const statusToDelete = await db.userStatuses.get(statusId)
     if (!statusToDelete) return
+
     if (
       confirm(
         `Are you sure you want to delete this status: "${
@@ -118,7 +120,7 @@ const PageStatus: React.FC = () => {
     {
       accessor: 'name',
       title: 'Name',
-      // ++ START: MODIFIED - Added a repeat icon next to the status name for clarity.
+      // ++ START: MODIFIED - The tooltip now provides a more descriptive label for custom repeats.
       render: (status) => (
         <Group gap="xs" wrap="nowrap">
           <Text truncate>
@@ -127,10 +129,13 @@ const PageStatus: React.FC = () => {
                 ? 'Text Status'
                 : 'Media Status')}
           </Text>
-          {/* This condition checks if the status is set to repeat and displays an icon. */}
-          {status.repeat && status.repeat !== 'NONE' && (
+          {status.repeat && status.repeat.type !== 'NONE' && (
             <Tooltip
-              label={`Repeats ${status.repeat.toLowerCase()}`}
+              label={`Repeats ${
+                status.repeat.type === 'CUSTOM'
+                  ? 'on a custom schedule'
+                  : status.repeat.type.toLowerCase()
+              }`}
               withArrow
               position="top"
             >
@@ -256,7 +261,10 @@ const PageStatus: React.FC = () => {
                 <Icon
                   icon="tabler:circle-check"
                   fontSize={12}
-                  style={{ verticalAlign: 'middle', marginRight: '2px' }}
+                  style={{
+                    verticalAlign: 'middle',
+                    marginRight: '2px',
+                  }}
                 />
                 {dayjs(status.postedAt).format('DD/MM HH:mm')}
               </Text>
