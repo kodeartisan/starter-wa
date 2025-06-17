@@ -6,16 +6,7 @@ import useWindowMessage from '@/hooks/useWindowMessage'
 import seed from '@/libs/seed'
 import { useAppStore } from '@/stores/app'
 import { Icon } from '@iconify/react'
-import {
-  Box,
-  Group,
-  Menu,
-  Paper,
-  Stack,
-  Tabs,
-  Text,
-  Tooltip,
-} from '@mantine/core'
+import { Box, Group, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useStorage } from '@plasmohq/storage/hook'
 import React, { useEffect, useState } from 'react'
@@ -30,12 +21,10 @@ import ModalUpgrade from './Modal/ModalUpgrade'
 import PageBroadcast from './Pages/Broadcast/PageBroadcast'
 import PageChatbot from './Pages/Chatbot/PageChatbot'
 import PageDashboard from './Pages/Dashboard/PageDashboard'
-import ModalDirectChat from './Pages/DirectChat/ModalDirectChat'
 import PageExport from './Pages/Export/PageExport'
 import PageFaq from './Pages/Faq/PageFaq'
 import PageContactInfo from './Pages/MyContact/PageContactInfo'
 import PageMyContact from './Pages/MyContact/PageMyContact'
-import PagePrivacy from './Pages/Privacy/PagePrivacy'
 import PageProfile from './Pages/Profile/PageProfile'
 import PageQuickReply from './Pages/QuickReply/PageQuickReply'
 import PageSettings from './Pages/Settings/PageSettings'
@@ -50,7 +39,7 @@ const App: React.FC = () => {
   const license = useLicense()
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
-  const [showModalDirectChat, modalDirectChat] = useDisclosure(false)
+  // REMOVED: The state for ModalDirectChat is now managed within PageTools.tsx.
 
   // The default active tab is now the Dashboard.
   const [activeTab, setActiveTab] = useState<string | null>(null)
@@ -66,6 +55,7 @@ const App: React.FC = () => {
     const {
       data: { action, body },
     } = event
+
     switch (action) {
       case Action.Window.READY:
         setIsReady(true)
@@ -123,10 +113,8 @@ const App: React.FC = () => {
       modalActivation.toggle()
       return
     }
-    if (Page.DIRECT_CHAT === value) {
-      modalDirectChat.toggle()
-      return
-    }
+    // REMOVED: The check for Page.DIRECT_CHAT is no longer needed here.
+    // Navigation to this feature is handled within the Tools page.
     setActiveTab(value)
   }
 
@@ -157,21 +145,21 @@ const App: React.FC = () => {
               <Icon icon="tabler:home" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
             <Tooltip label="Broadcast">
               <Icon icon="tabler:broadcast" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.STATUS} className={classes.tab}>
             <Tooltip label="Status">
               <Icon icon="tabler:history-toggle" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-          <Tabs.Tab value={Page.DIRECT_CHAT} className={classes.tab}>
-            <Tooltip label="Start chatting without saving number">
-              <Icon icon="tabler:message-search" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
+
+          {/* REMOVED: The "Direct Chat" tab is now located under the "Tools" page. */}
+
           <Tabs.Tab value={Page.QUICK_REPLY} className={classes.tab}>
             <Tooltip label="Quick Reply">
               <Icon
@@ -181,37 +169,40 @@ const App: React.FC = () => {
               />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.CHATBOT} className={classes.tab}>
             <Tooltip label="Chatbot / Auto-reply">
               <Icon icon="tabler:robot-face" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.MY_CONTACT} className={classes.tab}>
             <Tooltip label="Contacts">
               <Icon icon="tabler:address-book" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
             <Tooltip label="Export">
               <Icon icon="tabler:database-export" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-          <Tabs.Tab value={Page.PRIVACY} className={classes.tab}>
-            <Tooltip label="Privacy">
-              <Icon icon="tabler:eye" color="white" fontSize={26} />
-            </Tooltip>
-          </Tabs.Tab>
+
+          {/* REMOVED: The "Privacy" tab is now located under the "Tools" page. */}
+
           <Tabs.Tab value={Page.TOOL} className={classes.tab}>
             <Tooltip label="Tools">
               <Icon icon="tabler:tools" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.SETTING} className={classes.tab}>
             <Tooltip label="Settings">
               <Icon icon="tabler:settings" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
         </Box>
+
         <Box>
           <Tabs.Tab value={Page.FAQ} className={classes.tab}>
             <Tooltip label="Faqs">
@@ -223,11 +214,13 @@ const App: React.FC = () => {
               <Icon icon="tabler:crown" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.ACTIVATE} className={classes.tab}>
             <Tooltip label="Activate">
               <Icon icon="tabler:key" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
+
           <Tabs.Tab value={Page.PROFILE} className={classes.tab}>
             <Tooltip label="Profile">
               <Icon
@@ -270,9 +263,9 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
-      <Tabs.Panel value={Page.PRIVACY}>
-        <PagePrivacy />
-      </Tabs.Panel>
+
+      {/* REMOVED: The panel for Page.PRIVACY is no longer needed here. */}
+
       <Tabs.Panel value={Page.FAQ}>
         <PageFaq />
       </Tabs.Panel>
@@ -313,10 +306,9 @@ const App: React.FC = () => {
         opened={showModalActivation}
         onClose={modalActivation.close}
       />
-      <ModalDirectChat
-        opened={showModalDirectChat}
-        onClose={modalDirectChat.close}
-      />
+
+      {/* REMOVED: ModalDirectChat is now managed within PageTools.tsx. */}
+
       <FirstTimeTour opened={tourOpened} onClose={handleTourClose} />
       <BroadcastListener />
       <PrivacyListener />
