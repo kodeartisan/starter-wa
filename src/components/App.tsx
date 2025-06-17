@@ -13,7 +13,6 @@ import React, { useEffect, useState } from 'react'
 import { When } from 'react-if'
 import classes from './App.module.css'
 import BroadcastListener from './Listeners/BroadcastListener'
-import ChatbotListener from './Listeners/ChatbotListener'
 import PrivacyListener from './Listeners/PrivacyListener'
 import StatusListener from './Listeners/StatusListener'
 import ModalActivation from './Modal/ModalActivation'
@@ -313,7 +312,6 @@ const App: React.FC = () => {
       <BroadcastListener />
       <PrivacyListener />
       <StatusListener />
-      <ChatbotListener />
     </>
   )
 }

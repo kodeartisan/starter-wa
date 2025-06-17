@@ -132,16 +132,15 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     // ++ MODIFIED: Destructure new fields from form values.
     const { name, keywords, matchType, isTyping, delay } = form.values
     const messagePayload = getMessage()
-
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
-    // ++ MODIFIED: Include new fields in the payload to be saved.
+    // [MODIFIED] The 'enabled' property now uses a number (1 for true/enabled) to align with the new schema.
     const rulePayload = {
       name,
       keywords,
       type,
       message: messagePayload,
-      enabled: data ? data.enabled : true,
+      enabled: data ? data.enabled : 1,
       matchType,
       isTyping,
       delay,
@@ -150,7 +149,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     if (data && data.id) {
       // Update logic
       await db.chatbot.update(data.id, rulePayload)
-
       const newFileIsSelected =
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||

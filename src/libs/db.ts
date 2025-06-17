@@ -139,7 +139,7 @@ export interface Chatbot {
   keywords: string[]
   type: string
   message: any
-  enabled: boolean
+  enabled: number // [MODIFIED] Changed from boolean to number
   matchType?: string | null
   isTyping?: boolean
   delay?: number

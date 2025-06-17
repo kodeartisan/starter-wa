@@ -1,3 +1,4 @@
+// src/components/Pages/Chatbot/PageChatbot.tsx
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Message } from '@/constants'
@@ -48,13 +49,15 @@ const PageChatbot: React.FC = () => {
     }
   }
 
+  // [MODIFIED] The toggle handler now sets the 'enabled' field to 1 (true) or 0 (false).
   const handleToggleEnable = async (rule: Chatbot) => {
-    await db.chatbot.update(rule.id, { enabled: !rule.enabled })
+    await db.chatbot.update(rule.id, { enabled: rule.enabled ? 0 : 1 })
   }
 
   const renderMessagePreview = (rule: Chatbot) => {
     const { type, message } = rule
     let content = 'No preview available'
+
     if (type === Message.TEXT && typeof message === 'string') {
       content = message
     } else if (
@@ -96,8 +99,9 @@ const PageChatbot: React.FC = () => {
             label={rule.enabled ? 'Rule is Active' : 'Rule is Inactive'}
             position="top"
           >
+            {/* [MODIFIED] Use '!!' to cast the 'enabled' number (0 or 1) to a boolean for the Switch's 'checked' prop. */}
             <Switch
-              checked={rule.enabled}
+              checked={!!rule.enabled}
               onChange={() => handleToggleEnable(rule)}
               aria-label="Toggle rule status"
             />
@@ -182,7 +186,6 @@ const PageChatbot: React.FC = () => {
             Create Rule
           </Button>
         </Group>
-
         <DataTable
           records={dataQuery.data}
           columns={columns}

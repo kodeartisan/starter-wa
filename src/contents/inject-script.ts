@@ -3,6 +3,7 @@ import db from '@/libs/db'
 import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { initInjectScriptRelays } from '@/relays'
+import chatbot from '@/utils/chatbot'
 ///import chatbot from '@/utils/chatbot'
 import { postMessage } from '@/utils/util'
 import type { MsgModel } from '@wppconnect/wa-js/dist/whatsapp'
@@ -39,6 +40,6 @@ const onReady = () => {
   })
 
   WPP.on('chat.new_message', async (message: MsgModel) => {
-    //await chatbot.init(message)
+    chatbot.init(message)
   })
 }
