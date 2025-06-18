@@ -41,8 +41,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
+
   const form = useForm({
-    // ++ START: MODIFIED - Update initial form values for the new 'repeat' object structure.
+    // MODIFIED: The form's initial state for `scheduler.enabled` remains a boolean for the Switch component.
     initialValues: {
       name: '',
       type: StatusType.TEXT,
@@ -63,7 +64,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         scheduledAt: addMinutes(new Date(), 5),
       },
     },
-    // ++ END: MODIFIED
     validate: {
       type: (value) => (_.isEmpty(value) ? 'Status type is required' : null),
       text: (value, values) =>
@@ -79,7 +79,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         return null
       },
-      // ++ START: ADDED - Validation for custom repeat configuration.
       repeat: {
         config: {
           days: (value, values) => {
@@ -94,14 +93,13 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           },
         },
       },
-      // ++ END: ADDED
     },
   })
 
+  // MODIFIED: When loading data for editing, the numeric `isScheduled` from the DB is converted to a boolean.
   useEffect(() => {
     if (opened) {
       if (data) {
-        // ++ START: MODIFIED - Populate the form with the new 'repeat' object structure.
         form.setValues({
           name: data.name || '',
           type: data.type,
@@ -119,32 +117,30 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
             config: { days: [], dayOfMonth: null },
           },
           scheduler: {
-            enabled: data.isScheduled || false,
+            // Convert numeric `isScheduled` to boolean for the form's Switch.
+            enabled: !!data.isScheduled,
             scheduledAt: data.scheduledAt || addMinutes(new Date(), 5),
           },
         })
-        // ++ END: MODIFIED
       } else {
         form.reset()
         form.setFieldValue('scheduler', {
           enabled: false,
           scheduledAt: addMinutes(new Date(), 5),
         })
-        // ++ START: MODIFIED - Ensure 'repeat' object is fully reset for new entries.
         form.setFieldValue('repeat', {
           type: 'NONE',
           config: { days: [], dayOfMonth: null },
         })
-        // ++ END: MODIFIED
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
+  // MODIFIED: On submit, the boolean `isActuallyScheduled` is converted to a number for DB storage.
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
-    // ++ START: MODIFIED - Destructure the 'repeat' object from form values.
     const {
       type,
       text,
@@ -156,10 +152,9 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       scheduler,
       repeat,
     } = form.values
-    // ++ END: MODIFIED
 
     let targetDbStatus: string = StatusState.DRAFT
-    let isActuallyScheduled = false
+    let isActuallyScheduled = scheduler.enabled
     let actualScheduledAt = null
 
     if (
@@ -167,9 +162,10 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       scheduler.scheduledAt &&
       isFuture(scheduler.scheduledAt)
     ) {
-      isActuallyScheduled = true
       actualScheduledAt = scheduler.scheduledAt
       targetDbStatus = StatusState.SCHEDULER
+    } else {
+      isActuallyScheduled = false
     }
 
     if (attemptToPost) {
@@ -181,8 +177,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       }
     }
 
-    // ++ START: MODIFIED - Include the 'repeat' object in the payload.
-    // If scheduling is disabled, the repeat type is forced to 'NONE'.
     let statusPayload: Omit<
       UserStatus,
       'id' | 'createdAt' | 'status' | 'postedAt'
@@ -196,11 +190,11 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       message: '',
       backgroundColor: type === StatusType.TEXT ? backgroundColor : undefined,
       font: type === StatusType.TEXT ? font : undefined,
-      isScheduled: isActuallyScheduled,
+      // Convert the boolean `isActuallyScheduled` to a number (1/0) for the DB.
+      isScheduled: isActuallyScheduled ? 1 : 0,
       scheduledAt: actualScheduledAt,
       repeat: scheduler.enabled ? repeat : { type: 'NONE' },
     }
-    // ++ END: MODIFIED
 
     let mediaFileId: number | undefined = undefined
 
@@ -282,7 +276,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       }
-
       form.reset()
       onClose()
     } catch (error: any) {
@@ -306,6 +299,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       form.values.scheduler.enabled &&
       form.values.scheduler.scheduledAt &&
       isFuture(form.values.scheduler.scheduledAt)
+
     if (isScheduledForFuture) {
       return data && data.status === StatusState.POSTED
         ? 'Schedule Again'
@@ -371,7 +365,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </Group>
               </Radio.Group>
-
               {form.values.type === StatusType.TEXT && (
                 <>
                   <Textarea
@@ -399,7 +392,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
-
               {(form.values.type === StatusType.IMAGE ||
                 form.values.type === StatusType.VIDEO) && (
                 <>
@@ -426,9 +418,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
-
               <InputSendLater form={form} />
-
               {/* ++ START: MODIFIED - The repeat schedule UI is now more advanced. */}
               <When condition={form.values.scheduler.enabled}>
                 <Select
@@ -473,7 +463,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                       clearable
                     />
                     <Text size="sm" ta="center" c="dimmed">
-                      OR
+                      {' '}
+                      OR{' '}
                     </Text>
                     <NumberInput
                       label="Repeat on a specific day of the month"

@@ -44,6 +44,7 @@ import ModalManageSources from './ModalManageSources'
 const defaultValues = {
   name: '',
   numbers: [] as any[],
+  // MODIFIED: The form uses booleans for UI components like Switches.
   isTyping: false,
   scheduler: {
     enabled: false,
@@ -149,7 +150,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const estimatedTime = useMemo(() => {
     const { numbers, delayMin, delayMax } = form.values
     const recipientCount = numbers.length
-
     // Do not show an estimate if there are no recipients or if delay values are invalid.
     if (
       recipientCount === 0 ||
@@ -160,37 +160,31 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     ) {
       return ''
     }
-
     const minSeconds = recipientCount * delayMin
     const maxSeconds = recipientCount * delayMax
-
     // Convert total seconds to the nearest minute for a user-friendly display.
     const minMinutes = Math.round(minSeconds / 60)
     const maxMinutes = Math.round(maxSeconds / 60)
-
     // Handle cases where the total time is very short.
     if (maxMinutes < 1) {
       return 'Less than a minute.'
     }
-
     // If the minimum and maximum times are the same after rounding.
     if (minMinutes === maxMinutes) {
       return `About ${minMinutes} minute${minMinutes > 1 ? 's' : ''}.`
     }
-
     // The default case, providing a time range.
     return `About ${minMinutes} to ${maxMinutes} minutes.`
   }, [form.values.numbers.length, form.values.delayMin, form.values.delayMax])
   // ++ END: ADDED
 
-  // ++ START: MODIFIED - The useEffect now handles both cloning and resending.
+  // MODIFIED: This effect now handles cloning by converting numeric DB values to booleans for the form.
   useEffect(() => {
     const populateForm = async () => {
       if (cloneData) {
         let recipientsToSet: any[] = []
         let nameSuffix = ' (Copy)' // Default for a standard clone.
         const broadcastName = `${cloneData.name || 'Broadcast'}`
-
         // Check if this is a "Resend to Failed" action by looking for a recipients array.
         if (cloneData.recipients && cloneData.recipients.length > 0) {
           recipientsToSet = cloneData.recipients
@@ -210,14 +204,16 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         form.setValues({
           name: `${broadcastName}${nameSuffix}`,
           numbers: recipientsToSet,
-          isTyping: cloneData.isTyping || false,
+          // Convert numeric DB value to boolean for the form's Switch component.
+          isTyping: !!cloneData.isTyping,
           scheduler: {
             enabled: false, // Always reset scheduler for a clone or resend.
             scheduledAt: addMinutes(new Date(), 5),
           },
           delayMin: cloneData.delayMin ? cloneData.delayMin / 1000 : 3,
           delayMax: cloneData.delayMax ? cloneData.delayMax / 1000 : 6,
-          pauseEnabled: cloneData.pauseEnabled || false,
+          // Convert numeric DB value to boolean for the form's Switch component.
+          pauseEnabled: !!cloneData.pauseEnabled,
           pauseAfter: cloneData.pauseAfter || 50,
           pauseDuration: cloneData.pauseDuration || 5,
         })
@@ -273,7 +269,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloneData, opened])
-  // ++ END: MODIFIED
 
   const handleClose = () => {
     form.reset()
@@ -371,6 +366,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     }
   }
 
+  // MODIFIED: The function that proceeds with the broadcast now converts boolean form values to numbers for DB storage.
   const proceedWithBroadcast = async () => {
     if (formHasErrors(form, inputMessageForm)) {
       return
@@ -389,9 +385,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
+
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
+
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -403,6 +401,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
+
       const finalNumbers: { number: string; name: string }[] = numbers
       if (_.isEmpty(finalNumbers)) {
         alert(
@@ -410,6 +409,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         )
         return
       }
+
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -420,22 +420,25 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             name: name.trim() || `Broadcast - ${new Date().toLocaleString()}`,
             type: messageType,
             message: messageContent,
-            isTyping: isTyping,
-            isScheduler: isSchedulerEffectivelyEnabled,
+            // Convert boolean form values to number (1/0) for DB storage.
+            isTyping: isTyping ? 1 : 0,
+            isScheduler: isSchedulerEffectivelyEnabled ? 1 : 0,
             status: broadcastStatus,
             delayMin: delayMin * 1000,
             delayMax: delayMax * 1000,
-            pauseEnabled,
+            pauseEnabled: pauseEnabled ? 1 : 0,
             pauseAfter,
             pauseDuration,
             pausedUntil: null,
           })
+
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
+
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
@@ -450,6 +453,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
+
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             finalNumbers.map((contact) => {
               const isGroupBroadcast = contact.number.includes('@g.us')
@@ -468,6 +472,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               }
             })
           await db.broadcastContacts.bulkAdd(contactsToAdd)
+
           return newBroadcastId
         },
       )
@@ -590,7 +595,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               </Stack>
             </Fieldset>
             <InputSendLater form={form} />
-
             {/* ++ START: ADDED - UI for Broadcast Time Estimator */}
             {/* This block displays the estimated completion time calculated in the `useMemo` hook. */}
             {/* It only renders when there is a valid estimation to show. */}
@@ -618,7 +622,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               </Group>
             )}
             {/* ++ END: ADDED */}
-
             <Group justify="flex-end" mt="lg">
               <Button
                 variant="outline"

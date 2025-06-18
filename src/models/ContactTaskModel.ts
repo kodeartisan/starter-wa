@@ -1,5 +1,4 @@
 // src/models/ContactTaskModel.ts
-
 import db, { type ContactTask } from '@/libs/db'
 import ContactActivityModel from './ContactActivityModel'
 
@@ -19,7 +18,8 @@ const add = async (
         contactId,
         title,
         dueDate,
-        isCompleted: false,
+        // MODIFIED: `isCompleted` is now a number. The default value is 0 (false).
+        isCompleted: 0,
         createdAt: new Date(),
       })
       await ContactActivityModel.add(
@@ -32,13 +32,10 @@ const add = async (
 }
 
 const getByContactId = async (contactId: number) => {
-  return await db.contactTasks
-    .where({ contactId })
-
-    .reverse()
-    .toArray()
+  return await db.contactTasks.where({ contactId }).reverse().toArray()
 }
 
+// MODIFIED: The update function now correctly handles the `isCompleted` field as a number.
 const update = async (
   taskId: number,
   updates: Partial<ContactTask>,

@@ -32,11 +32,13 @@ const useStatusScheduler = () => {
           dayjs(status.scheduledAt).isSame(now),
       )
       .modify({ status: StatusState.PENDING })
+
     if (dueScheduled > 0) {
       console.log(
         `StatusScheduler: Found ${dueScheduled} scheduled statuses due. Changed to PENDING.`,
       )
     }
+
     await init()
   }
 
@@ -55,6 +57,7 @@ const useStatusScheduler = () => {
         isProcessing.current = false
         return
       }
+
       await postStatus(statusToPost)
     } catch (error) {
       console.error('StatusScheduler: Error during init or posting:', error)
@@ -171,28 +174,24 @@ const useStatusScheduler = () => {
           postedAt: new Date(),
         })
 
-        // ++ START: MODIFIED - The repeat logic now uses the new helper function.
+        // MODIFIED: The repeat logic now uses the helper function and sets isScheduled to 1.
         const nextScheduleDate = calculateNextScheduleDate(status.repeat)
-
         if (nextScheduleDate) {
           const newStatusData = _.cloneDeep(status)
           delete newStatusData.id
-
           const repeatedStatus: UserStatus = {
             ...newStatusData,
-            isScheduled: true,
+            isScheduled: 1, // Set to 1 for true
             scheduledAt: nextScheduleDate,
             status: StatusState.SCHEDULER,
             postedAt: null,
             createdAt: new Date(),
           }
-
           await db.userStatuses.add(repeatedStatus)
           console.log(
             `StatusScheduler: Repeated status ID ${status.id}. New scheduled post created for ${nextScheduleDate}.`,
           )
         }
-        // ++ END: MODIFIED
       } else {
         throw new Error(
           `Failed to post status ID ${status.id}: ${
@@ -215,11 +214,12 @@ const useStatusScheduler = () => {
   }
 
   const cancelScheduledStatus = async (statusId: number) => {
+    // MODIFIED: When cancelling, `isScheduled` is set to 0 (false).
     const updated = await db.userStatuses
       .where({ id: statusId, status: StatusState.SCHEDULER })
       .modify({
         status: StatusState.DRAFT,
-        isScheduled: false,
+        isScheduled: 0,
         scheduledAt: null,
       })
     if (updated > 0) {

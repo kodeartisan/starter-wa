@@ -7,14 +7,11 @@ import { delay, generateRandomDelay } from '@/utils/util'
 import type { MsgModel } from '@wppconnect/wa-js/dist/whatsapp'
 
 const init = async (message: MsgModel) => {
-  // Ensure there is a message body to analyze
   if (!message || !message.body) {
     return
   }
   console.log('message', message)
   try {
-    // [MODIFIED] The query now correctly uses { enabled: 1 } to find active chatbot rules,
-    // as the field is now an indexed number.
     const enabledRules = await db.chatbot.where({ enabled: 1 }).toArray()
 
     if (!enabledRules.length) {

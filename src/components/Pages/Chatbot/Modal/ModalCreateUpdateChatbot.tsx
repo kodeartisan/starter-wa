@@ -40,7 +40,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
   } = useInputMessage()
 
   const form = useForm({
-    // ++ MODIFIED: Added `isTyping` and `delay` to the form's initial values.
+    // MODIFIED: The form's initial state uses a boolean for `isTyping` to work with the Switch component.
     initialValues: {
       name: '',
       keywords: [] as string[],
@@ -61,12 +61,14 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     if (opened) {
       if (data) {
         // Edit Mode
-        // ++ MODIFIED: Populate all form fields from the existing data.
+        // MODIFIED: Populate all form fields, converting the numeric `isTyping` from the DB to a boolean for the form.
         form.setValues({
           name: data.name,
           keywords: data.keywords,
           matchType: data.matchType || 'CONTAINS',
-          isTyping: data.isTyping ?? true,
+          // Use `data.isTyping === 1` to correctly set the boolean value for the switch.
+          // The `?? true` provides a default for older records that might not have this field.
+          isTyping: data.isTyping !== undefined ? data.isTyping === 1 : true,
           delay: data.delay ?? 1,
         })
 
@@ -74,7 +76,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         const type = data.type
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -127,22 +128,21 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
 
   const handleSubmit = async () => {
     if (formHasErrors(form, inputMessageForm)) return
-
     const { type } = inputMessageForm.values
-    // ++ MODIFIED: Destructure new fields from form values.
+    // MODIFIED: Destructure `isTyping` (as a boolean) from form values.
     const { name, keywords, matchType, isTyping, delay } = form.values
     const messagePayload = getMessage()
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
-    // [MODIFIED] The 'enabled' property now uses a number (1 for true/enabled) to align with the new schema.
+    // MODIFIED: The payload now converts the `isTyping` boolean to a number (1 or 0) before saving.
     const rulePayload = {
       name,
       keywords,
       type,
       message: messagePayload,
-      enabled: data ? data.enabled : 1,
+      enabled: data ? data.enabled : 1, // `enabled` is already a number
       matchType,
-      isTyping,
+      isTyping: isTyping ? 1 : 0,
       delay,
     }
 
@@ -153,7 +153,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
         (type === Message.FILE && inputMessageForm.values.inputFile.file)
-
       if (isTypeMessageMedia(type) && newFileIsSelected) {
         await db.media
           .where({ parentId: data.id, type: CHATBOT_REPLY_MEDIA_TYPE })
@@ -201,7 +200,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             required
             {...form.getInputProps('matchType')}
           />
-          {/* ++ START: ADDED - New inputs for delay and typing effect. */}
+          {/* MODIFIED: The Switch component uses `type: 'checkbox'` to work with boolean form state. */}
           <Group grow>
             <NumberInput
               label="Delay before reply (seconds)"
@@ -216,7 +215,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
               styles={{ root: { alignSelf: 'flex-end' } }}
             />
           </Group>
-          {/* ++ END: ADDED */}
           <InputMessage form={inputMessageForm} />
           <Group justify="flex-end" mt="md">
             <Button variant="default" onClick={handleClose}>

@@ -16,12 +16,15 @@ export interface Broadcast {
   name?: string | null
   type: string
   message: any
-  isTyping: boolean
-  isScheduler: boolean
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  isTyping: number
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  isScheduler: number
   status: string
   delayMin?: number
   delayMax?: number
-  pauseEnabled?: boolean
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  pauseEnabled?: number
   pauseAfter?: number
   pauseDuration?: number
   pausedUntil?: Date | null
@@ -93,7 +96,8 @@ export interface UserStatus {
   status: string
   backgroundColor?: string
   font?: number
-  isScheduled?: boolean
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  isScheduled?: number
   scheduledAt?: Date | null
   postedAt?: Date | null
   // ++ START: MODIFIED - The 'repeat' field is now an object to support custom schedules.
@@ -128,7 +132,8 @@ export interface ContactTask {
   id: number
   contactId: number
   title: string
-  isCompleted: boolean
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  isCompleted: number
   dueDate?: Date | null
   createdAt: Date
 }
@@ -139,9 +144,10 @@ export interface Chatbot {
   keywords: string[]
   type: string
   message: any
-  enabled: number // [MODIFIED] Changed from boolean to number
+  enabled: number
   matchType?: string | null
-  isTyping?: boolean
+  // MODIFIED: Changed from boolean to number (1 for true, 0 for false) to allow for database indexing.
+  isTyping?: number
   delay?: number
 }
 
@@ -160,6 +166,7 @@ export interface Segment {
   description?: string
   rules: SegmentRule[]
 }
+
 export interface RecipientList {
   id: number
   name: string
@@ -186,8 +193,11 @@ const db = new Dexie(packageJson.name) as Dexie & {
   recipientLists: EntityTable<RecipientList, 'id'>
 }
 
+// NOTE: Dexie cannot index boolean values. Fields intended for use in `where()` clauses
+// have been changed from `boolean` to `number` (0 for false, 1 for true).
 db.version(1).stores({
   media: '++id, parentId, type, name, file, ext',
+  // MODIFIED: All boolean fields are now numbers for indexing.
   broadcasts:
     '++id, name, type, message, isTyping, isScheduler, status, delayMin, delayMax, pauseEnabled, pauseAfter, pauseDuration, pausedUntil',
   broadcastContacts:
@@ -198,13 +208,14 @@ db.version(1).stores({
   contacts: '++id, &number, name',
   customFields: '++id, name, type',
   contactCustomFields: '++id, &[contactId+customFieldId], customFieldId, value',
-  // ++ START: MODIFIED - The 'repeat' field in the index remains, Dexie will handle object storage.
+  // MODIFIED: `isScheduled` is a number for indexing. The 'repeat' field remains, Dexie will handle object storage.
   userStatuses:
     '++id, name, type, createdAt, status, backgroundColor, font, isScheduled, scheduledAt, postedAt, repeat',
-  // ++ END: MODIFIED
   contactNotes: '++id, contactId, createdAt',
   contactActivities: '++id, contactId, createdAt',
+  // MODIFIED: `isCompleted` is a number for indexing.
   contactTasks: '++id, contactId, isCompleted, createdAt',
+  // MODIFIED: `enabled` and `isTyping` are numbers for indexing.
   chatbot: '++id, name, enabled, matchType, isTyping, delay, *keywords',
   segments: '++id, name',
   recipientLists: '++id, name, createdAt',

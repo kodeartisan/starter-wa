@@ -42,8 +42,13 @@ const TabTasks: React.FC<Props> = ({ contactInfo }) => {
     modalHandlers.open()
   }
 
+  // MODIFIED: This function now sends a number (1 for true, 0 for false) to the update method.
   const handleToggleComplete = async (task: ContactTask) => {
-    await ContactTaskModel.update(task.id, { isCompleted: !task.isCompleted })
+    // The `isCompleted` property is a number (0 or 1), so `!task.isCompleted` correctly toggles it
+    // between `true` (from !0) and `false` (from !1). We then convert this boolean back to a number.
+    await ContactTaskModel.update(task.id, {
+      isCompleted: !task.isCompleted ? 1 : 0,
+    })
   }
 
   const handleDelete = async (taskId: number) => {
@@ -75,8 +80,9 @@ const TabTasks: React.FC<Props> = ({ contactInfo }) => {
             >
               <Group justify="space-between">
                 <Group>
+                  {/* MODIFIED: The `checked` prop now uses `!!` to cast the numeric `isCompleted` value (0 or 1) to a boolean. */}
                   <Checkbox
-                    checked={task.isCompleted}
+                    checked={!!task.isCompleted}
                     onChange={() => handleToggleComplete(task)}
                     size="md"
                   />
