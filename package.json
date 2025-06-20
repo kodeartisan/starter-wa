@@ -19,7 +19,6 @@
     "@mantine/dropzone": "^8.0.0",
     "@mantine/form": "^8.0.0",
     "@mantine/hooks": "^8.0.0",
-    "@mantine/notifications": "^8.1.1",
     "@plasmohq/messaging": "^0.7.1",
     "@plasmohq/storage": "^1.15.0",
     "@wppconnect/wa-js": "^3.17.6",

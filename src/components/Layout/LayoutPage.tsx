@@ -1,6 +1,7 @@
 import useLicense from '@/hooks/useLicense'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
+import toast from '@/utils/toast'
 import { closePage } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -15,7 +16,6 @@ import {
   type MantineSpacing,
   type StyleProp,
 } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
 import icon from 'data-base64:../../../assets/icon.png'
 import { When } from 'react-if'
 import packageJson from '../../../package.json'
@@ -63,6 +63,11 @@ const LayoutPage: React.FC<Props> = ({
           px={'md'}
           py={'xs'}
         >
+          <Button
+            onClick={() => {
+              toast.success('oke')
+            }}
+          ></Button>
           <Group gap={6}>
             <img
               width={35}

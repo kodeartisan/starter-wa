@@ -1,4 +1,5 @@
 import App from '@/components/App'
+import ToastContainer from '@/components/Toast/ToastContainer'
 import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
@@ -39,6 +40,7 @@ const Main = () => {
         }
       >
         <App />
+        <ToastContainer />
       </MantineProvider>
     </>
   )
