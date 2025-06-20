@@ -15,6 +15,7 @@ import {
   type MantineSpacing,
   type StyleProp,
 } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 import icon from 'data-base64:../../../assets/icon.png'
 import { When } from 'react-if'
 import packageJson from '../../../package.json'

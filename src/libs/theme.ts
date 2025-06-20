@@ -16,6 +16,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 
 const theme = createTheme({
   colors: {
@@ -44,6 +45,11 @@ const theme = createTheme({
     FileInput: FileInput.extend({
       defaultProps: {
         size: 'md',
+      },
+    }),
+    Notifications: Notifications.extend({
+      defaultProps: {
+        withinPortal: false,
       },
     }),
     Menu: Menu.extend({ defaultProps: { withinPortal: false } }),

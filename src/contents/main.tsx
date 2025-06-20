@@ -3,6 +3,7 @@ import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
 import { MantineProvider } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 import { relayMessage } from '@plasmohq/messaging'
 import type { PlasmoCSConfig, PlasmoGetShadowHostId } from 'plasmo'
 import { useEffect } from 'react'
@@ -37,6 +38,7 @@ const Main = () => {
           undefined
         }
       >
+        <Notifications />
         <App />
       </MantineProvider>
     </>
