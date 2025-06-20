@@ -1,9 +1,8 @@
 // src/components/Pages/Broadcast/Modal/ModalCreateUpdateSegment.tsx
 import Modal from '@/components/Modal/Modal'
 import { Operator } from '@/constants'
-import db, { type Segment, type SegmentRule } from '@/libs/db'
+import db, { type Contact, type Segment, type SegmentRule } from '@/libs/db' // ++ MODIFIED: Import Contact type
 import SegmentModel from '@/models/SegmentModel'
-// ++ ADDED: Import the new toast utility.
 import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
@@ -12,9 +11,9 @@ import {
   Center,
   Grid,
   Group,
-  Loader, // <-- IMPORT: Add Loader for visual feedback
+  Loader,
   MultiSelect,
-  Popover, // ++ ADDED: Import Popover for the help text
+  Popover,
   rem,
   ScrollArea,
   Select,
@@ -26,10 +25,12 @@ import {
 } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { useForm } from '@mantine/form'
+import { useDisclosure } from '@mantine/hooks' // ++ ADDED: Import useDisclosure for the preview modal
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
-import React, { useEffect, useMemo, useState } from 'react' // <-- IMPORT: Add useState and useEffect
+import React, { useEffect, useMemo, useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
+import ModalPreviewMatchedContacts from './ModalPreviewMatchedContacts' // ++ ADDED: Import the new preview modal
 
 interface Props {
   opened: boolean
@@ -38,10 +39,9 @@ interface Props {
   data?: Segment | null
 }
 
-// Sub-component for rendering and managing a single rule in the builder UI
+// Sub-component for rendering and managing a single rule in the builder UI (No changes here)
 const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
   const [selectedType, setSelectedType] = useState(rule.type)
-
   const sourceOptions = useMemo(() => {
     if (!sources || !selectedType) return []
     if (selectedType === 'label') {
@@ -144,7 +144,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       (s: any) => s.id.toString() === sourceId,
     )
     if (!source) return null
-
     const fieldType = source.type || selectedType
 
     if ([Operator.IS_CHECKED, Operator.IS_UNCHECKED].includes(rule.operator)) {
@@ -321,8 +320,13 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     },
   })
 
+  // ++ START: ADDED - State management for evaluation and preview modal
   const [matchCount, setMatchCount] = useState<number | null>(null)
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false)
+  const [matchedContacts, setMatchedContacts] = useState<Contact[]>([])
+  const [showPreviewModal, previewModalHandlers] = useDisclosure(false)
+  // ++ END: ADDED
+
   const [allLabels, allCustomFields] = useLiveQuery(
     async () => {
       const labels = (await db.labels.where('custom').equals(1).toArray()) ?? []
@@ -341,20 +345,28 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     [allLabels, allCustomFields],
   )
 
+  // ++ MODIFIED: This useEffect now also fetches and stores the matched contacts for the preview.
   useEffect(() => {
     if (!opened || form.values.rules.length === 0) {
       setMatchCount(null)
+      setMatchedContacts([])
       return
     }
+
     const isAnyRuleIncomplete = form.values.rules.some(
       (rule) => !rule.type || !rule.sourceId || !rule.operator,
     )
+
     if (isAnyRuleIncomplete) {
       setMatchCount(null)
+      setMatchedContacts([])
       return
     }
+
     setIsEvaluating(true)
     setMatchCount(null)
+    setMatchedContacts([])
+
     const debounceTimer = setTimeout(() => {
       const segmentToEvaluate: Segment = {
         id: data?.id || 0,
@@ -365,15 +377,18 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       SegmentModel.evaluateSegment(segmentToEvaluate)
         .then((contacts) => {
           setMatchCount(contacts.length)
+          setMatchedContacts(contacts) // Store the actual contacts
         })
         .catch((err) => {
           console.error('Segment evaluation failed:', err)
           setMatchCount(null)
+          setMatchedContacts([]) // Clear on error
         })
         .finally(() => {
           setIsEvaluating(false)
         })
     }, 750)
+
     return () => clearTimeout(debounceTimer)
   }, [
     form.values.rules,
@@ -383,6 +398,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     form.values.description,
   ])
 
+  // ++ MODIFIED: This useEffect now also resets the matched contacts state.
   useEffect(() => {
     if (data && opened) {
       form.setValues({
@@ -394,6 +410,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       form.reset()
       setMatchCount(null)
       setIsEvaluating(false)
+      setMatchedContacts([]) // Reset matched contacts on close/open
     }
   }, [data, opened])
 
@@ -416,11 +433,13 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     if (form.validate().hasErrors) {
       return
     }
+
     const segmentData = {
       name: form.values.name,
       description: form.values.description,
       rules: form.values.rules,
     }
+
     try {
       if (data?.id) {
         await SegmentModel.update(data.id, segmentData)
@@ -431,127 +450,144 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       onClose()
     } catch (error) {
       console.error('Failed to save segment:', error)
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error('An error occurred while saving the segment.')
     }
   }
 
+  // ++ MODIFIED: This function now renders a "Preview" button alongside the match count.
   const renderEvaluationStatus = () => {
     return (
-      <Group justify="flex-start" mt="md" miw={250}>
+      <Group justify="flex-start" align="center" mt="md" miw={250}>
         {isEvaluating && (
           <>
             <Loader size="xs" />
             <Text size="sm" c="dimmed">
-              {' '}
-              Evaluating rules...{' '}
+              Evaluating rules...
             </Text>
           </>
         )}
         {!isEvaluating && matchCount !== null && (
-          <Text size="sm" c="teal" fw={500}>
-            <Icon
-              icon="tabler:users-check"
-              style={{ verticalAlign: 'middle', marginRight: '4px' }}
-            />
-            This segment matches {matchCount} contact(s).
-          </Text>
+          <Group gap="sm">
+            <Text size="sm" c="teal" fw={500}>
+              <Icon
+                icon="tabler:users-check"
+                style={{ verticalAlign: 'middle', marginRight: '4px' }}
+              />
+              This segment matches {matchCount} contact(s).
+            </Text>
+            {matchCount > 0 && (
+              <Button
+                size="compact-xs"
+                variant="light"
+                onClick={previewModalHandlers.open}
+              >
+                Preview
+              </Button>
+            )}
+          </Group>
         )}
       </Group>
     )
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
-      <Stack p={'sm'}>
-        <TextInput
-          label={
-            <Group gap="xs">
-              <Text fw={500}>Segment Name</Text>
-              <Popover width={350} position="top" withArrow shadow="md">
-                <Popover.Target>
-                  <ActionIcon variant="transparent" radius="xl" size="sm">
-                    <Icon icon="tabler:help-circle" />
-                  </ActionIcon>
-                </Popover.Target>
-                <Popover.Dropdown style={{ pointerEvents: 'none' }}>
-                  <Text size="sm">
-                    {' '}
-                    A Dynamic Segment is a smart list of contacts that
-                    automatically updates based on the rules you define below.
-                    Use segments to target specific audiences for your
-                    broadcasts without manually selecting contacts each time.{' '}
-                  </Text>
-                </Popover.Dropdown>
-              </Popover>
-            </Group>
-          }
-          placeholder="e.g., High-Value Leads"
-          required
-          {...form.getInputProps('name')}
-        />
-        <TextInput
-          label="Description (Optional)"
-          placeholder="e.g., Contacts with deal value over $1000"
-          {...form.getInputProps('description')}
-        />
+    <>
+      <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
+        <Stack p={'sm'}>
+          <TextInput
+            label={
+              <Group gap="xs">
+                <Text fw={500}>Segment Name</Text>
+                <Popover width={350} position="top" withArrow shadow="md">
+                  <Popover.Target>
+                    <ActionIcon variant="transparent" radius="xl" size="sm">
+                      <Icon icon="tabler:help-circle" />
+                    </ActionIcon>
+                  </Popover.Target>
+                  <Popover.Dropdown style={{ pointerEvents: 'none' }}>
+                    <Text size="sm">
+                      A Dynamic Segment is a smart list of contacts that
+                      automatically updates based on the rules you define below.
+                      Use segments to target specific audiences for your
+                      broadcasts without manually selecting contacts each time.
+                    </Text>
+                  </Popover.Dropdown>
+                </Popover>
+              </Group>
+            }
+            placeholder="e.g., High-Value Leads"
+            required
+            {...form.getInputProps('name')}
+          />
+          <TextInput
+            label="Description (Optional)"
+            placeholder="e.g., Contacts with deal value over $1000"
+            {...form.getInputProps('description')}
+          />
 
-        <Stack gap={10}>
-          <Group justify="flex-end">
-            <Button
-              leftSection={
-                <Icon
-                  icon="tabler:plus"
-                  style={{ width: rem(16), height: rem(16) }}
-                />
-              }
-              size="xs"
-              variant="light"
-              onClick={handleAddRule}
-            >
-              Add Rule
-            </Button>
+          <Stack gap={10}>
+            <Group justify="flex-end">
+              <Button
+                leftSection={
+                  <Icon
+                    icon="tabler:plus"
+                    style={{ width: rem(16), height: rem(16) }}
+                  />
+                }
+                size="xs"
+                variant="light"
+                onClick={handleAddRule}
+              >
+                Add Rule
+              </Button>
+            </Group>
+            <ScrollArea h={300}>
+              {form.values.rules.length > 0 ? (
+                form.values.rules.map((rule, index) => (
+                  <SegmentRuleComponent
+                    key={rule.id}
+                    rule={rule}
+                    index={index}
+                    form={form}
+                    onDelete={handleDeleteRule}
+                    sources={ruleSources}
+                  />
+                ))
+              ) : (
+                <Center>
+                  <Stack align="center" gap="sm">
+                    <Text c="dimmed">No rules added yet.</Text>
+                    <Text c="dimmed" size="sm">
+                      Click "Add Rule" to begin building your segment.
+                    </Text>
+                  </Stack>
+                </Center>
+              )}
+            </ScrollArea>
+          </Stack>
+
+          <Group justify="space-between" align="center" mt="xl">
+            {renderEvaluationStatus()}
+            <Group>
+              <Button variant="default" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmit}>
+                {data ? 'Save Changes' : 'Create Segment'}
+              </Button>
+            </Group>
           </Group>
-          <ScrollArea h={300}>
-            {form.values.rules.length > 0 ? (
-              form.values.rules.map((rule, index) => (
-                <SegmentRuleComponent
-                  key={rule.id}
-                  rule={rule}
-                  index={index}
-                  form={form}
-                  onDelete={handleDeleteRule}
-                  sources={ruleSources}
-                />
-              ))
-            ) : (
-              <Center>
-                <Stack align="center" gap="sm">
-                  <Text c="dimmed">No rules added yet.</Text>
-                  <Text c="dimmed" size="sm">
-                    {' '}
-                    Click "Add Rule" to begin building your segment.{' '}
-                  </Text>
-                </Stack>
-              </Center>
-            )}
-          </ScrollArea>
         </Stack>
-        <Group justify="space-between" align="center" mt="xl">
-          {renderEvaluationStatus()}
-          <Group>
-            <Button variant="default" onClick={onClose}>
-              {' '}
-              Cancel{' '}
-            </Button>
-            <Button onClick={handleSubmit}>
-              {' '}
-              {data ? 'Save Changes' : 'Create Segment'}{' '}
-            </Button>
-          </Group>
-        </Group>
-      </Stack>
-    </Modal>
+      </Modal>
+
+      {/* ++ ADDED: Render the new preview modal */}
+      <ModalPreviewMatchedContacts
+        opened={showPreviewModal}
+        onClose={previewModalHandlers.close}
+        contacts={matchedContacts}
+      />
+    </>
   )
 }
+
 export default ModalCreateUpdateSegment
