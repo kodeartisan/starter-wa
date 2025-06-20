@@ -73,6 +73,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const ai = useAi()
+
   const form = useForm({
     initialValues: defaultValues,
     validate: {
@@ -133,6 +134,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           : null,
     },
   })
+
   const {
     form: inputMessageForm,
     getMessage,
@@ -149,6 +151,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       pauseDuration,
     } = form.values
     const recipientCount = numbers.length
+
     if (
       recipientCount === 0 ||
       !delayMin ||
@@ -158,8 +161,10 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     ) {
       return ''
     }
+
     let minSeconds = recipientCount * delayMin
     let maxSeconds = recipientCount * delayMax
+
     if (pauseEnabled && pauseAfter > 0 && pauseDuration > 0) {
       const numberOfPauses = Math.floor((recipientCount - 1) / pauseAfter)
       if (numberOfPauses > 0) {
@@ -168,8 +173,10 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         maxSeconds += totalPauseSeconds
       }
     }
+
     const minMinutes = Math.round(minSeconds / 60)
     const maxMinutes = Math.round(maxSeconds / 60)
+
     if (maxMinutes < 1) {
       return 'Less than a minute.'
     }
@@ -204,6 +211,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             name: contact.name,
           }))
         }
+
         form.setValues({
           name: `${broadcastName}${nameSuffix}`,
           numbers: recipientsToSet,
@@ -218,38 +226,53 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           pauseAfter: cloneData.pauseAfter || 50,
           pauseDuration: cloneData.pauseDuration || 5,
         })
+
         const { type, message } = cloneData
         inputMessageForm.setFieldValue('type', type)
+
+        // START: MODIFIED LOGIC FOR CLONING MEDIA
+        // This switch handles populating the message form based on the type of message
+        // being cloned. The key change is for media types (IMAGE, VIDEO, FILE).
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', message as string)
             break
+
           case Message.IMAGE:
           case Message.VIDEO:
           case Message.FILE:
+            // When cloning a media message, we fetch the existing file from the database
+            // instead of asking the user to re-upload it.
             const mediaFile = await db.media
               .where({ parentId: cloneData.id, type: Media.BROADCAST })
               .first()
+
+            // The caption is extracted from the original message object.
             const caption =
               (message as any)?.caption ||
               (typeof message === 'string' ? message : '')
+
+            // Based on the message type, we populate the correct form field (`inputImage`, `inputVideo`, etc.)
+            // with both the fetched file and its caption.
             if (type === Message.IMAGE) {
               inputMessageForm.setFieldValue('inputImage', {
-                file: mediaFile?.file || null,
+                file: mediaFile?.file || null, // The existing File object is placed here.
                 caption,
               })
             } else if (type === Message.VIDEO) {
               inputMessageForm.setFieldValue('inputVideo', {
-                file: mediaFile?.file || null,
+                file: mediaFile?.file || null, // The existing File object is placed here.
                 caption,
               })
             } else {
               inputMessageForm.setFieldValue('inputFile', {
-                file: mediaFile?.file || null,
+                file: mediaFile?.file || null, // The existing File object is placed here.
                 caption,
               })
             }
             break
+          // END: MODIFIED LOGIC FOR CLONING MEDIA
+
           case Message.LOCATION:
             inputMessageForm.setFieldValue('inputLocation', message)
             break
@@ -259,6 +282,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         }
       }
     }
+
     if (opened && cloneData) {
       populateForm().catch(console.error)
     } else if (!opened) {
@@ -369,6 +393,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
+
     try {
       const {
         name,
@@ -383,9 +408,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
+
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
+
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -397,13 +424,16 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
+
       const finalNumbers: { number: string; name: string }[] = numbers
+
       if (_.isEmpty(finalNumbers)) {
         toast.error(
           'No recipients selected. Please manage recipients and add at least one.',
         )
         return
       }
+
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -424,12 +454,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             pauseDuration,
             pausedUntil: null,
           })
+
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
+
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
@@ -444,6 +476,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
+
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             finalNumbers.map((contact) => {
               const isGroupBroadcast = contact.number.includes('@g.us')
@@ -461,7 +494,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
+
           await db.broadcastContacts.bulkAdd(contactsToAdd)
+
           return newBroadcastId
         },
       )
@@ -502,16 +537,15 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               placeholder="e.g., Weekly Newsletter"
               {...form.getInputProps('name')}
             />
+
             <Stack gap="xs">
               <Group justify="space-between">
                 <Text fw={500}>Recipients ({form.values.numbers.length})</Text>
                 {/* ++ START: MODIFIED - The management buttons are now grouped together. */}
                 <Group>
-                  {/*
-                    This button clears the recipient list.
-                    - It sets the 'numbers' array in the form state to an empty array.
-                    - It's disabled when the recipient list is already empty to prevent unnecessary clicks.
-                  */}
+                  {/* This button clears the recipient list.
+- It sets the 'numbers' array in the form state to an empty array.
+- It's disabled when the recipient list is already empty to prevent unnecessary clicks. */}
                   <Button
                     variant="outline"
                     color="red"
@@ -535,13 +569,16 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 </Group>
                 {/* ++ END: MODIFIED */}
               </Group>
+
               {form.errors.numbers && (
                 <Text c="red" size="sm">
                   {form.errors.numbers}
                 </Text>
               )}
             </Stack>
+
             <InputMessage form={inputMessageForm} />
+
             <Fieldset
               legend={
                 <Group gap="xs">
@@ -603,7 +640,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 )}
               </Stack>
             </Fieldset>
+
             <InputSendLater form={form} />
+
             {estimatedTime && (
               <Group
                 justify="flex-start"
@@ -627,6 +666,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 </Text>
               </Group>
             )}
+
             <Group justify="flex-end" mt="lg">
               <Button
                 variant="outline"
@@ -651,12 +691,14 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           </Stack>
         </ScrollArea>
       </Modal>
+
       <ModalManageSources
         opened={showSourcesModal}
         onClose={sourcesModalHandlers.close}
         onSubmit={handleUpdateRecipients}
         initialRecipients={form.values.numbers}
       />
+
       <ModalFirstBroadcastWarning
         opened={showWarningModal}
         onClose={warningModalHandlers.close}
