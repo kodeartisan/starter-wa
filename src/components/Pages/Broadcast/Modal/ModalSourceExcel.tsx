@@ -62,9 +62,12 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
   }
 
   const handleDeleteRow = (indexToRemove: number) => {
-    setParsedData((currentData) =>
-      currentData.filter((_, index) => index !== indexToRemove),
-    )
+    // Add a confirmation dialog before deleting the row.
+    if (window.confirm('Are you sure you want to remove this recipient?')) {
+      setParsedData((currentData) =>
+        currentData.filter((_, index) => index !== indexToRemove),
+      )
+    }
   }
 
   const handleConfirmUpload = () => {
@@ -79,7 +82,6 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     if (newRecipients.length > 0) {
       onSubmit(newRecipients)
     }
-
     handleClose()
   }
 
@@ -99,7 +101,6 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
           <Text size="sm" c="dimmed" mt={-10} ta="center">
             File must contain 'number' and optionally a 'name' column.
           </Text>
-
           <Group justify="center">
             <Button
               variant="light"
@@ -110,7 +111,6 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               Download Sample
             </Button>
           </Group>
-
           <FileInput
             placeholder="Choose Excel file"
             onChange={handleFileChange}
@@ -118,7 +118,6 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
             clearable
             value={excelFile}
           />
-
           {parsedData.length > 0 && (
             <>
               <Text size="sm" fw={500}>
@@ -166,7 +165,6 @@ const ModalSourceExcel: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               </ScrollArea>
             </>
           )}
-
           <Group justify="flex-end" mt="md">
             <Button variant="default" onClick={handleClose}>
               Cancel
