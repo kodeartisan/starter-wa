@@ -4,23 +4,28 @@ import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
 import { Media, Message } from '@/constants'
 import db, { type Chatbot } from '@/libs/db'
+import wa from '@/libs/wa'
+import { useAppStore } from '@/stores/app'
+import parse from '@/utils/parse'
+import toast from '@/utils/toast'
 import { formHasErrors, isTypeMessageMedia } from '@/utils/util'
+import { Icon } from '@iconify/react'
 import {
   Button,
   Center,
   Group,
-  NumberInput, // ++ ADDED: Import NumberInput
+  NumberInput,
   ScrollArea,
   Select,
   Stack,
-  Switch, // ++ ADDED: Import Switch
+  Switch,
   TagsInput,
   TextInput,
   Title,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import _ from 'lodash'
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 
 interface Props {
   opened: boolean
@@ -39,8 +44,10 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     insertBroadcastFile,
   } = useInputMessage()
 
+  // ++ ADDED: State to manage the loading status of the test button.
+  const [isTesting, setIsTesting] = useState(false)
+
   const form = useForm({
-    // MODIFIED: The form's initial state uses a boolean for `isTyping` to work with the Switch component.
     initialValues: {
       name: '',
       keywords: [] as string[],
@@ -60,22 +67,20 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
   useEffect(() => {
     if (opened) {
       if (data) {
-        // Edit Mode
-        // MODIFIED: Populate all form fields, converting the numeric `isTyping` from the DB to a boolean for the form.
         form.setValues({
           name: data.name,
           keywords: data.keywords,
           matchType: data.matchType || 'CONTAINS',
-          // Use `data.isTyping === 1` to correctly set the boolean value for the switch.
-          // The `?? true` provides a default for older records that might not have this field.
           isTyping: data.isTyping !== undefined ? data.isTyping === 1 : true,
           delay: data.delay ?? 1,
         })
 
         const messageData = data.message as any
         const type = data.type
+
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
+
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -114,40 +119,127 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             break
         }
       } else {
-        // Create Mode
         form.reset()
         inputMessageForm.reset()
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
   const handleClose = () => {
     onClose()
   }
 
+  // ++ ADDED: A new function to handle sending a test message to the user's own number.
+  const handleSendTest = async () => {
+    if (inputMessageForm.validate().hasErrors) {
+      return
+    }
+    setIsTesting(true)
+    const { profile } = useAppStore.getState()
+
+    if (!profile || !profile.number) {
+      toast.error(
+        'Could not retrieve your number for the test. Please try again.',
+      )
+      setIsTesting(false)
+      return
+    }
+
+    const myChatId = `${profile.number}@c.us`
+
+    try {
+      const { type } = inputMessageForm.values
+      switch (type) {
+        case Message.TEXT: {
+          const text = await parse.text(
+            inputMessageForm.values.inputText,
+            myChatId,
+          )
+          await wa.send.text(myChatId, text)
+          break
+        }
+        case Message.IMAGE: {
+          const { file, caption } = inputMessageForm.values.inputImage
+          if (!file) {
+            toast.error('Please select an image file for the test.')
+            return
+          }
+          const parsedCaption = await parse.text(caption, myChatId)
+          await wa.send.file(myChatId, file, {
+            type: 'image',
+            caption: parsedCaption,
+          })
+          break
+        }
+        case Message.VIDEO: {
+          const { file, caption } = inputMessageForm.values.inputVideo
+          if (!file) {
+            toast.error('Please select a video file for the test.')
+            return
+          }
+          const parsedCaption = await parse.text(caption, myChatId)
+          await wa.send.file(myChatId, file, {
+            type: 'video',
+            caption: parsedCaption,
+          })
+          break
+        }
+        case Message.FILE: {
+          const { file, caption } = inputMessageForm.values.inputFile
+          if (!file) {
+            toast.error('Please select a document file for the test.')
+            return
+          }
+          const parsedCaption = await parse.text(caption, myChatId)
+          await wa.send.file(myChatId, file, {
+            type: 'document',
+            caption: parsedCaption,
+          })
+          break
+        }
+        case Message.LOCATION: {
+          const locationData = inputMessageForm.values.inputLocation
+          await wa.send.location(myChatId, { ...locationData })
+          break
+        }
+        case Message.POLL: {
+          const { name, choices } = inputMessageForm.values.inputPoll
+          const pollName = await parse.text(name, myChatId)
+          await wa.send.poll(myChatId, pollName, choices)
+          break
+        }
+        default:
+          toast.error('This message type cannot be tested.')
+          return
+      }
+      toast.success('Test message sent to your number!')
+    } catch (error) {
+      console.error('Failed to send test message:', error)
+      toast.error('An error occurred while sending the test message.')
+    } finally {
+      setIsTesting(false)
+    }
+  }
+
   const handleSubmit = async () => {
     if (formHasErrors(form, inputMessageForm)) return
     const { type } = inputMessageForm.values
-    // MODIFIED: Destructure `isTyping` (as a boolean) from form values.
     const { name, keywords, matchType, isTyping, delay } = form.values
     const messagePayload = getMessage()
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
-    // MODIFIED: The payload now converts the `isTyping` boolean to a number (1 or 0) before saving.
     const rulePayload = {
       name,
       keywords,
       type,
       message: messagePayload,
-      enabled: data ? data.enabled : 1, // `enabled` is already a number
+      enabled: data ? data.enabled : 1,
       matchType,
       isTyping: isTyping ? 1 : 0,
       delay,
     }
 
     if (data && data.id) {
-      // Update logic
       await db.chatbot.update(data.id, rulePayload)
       const newFileIsSelected =
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
@@ -160,15 +252,14 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         await insertBroadcastFile(data.id, CHATBOT_REPLY_MEDIA_TYPE)
       }
     } else {
-      // Create logic
-      // @ts-ignore
-      const ruleId = await db.chatbot.add(rulePayload)
+      const ruleId = await db.chatbot.add(rulePayload as any)
       if (isTypeMessageMedia(type)) {
         if (typeof ruleId === 'number') {
           await insertBroadcastFile(ruleId, CHATBOT_REPLY_MEDIA_TYPE)
         }
       }
     }
+
     handleClose()
   }
 
@@ -200,7 +291,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             required
             {...form.getInputProps('matchType')}
           />
-          {/* MODIFIED: The Switch component uses `type: 'checkbox'` to work with boolean form state. */}
           <Group grow>
             <NumberInput
               label="Delay before reply (seconds)"
@@ -216,13 +306,24 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             />
           </Group>
           <InputMessage form={inputMessageForm} />
-          <Group justify="flex-end" mt="md">
-            <Button variant="default" onClick={handleClose}>
-              Cancel
+          {/* ++ MODIFIED: The footer now includes the "Send Test Message" button and groups other buttons. */}
+          <Group justify="space-between" mt="md">
+            <Button
+              variant="outline"
+              onClick={handleSendTest}
+              loading={isTesting}
+              leftSection={<Icon icon="tabler:send" fontSize={18} />}
+            >
+              Send Test Message
             </Button>
-            <Button onClick={handleSubmit}>
-              {data ? 'Save Changes' : 'Create Rule'}
-            </Button>
+            <Group>
+              <Button variant="default" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmit}>
+                {data ? 'Save Changes' : 'Create Rule'}
+              </Button>
+            </Group>
           </Group>
         </Stack>
       </ScrollArea>
