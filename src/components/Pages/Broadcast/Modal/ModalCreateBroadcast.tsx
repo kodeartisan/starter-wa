@@ -76,6 +76,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const ai = useAi()
+
   const form = useForm({
     initialValues: defaultValues,
     validate: {
@@ -136,15 +137,26 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           : null,
     },
   })
+
   const {
     form: inputMessageForm,
     getMessage,
     insertBroadcastFile,
   } = useInputMessage()
 
+  // ++ START: MODIFIED - The estimated time calculation now includes the pause duration.
+  // This provides a more accurate estimate when the anti-blocking pause feature is enabled.
   const estimatedTime = useMemo(() => {
-    const { numbers, delayMin, delayMax } = form.values
+    const {
+      numbers,
+      delayMin,
+      delayMax,
+      pauseEnabled,
+      pauseAfter,
+      pauseDuration,
+    } = form.values
     const recipientCount = numbers.length
+
     if (
       recipientCount === 0 ||
       !delayMin ||
@@ -154,10 +166,26 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     ) {
       return ''
     }
-    const minSeconds = recipientCount * delayMin
-    const maxSeconds = recipientCount * delayMax
+
+    // Calculate the base sending time in seconds
+    let minSeconds = recipientCount * delayMin
+    let maxSeconds = recipientCount * delayMax
+
+    // Factor in the pause time if the feature is enabled and configured correctly
+    if (pauseEnabled && pauseAfter > 0 && pauseDuration > 0) {
+      // A pause occurs *after* a set number of messages.
+      // We subtract 1 from the recipient count because a pause after the very last message does not add to the total time.
+      const numberOfPauses = Math.floor((recipientCount - 1) / pauseAfter)
+      if (numberOfPauses > 0) {
+        const totalPauseSeconds = numberOfPauses * pauseDuration * 60 // convert pause duration from minutes to seconds
+        minSeconds += totalPauseSeconds
+        maxSeconds += totalPauseSeconds
+      }
+    }
+
     const minMinutes = Math.round(minSeconds / 60)
     const maxMinutes = Math.round(maxSeconds / 60)
+
     if (maxMinutes < 1) {
       return 'Less than a minute.'
     }
@@ -165,7 +193,15 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       return `About ${minMinutes} minute${minMinutes > 1 ? 's' : ''}.`
     }
     return `About ${minMinutes} to ${maxMinutes} minutes.`
-  }, [form.values.numbers.length, form.values.delayMin, form.values.delayMax])
+  }, [
+    form.values.numbers.length,
+    form.values.delayMin,
+    form.values.delayMax,
+    form.values.pauseEnabled,
+    form.values.pauseAfter,
+    form.values.pauseDuration,
+  ])
+  // ++ END: MODIFIED
 
   useEffect(() => {
     const populateForm = async () => {
@@ -173,6 +209,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         let recipientsToSet: any[] = []
         let nameSuffix = ' (Copy)'
         const broadcastName = `${cloneData.name || 'Broadcast'}`
+
         if (cloneData.recipients && cloneData.recipients.length > 0) {
           recipientsToSet = cloneData.recipients
           nameSuffix = ' (Resend)'
@@ -185,6 +222,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             name: contact.name,
           }))
         }
+
         form.setValues({
           name: `${broadcastName}${nameSuffix}`,
           numbers: recipientsToSet,
@@ -199,8 +237,10 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           pauseAfter: cloneData.pauseAfter || 50,
           pauseDuration: cloneData.pauseDuration || 5,
         })
+
         const { type, message } = cloneData
         inputMessageForm.setFieldValue('type', type)
+
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', message as string)
@@ -356,6 +396,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
+
     try {
       const {
         name,
@@ -370,9 +411,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
+
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
+
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -384,7 +427,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
+
       const finalNumbers: { number: string; name: string }[] = numbers
+
       if (_.isEmpty(finalNumbers)) {
         // ++ MODIFIED: Replaced alert with a toast notification.
         toast.error(
@@ -392,6 +437,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         )
         return
       }
+
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -412,17 +458,20 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             pauseDuration,
             pausedUntil: null,
           })
+
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
+
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
               inputMessageForm.values.inputVideo.file ||
               inputMessageForm.values.inputFile.file
+
             if (fileToUpload) {
               await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
             } else {
@@ -432,6 +481,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
+
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             finalNumbers.map((contact) => {
               const isGroupBroadcast = contact.number.includes('@g.us')
@@ -449,6 +499,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
+
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
