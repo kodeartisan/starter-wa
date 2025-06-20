@@ -1,5 +1,4 @@
 // src/components/Pages/QuickReply/PageQuickReply.tsx
-
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Message } from '@/constants'
@@ -8,6 +7,8 @@ import type { QuickReply } from '@/libs/db'
 import db from '@/libs/db'
 import ContactActivityModel from '@/models/ContactActivityModel'
 import parse from '@/utils/parse'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -50,8 +51,9 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
-          alert('Image not found')
+          toast.error('Image not found for this quick reply.')
           return
         }
         const messageData = quickReply.message as { caption?: string }
@@ -64,8 +66,9 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
-          alert('Video not found')
+          toast.error('Video not found for this quick reply.')
           return
         }
         const messageData = quickReply.message as { caption?: string }
@@ -78,8 +81,9 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
-          alert('Document not found')
+          toast.error('Document not found for this quick reply.')
           return
         }
         const caption = quickReply.message as string
@@ -112,7 +116,8 @@ const PageQuickReply: React.FC = () => {
     try {
       const activeChat = await wa.chat.getActiveChat()
       if (!activeChat) {
-        alert('Please select a chat first.')
+        // ++ MODIFIED: Replaced alert with a toast notification.
+        toast.error('Please select a chat first.')
         return
       }
       const action = actions(quickReply, activeChat)[quickReply.type]
@@ -129,11 +134,15 @@ const PageQuickReply: React.FC = () => {
           )
         }
       } else {
-        alert(`Cannot send quick reply: unsupported type "${quickReply.type}".`)
+        // ++ MODIFIED: Replaced alert with a toast notification.
+        toast.error(
+          `Cannot send quick reply: unsupported type "${quickReply.type}".`,
+        )
       }
     } catch (error) {
       console.error('Failed to send quick reply:', error)
-      alert('An error occurred while sending the quick reply.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while sending the quick reply.')
     }
   }
 
@@ -146,20 +155,22 @@ const PageQuickReply: React.FC = () => {
       .delete()
   }
 
-  // ... rest of the code in PageQuickReply.tsx remains the same
   const handleEdit = (quickReply: QuickReply) => {
     setEditingQuickReply(quickReply)
     modalCreateUpdate.open()
   }
+
   const handleOpenCreateModal = () => {
     setEditingQuickReply(null)
     modalCreateUpdate.open()
   }
+
   const handleTogglePin = async (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return
     const newPinnedValue = quickReply.pinned ? 0 : Date.now()
     await db.quickReplies.update(quickReply.id, { pinned: newPinnedValue })
   }
+
   const filteredReplies = useMemo(() => {
     if (!quickReplies) return []
     const sortedReplies = [...quickReplies].sort((a, b) => {
@@ -170,6 +181,7 @@ const PageQuickReply: React.FC = () => {
       }
       return a.name.localeCompare(b.name)
     })
+
     if (!searchQuery) {
       return sortedReplies
     }
@@ -177,9 +189,11 @@ const PageQuickReply: React.FC = () => {
       reply.name.toLowerCase().includes(searchQuery.toLowerCase()),
     )
   }, [quickReplies, searchQuery])
+
   const renderMessagePreview = (reply: QuickReply) => {
     const { type, message } = reply
     let content = 'No preview available'
+
     if (type === Message.TEXT && typeof message === 'string') {
       content = message
     } else if (
@@ -207,12 +221,14 @@ const PageQuickReply: React.FC = () => {
     ) {
       content = (message as { name: string }).name
     }
+
     return (
       <Text c="dimmed" size="sm" mt={4}>
         {truncate(content, 100)}
       </Text>
     )
   }
+
   const renderQuickReply = (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return null
     return (
@@ -280,6 +296,7 @@ const PageQuickReply: React.FC = () => {
       </Card>
     )
   }
+
   return (
     <LayoutPage title="Quick Reply" width={450}>
       <Stack>
@@ -298,17 +315,20 @@ const PageQuickReply: React.FC = () => {
             Create
           </Button>
         </Group>
+
         <When condition={filteredReplies.length > 0}>
           <Stack gap="md">{filteredReplies.map(renderQuickReply)}</Stack>
         </When>
+
         <When condition={filteredReplies.length === 0}>
           <Center mt="xl">
             <Stack align="center" gap="sm">
               <Icon icon="tabler:message-off" fontSize={50} color="gray" />
               <Text c="dimmed">
+                {' '}
                 {searchQuery
                   ? 'No quick replies found.'
-                  : "You don't have any quick replies yet."}
+                  : "You don't have any quick replies yet."}{' '}
               </Text>
               {!searchQuery && (
                 <Button variant="outline" onClick={handleOpenCreateModal}>
@@ -319,6 +339,7 @@ const PageQuickReply: React.FC = () => {
           </Center>
         </When>
       </Stack>
+
       <ModalCreateUpdateQuickReply
         opened={showModalCreateUpdate}
         onClose={() => {
@@ -330,4 +351,5 @@ const PageQuickReply: React.FC = () => {
     </LayoutPage>
   )
 }
+
 export default PageQuickReply

@@ -3,6 +3,7 @@ import Modal from '@/components/Modal/Modal'
 import useDataQuery from '@/hooks/useDataQuery'
 import db, { type CustomField } from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -33,7 +34,6 @@ interface Props {
 
 const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const dataQuery = useDataQuery<CustomField>({ table: db.customFields })
-
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
   const [showModalDate, modalDate] = useDisclosure(false)
@@ -57,7 +57,8 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       await CustomFieldModel.deleteById(customField.id)
     } catch (error) {
       console.error('Failed to delete custom field:', error)
-      alert('Failed to delete custom field. Please try again.')
+      // -- MODIFIED: Replaced alert with a toast notification.
+      toast.error('Failed to delete custom field. Please try again.')
     }
   }
 

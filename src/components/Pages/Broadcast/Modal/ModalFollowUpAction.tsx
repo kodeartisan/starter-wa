@@ -4,6 +4,8 @@ import { Status } from '@/constants'
 import type { Broadcast, CustomField, Label } from '@/libs/db'
 import db from '@/libs/db'
 import ContactActivityModel from '@/models/ContactActivityModel'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   Alert,
@@ -49,7 +51,6 @@ const ModalFollowUpAction: React.FC<Props> = ({
       customFieldId: '',
       customFieldValue: '' as any,
     },
-    // ++ MODIFIED: Switched to field-level validation
     validate: {
       actionType: (value) => (!value ? 'Action type is required.' : null),
       labelId: (value, values) =>
@@ -103,7 +104,6 @@ const ModalFollowUpAction: React.FC<Props> = ({
     if (!broadcast || form.validate().hasErrors) return
     setIsProcessing(true)
     setError(null)
-
     try {
       const targetContacts = await db.broadcastContacts
         .where({ broadcastId: broadcast.id, status: form.values.targetStatus })
@@ -135,13 +135,11 @@ const ModalFollowUpAction: React.FC<Props> = ({
             const labelId = Number(form.values.labelId)
             const label = await db.labels.get(labelId)
             if (!label) throw new Error('Selected label not found.')
-
             const updatedNumbers = _.uniq([
               ...(label.numbers || []),
               ...contactNumbers,
             ])
             await db.labels.update(labelId, { numbers: updatedNumbers })
-
             for (const contact of crmContacts) {
               await ContactActivityModel.add(
                 contact.id,
@@ -153,12 +151,10 @@ const ModalFollowUpAction: React.FC<Props> = ({
             const customFieldId = Number(form.values.customFieldId)
             if (!selectedCustomField)
               throw new Error('Selected custom field not found.')
-
             for (const contactId of crmContactIds) {
               const existingValue = await db.contactCustomFields
                 .where({ contactId, customFieldId })
                 .first()
-
               if (existingValue) {
                 await db.contactCustomFields.update(existingValue.id, {
                   value: form.values.customFieldValue,
@@ -179,7 +175,8 @@ const ModalFollowUpAction: React.FC<Props> = ({
           }
         },
       )
-      alert('Follow-up action completed successfully!')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('Follow-up action completed successfully!')
       handleClose()
     } catch (err: any) {
       console.error('Failed to execute follow-up action:', err)
@@ -293,8 +290,6 @@ const ModalFollowUpAction: React.FC<Props> = ({
                 searchable
                 onChange={(value) => {
                   form.setFieldValue('customFieldId', value || '')
-                  // FIX: Resetting the value to null is more robust than an empty string ('')
-                  // as it works consistently for all input types (text, date, etc.).
                   form.setFieldValue('customFieldValue', null)
                 }}
                 value={form.values.customFieldId}
@@ -304,6 +299,7 @@ const ModalFollowUpAction: React.FC<Props> = ({
             </>
           )}
         </Stack>
+
         <Group justify="flex-end" mt="xl">
           <Button
             variant="default"

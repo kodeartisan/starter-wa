@@ -1,5 +1,7 @@
+// src/components/Pages/Export/Tab/TabSetting.tsx
 import { Setting } from '@/constants'
 import { storage } from '@/libs/storage'
+import toast from '@/utils/toast'
 import { Group, Stack, Switch, Text, Title } from '@mantine/core'
 import React, { useEffect, useState } from 'react'
 
@@ -11,7 +13,6 @@ interface ExportColumn {
 
 const TabSetting: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
-
   const initialColumns: ExportColumn[] = [
     { key: 'phoneNumber', label: 'Phone Number', checked: true },
     { key: 'publicName', label: 'Public Name', checked: true },
@@ -23,10 +24,7 @@ const TabSetting: React.FC = () => {
 
   const [exportColumns, setExportColumns] = useState<Record<string, boolean>>(
     initialColumns.reduce(
-      (acc, column) => ({
-        ...acc,
-        [column.key]: column.checked,
-      }),
+      (acc, column) => ({ ...acc, [column.key]: column.checked }),
       {} as Record<string, boolean>,
     ),
   )
@@ -58,10 +56,10 @@ const TabSetting: React.FC = () => {
     const currentSelectedCount =
       Object.values(exportColumns).filter(Boolean).length
     if (!checked && currentSelectedCount <= 1) {
-      alert('At least one column must be selected')
+      // -- MODIFIED: Replaced alert with a toast notification.
+      toast.error('At least one column must be selected')
       return
     }
-
     const newColumns = { ...exportColumns, [key]: checked }
     setExportColumns(newColumns)
     await saveSettings(newColumns)

@@ -3,6 +3,8 @@ import Modal from '@/components/Modal/Modal'
 import { Operator } from '@/constants'
 import db, { type Segment, type SegmentRule } from '@/libs/db'
 import SegmentModel from '@/models/SegmentModel'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -142,6 +144,7 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
       (s: any) => s.id.toString() === sourceId,
     )
     if (!source) return null
+
     const fieldType = source.type || selectedType
 
     if ([Operator.IS_CHECKED, Operator.IS_UNCHECKED].includes(rule.operator)) {
@@ -163,7 +166,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         />
       )
     }
-
     if (fieldType === 'date' || fieldType === 'datetime') {
       return (
         <DatePickerInput
@@ -250,7 +252,6 @@ const SegmentRuleComponent = ({ rule, index, form, onDelete, sources }) => {
         style={{ width: '200px' }}
       />
       {renderValueInput()}
-
       {selectedType === 'label' ? (
         <MultiSelect
           placeholder="Source"
@@ -319,22 +320,18 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       },
     },
   })
-  // ++ START: Add state for real-time evaluation feedback
+
   const [matchCount, setMatchCount] = useState<number | null>(null)
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false)
-  // ++ END: Add state
-
-  const [allLabels, allCustomFields] =
-    useLiveQuery(
-      async () => {
-        const labels =
-          (await db.labels.where('custom').equals(1).toArray()) ?? []
-        const customFields = (await db.customFields.toArray()) ?? []
-        return [labels, customFields]
-      },
-      [],
-      [[], []],
-    ) || []
+  const [allLabels, allCustomFields] = useLiveQuery(
+    async () => {
+      const labels = (await db.labels.where('custom').equals(1).toArray()) ?? []
+      const customFields = (await db.customFields.toArray()) ?? []
+      return [labels, customFields]
+    },
+    [],
+    [[], []],
+  ) || [[], []]
 
   const ruleSources = useMemo(
     () => ({
@@ -344,28 +341,20 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     [allLabels, allCustomFields],
   )
 
-  // ++ START: Add useEffect to run evaluation when rules change
-  // This effect runs a debounced evaluation of the segment rules
   useEffect(() => {
-    // Don't evaluate if the modal isn't open or there are no rules
     if (!opened || form.values.rules.length === 0) {
       setMatchCount(null)
       return
     }
-
-    // Avoid evaluation if any rule is incomplete to prevent errors
     const isAnyRuleIncomplete = form.values.rules.some(
       (rule) => !rule.type || !rule.sourceId || !rule.operator,
     )
     if (isAnyRuleIncomplete) {
-      setMatchCount(null) // Reset count for incomplete rules
+      setMatchCount(null)
       return
     }
-
     setIsEvaluating(true)
-    setMatchCount(null) // Clear previous count before new evaluation
-
-    // Debounce the evaluation to avoid running it on every single keystroke
+    setMatchCount(null)
     const debounceTimer = setTimeout(() => {
       const segmentToEvaluate: Segment = {
         id: data?.id || 0,
@@ -373,21 +362,18 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
         rules: form.values.rules,
         description: form.values.description,
       }
-
       SegmentModel.evaluateSegment(segmentToEvaluate)
         .then((contacts) => {
           setMatchCount(contacts.length)
         })
         .catch((err) => {
           console.error('Segment evaluation failed:', err)
-          setMatchCount(null) // Reset on error
+          setMatchCount(null)
         })
         .finally(() => {
           setIsEvaluating(false)
         })
-    }, 750) // 750ms debounce delay
-
-    // Cleanup function to cancel the timeout if rules change again quickly
+    }, 750)
     return () => clearTimeout(debounceTimer)
   }, [
     form.values.rules,
@@ -395,8 +381,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
     data,
     form.values.name,
     form.values.description,
-  ]) // Dependency array: re-run when rules or modal visibility change
-  // ++ END: Add useEffect for evaluation
+  ])
 
   useEffect(() => {
     if (data && opened) {
@@ -407,11 +392,9 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       })
     } else {
       form.reset()
-      // ++ Reset evaluation state when modal is opened for creation or closed
       setMatchCount(null)
       setIsEvaluating(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
   const handleAddRule = () => {
@@ -424,6 +407,7 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       value: '',
     })
   }
+
   const handleDeleteRule = (index: number) => {
     form.removeListItem('rules', index)
   }
@@ -447,11 +431,11 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       onClose()
     } catch (error) {
       console.error('Failed to save segment:', error)
-      alert('An error occurred while saving the segment.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while saving the segment.')
     }
   }
 
-  // ++ START: Helper function to render the evaluation status
   const renderEvaluationStatus = () => {
     return (
       <Group justify="flex-start" mt="md" miw={250}>
@@ -459,7 +443,8 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
           <>
             <Loader size="xs" />
             <Text size="sm" c="dimmed">
-              Evaluating rules...
+              {' '}
+              Evaluating rules...{' '}
             </Text>
           </>
         )}
@@ -475,12 +460,10 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
       </Group>
     )
   }
-  // ++ END: Helper function
 
   return (
     <Modal opened={opened} onClose={onClose} w={1100} withCloseButton>
       <Stack p={'sm'}>
-        {/* ++ START: MODIFIED - Added In-Context Help for Segment Name */}
         <TextInput
           label={
             <Group gap="xs">
@@ -493,10 +476,11 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
                 </Popover.Target>
                 <Popover.Dropdown style={{ pointerEvents: 'none' }}>
                   <Text size="sm">
+                    {' '}
                     A Dynamic Segment is a smart list of contacts that
                     automatically updates based on the rules you define below.
                     Use segments to target specific audiences for your
-                    broadcasts without manually selecting contacts each time.
+                    broadcasts without manually selecting contacts each time.{' '}
                   </Text>
                 </Popover.Dropdown>
               </Popover>
@@ -506,12 +490,12 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
           required
           {...form.getInputProps('name')}
         />
-        {/* ++ END: MODIFIED */}
         <TextInput
           label="Description (Optional)"
           placeholder="e.g., Contacts with deal value over $1000"
           {...form.getInputProps('description')}
         />
+
         <Stack gap={10}>
           <Group justify="flex-end">
             <Button
@@ -553,22 +537,21 @@ const ModalCreateUpdateSegment: React.FC<Props> = ({
             )}
           </ScrollArea>
         </Stack>
-        {/* ++ START: Modified footer to include evaluation status */}
         <Group justify="space-between" align="center" mt="xl">
           {renderEvaluationStatus()}
           <Group>
             <Button variant="default" onClick={onClose}>
-              Cancel
+              {' '}
+              Cancel{' '}
             </Button>
             <Button onClick={handleSubmit}>
+              {' '}
               {data ? 'Save Changes' : 'Create Segment'}{' '}
             </Button>
           </Group>
         </Group>
-        {/* ++ END: Modified footer */}
       </Stack>
     </Modal>
   )
 }
-
 export default ModalCreateUpdateSegment

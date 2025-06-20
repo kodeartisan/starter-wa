@@ -1,7 +1,6 @@
 import useLicense from '@/hooks/useLicense'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
-import toast from '@/utils/toast'
 import { closePage } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -63,11 +62,6 @@ const LayoutPage: React.FC<Props> = ({
           px={'md'}
           py={'xs'}
         >
-          <Button
-            onClick={() => {
-              toast.success('oke')
-            }}
-          ></Button>
           <Group gap={6}>
             <img
               width={35}

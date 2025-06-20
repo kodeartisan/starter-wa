@@ -2,6 +2,7 @@
 import Modal from '@/components/Modal/Modal'
 import { Setting } from '@/constants'
 import { storage } from '@/libs/storage'
+import toast from '@/utils/toast'
 import { Group, Stack, Switch, Text, Title } from '@mantine/core'
 import React, { useEffect, useState } from 'react'
 
@@ -75,11 +76,14 @@ const ModalExportSettings: React.FC<Props> = ({ opened, onClose }) => {
   const handleSwitchChange = async (key: string, checked: boolean) => {
     const currentSelectedCount =
       Object.values(exportColumns).filter(Boolean).length
+
     // Enforce that at least one column must always be selected.
     if (!checked && currentSelectedCount <= 1) {
-      alert('At least one column must be selected')
+      // -- MODIFIED: Replaced alert with a toast notification.
+      toast.error('At least one column must be selected')
       return
     }
+
     const newColumns = { ...exportColumns, [key]: checked }
     setExportColumns(newColumns)
     await saveSettings(newColumns)

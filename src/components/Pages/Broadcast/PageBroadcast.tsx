@@ -9,6 +9,8 @@ import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
 import type { Broadcast, BroadcastContact } from '@/libs/db'
 import db from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -53,14 +55,11 @@ const PageBroadcast: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false)
   const [detailBroadcastData, setDetailBroadcastData] =
     useState<Broadcast | null>(null)
-  // ++ START: MODIFIED - Update state definition to allow recipients array for resend/clone.
   const [cloneData, setCloneData] = useState<
     (Broadcast & { recipients?: any[] }) | null
   >(null)
-  // ++ END: MODIFIED
   const allBroadcastContacts =
     useLiveQuery(() => db.broadcastContacts.toArray(), []) || []
-
   const license = useLicense()
 
   const handleFollowUpAction = (broadcast: Broadcast) => {
@@ -68,32 +67,29 @@ const PageBroadcast: React.FC = () => {
     modalFollowUpHandlers.open()
   }
 
-  // ++ START: MODIFIED - The handler for a standard clone action.
   const handleClone = (broadcast: Broadcast) => {
-    setCloneData(broadcast) // No recipients are passed, triggering the standard clone logic.
+    setCloneData(broadcast)
     modalCreateBroadcastHandlers.open()
   }
-  // ++ END: MODIFIED
 
-  // ++ START: ADDED - Handler to prepare data for resending only to failed contacts.
   const handleResendToFailed = async (broadcast: Broadcast) => {
     const failedRecipients = await db.broadcastContacts
       .where({ broadcastId: broadcast.id, status: Status.FAILED })
       .toArray()
+
+    // ++ MODIFIED: Replaced alert with a toast notification.
     if (failedRecipients.length === 0) {
-      alert('No failed recipients to resend to.')
+      toast.info('No failed recipients to resend to.')
       return
     }
+
     const recipients = failedRecipients.map((c) => ({
       number: c.number,
       name: c.name,
     }))
-    // Pass the original broadcast data along with the specific list of failed recipients.
-    // This will be handled by the create broadcast modal.
     setCloneData({ ...broadcast, recipients })
     modalCreateBroadcastHandlers.open()
   }
-  // ++ END: ADDED
 
   const handleViewDetails = (broadcast: Broadcast) => {
     setDetailBroadcastData(broadcast)
@@ -132,7 +128,8 @@ const PageBroadcast: React.FC = () => {
         )
       } catch (error) {
         console.error('Failed to delete broadcast:', error)
-        alert('Failed to delete broadcast.')
+        // ++ MODIFIED: Replaced alert with a toast notification.
+        toast.error('Failed to delete broadcast.')
       }
     }
   }
@@ -143,11 +140,14 @@ const PageBroadcast: React.FC = () => {
       const contacts = await db.broadcastContacts
         .where({ broadcastId: broadcast.id })
         .toArray()
+
+      // ++ MODIFIED: Replaced alert with a toast notification.
       if (contacts.length === 0) {
-        alert('No data to export.')
+        toast.info('No data to export.')
+        setIsExporting(false) // Stop loading indicator
         return
       }
-      // ++ MODIFIED: Handle mixed (contacts and groups) or group-only broadcasts in the export.
+
       let dataForExport = contacts.map((c: BroadcastContact) => {
         const isGroup = c.number.includes('@g.us')
         if (isGroup) {
@@ -181,6 +181,7 @@ const PageBroadcast: React.FC = () => {
           index >= 10 ? _.mapValues(item, () => '********') : item,
         )
       }
+
       const filename = `broadcast_${
         broadcast.name || broadcast.id
       }_${new Date().toISOString().slice(0, 10)}`
@@ -204,13 +205,13 @@ const PageBroadcast: React.FC = () => {
               .join(','),
           ),
         ].join('\n')
-
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         FileSaver.saveAs(blob, `${filename}.csv`)
       }
     } catch (error) {
       console.error('Failed to export broadcast data:', error)
-      alert('An error occurred during export.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred during export.')
     } finally {
       setIsExporting(false)
     }
@@ -270,6 +271,7 @@ const PageBroadcast: React.FC = () => {
     const cancelled = relevantContacts.filter(
       (c) => c.status === Status.CANCELLED,
     ).length
+
     return {
       total: relevantContacts.length,
       success,
@@ -388,6 +390,7 @@ const PageBroadcast: React.FC = () => {
                   <Icon icon="tabler:eye" />
                 </ActionIcon>
               </Tooltip>
+
               {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
                 broadcast.status,
               ) && (
@@ -401,7 +404,6 @@ const PageBroadcast: React.FC = () => {
                   </ActionIcon>
                 </Tooltip>
               )}
-              {/* ++ START: ADDED - "Resend to Failed" action icon. */}
               {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
                 broadcast.status,
               ) &&
@@ -416,7 +418,7 @@ const PageBroadcast: React.FC = () => {
                     </ActionIcon>
                   </Tooltip>
                 )}
-              {/* ++ END: ADDED */}
+
               {![Status.PENDING, Status.RUNNING].includes(broadcast.status) && (
                 <Tooltip label="Clone Broadcast">
                   <ActionIcon
@@ -428,6 +430,7 @@ const PageBroadcast: React.FC = () => {
                   </ActionIcon>
                 </Tooltip>
               )}
+
               <Menu shadow="md" position="left" withArrow>
                 <Menu.Target>
                   <ActionIcon variant="subtle">
@@ -443,6 +446,7 @@ const PageBroadcast: React.FC = () => {
                   </Menu.Item>
                 </Menu.Dropdown>
               </Menu>
+
               {[Status.PENDING, Status.RUNNING, Status.SCHEDULER].includes(
                 broadcast.status,
               ) && (
@@ -501,6 +505,7 @@ const PageBroadcast: React.FC = () => {
             </Button>
           </Group>
         </Group>
+
         <Box style={{ position: 'relative' }}>
           <LoadingOverlay
             visible={isExporting || dataQuery.data === undefined}
@@ -538,20 +543,20 @@ const PageBroadcast: React.FC = () => {
           />
         </Box>
       </Stack>
-      {/* ++ START: MODIFIED - Pass cloneData and set up handlers to clear it on close/success. */}
+
       <ModalCreateBroadcast
         opened={showModalCreateBroadcast}
         onClose={() => {
           modalCreateBroadcastHandlers.close()
-          setCloneData(null) // Clear clone/resend data when modal is closed.
+          setCloneData(null)
         }}
         onSuccess={() => {
           modalCreateBroadcastHandlers.close()
-          setCloneData(null) // Clear clone/resend data on success as well.
+          setCloneData(null)
         }}
         cloneData={cloneData}
       />
-      {/* ++ END: MODIFIED */}
+
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}

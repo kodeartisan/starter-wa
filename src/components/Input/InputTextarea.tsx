@@ -1,6 +1,9 @@
 // src/components/Input/InputTextarea.tsx
+
 import { Status } from '@/constants'
 import useAi from '@/hooks/useAi'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -42,6 +45,7 @@ const InputTextarea: React.FC<Props> = ({
   const applyFormat = (startTag: string, endTag: string = '') => {
     const textarea = textareaRef.current
     if (!textarea) return
+
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     const selectedText = value.substring(start, end)
@@ -52,6 +56,7 @@ const InputTextarea: React.FC<Props> = ({
       endTag +
       value.substring(end)
     onChange(newText)
+
     setTimeout(() => {
       if (textarea) {
         const newPosition = start + startTag.length + (selectedText.length || 0)
@@ -73,10 +78,12 @@ const InputTextarea: React.FC<Props> = ({
   const insertVariable = (variable: string) => {
     const textarea = textareaRef.current
     if (!textarea) return
+
     const start = textarea.selectionStart
     const end = textarea.selectionEnd
     const newText = value.substring(0, start) + variable + value.substring(end)
     onChange(newText)
+
     setTimeout(() => {
       if (textarea) {
         const newPosition = start + variable.length
@@ -87,10 +94,12 @@ const InputTextarea: React.FC<Props> = ({
   }
 
   const handleAiRewrite = async (rewriteType: string) => {
+    // ++ MODIFIED: Replaced alert with a toast notification.
     if (!value) {
-      alert('Please enter a message to rewrite.')
+      toast.error('Please enter a message to rewrite.')
       return
     }
+
     const prompts: Record<string, string> = {
       professional: 'Rewrite the following message to be more professional',
       friendly: 'Rewrite the following message to be more friendly and casual',
@@ -99,16 +108,19 @@ const InputTextarea: React.FC<Props> = ({
     }
     const prompt = prompts[rewriteType]
     if (!prompt) return
+
     setIsRewriting(true)
     try {
       const result = await ai.rewriteMessage(prompt, value)
       if (result.status === Status.SUCCESS && result.data) {
         onChange(result.data)
       } else {
-        alert(result.error || 'Failed to rewrite message.')
+        // ++ MODIFIED: Replaced alert with a toast notification.
+        toast.error(result.error || 'Failed to rewrite message.')
       }
     } catch (error: any) {
-      alert(error.message || 'An error occurred.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error(error.message || 'An error occurred.')
     } finally {
       setIsRewriting(false)
     }
@@ -182,7 +194,6 @@ const InputTextarea: React.FC<Props> = ({
               <Icon icon="tabler:arrows-shuffle" fontSize={18} />
             </ActionIcon>
           </Tooltip>
-
           {/* ++ START: MODIFIED - Help Popover with corrected JSX syntax. */}
           {/* This Popover provides users with in-context help on how to use advanced formatting features. */}
           <Popover width={350} position="top-start" withArrow shadow="md">
@@ -198,43 +209,49 @@ const InputTextarea: React.FC<Props> = ({
                 {/* Section explaining Spintax */}
                 <Box>
                   <Text fw={500} size="sm">
-                    Message Variations (Spintax)
+                    {' '}
+                    Message Variations (Spintax){' '}
                   </Text>
                   <Text c="dimmed" size="xs">
+                    {' '}
                     Create random text variations to make your messages unique.
                     Wrap your options in curly braces `{}` and separate them
-                    with a pipe `|`.
+                    with a pipe `|`.{' '}
                   </Text>
                   <Text size="xs" mt={4}>
+                    {' '}
                     <b>Example:</b>{' '}
                     <code>
-                      {'{Hi|Hello}'}, have a {'{great|wonderful}'} day!
-                    </code>
+                      {' '}
+                      {'{Hi|Hello}'}, have a {'{great|wonderful}'} day!{' '}
+                    </code>{' '}
                   </Text>
                 </Box>
-
                 {/* Section explaining Personalization variables */}
                 <Box>
                   <Text fw={500} size="sm">
-                    Personalization
+                    {' '}
+                    Personalization{' '}
                   </Text>
                   <Text c="dimmed" size="xs">
+                    {' '}
                     Use variables to automatically insert contact-specific
-                    details into your message.
+                    details into your message.{' '}
                   </Text>
                   <Text size="xs" mt={4}>
-                    - <code>{'{name}'}</code>: Inserts the contact's saved name.
+                    {' '}
+                    - <code>{'{name}'}</code>: Inserts the contact's saved name.{' '}
                   </Text>
                   <Text size="xs">
+                    {' '}
                     - <code>{'{number}'}</code>: Inserts the contact's phone
-                    number.
+                    number.{' '}
                   </Text>
                 </Box>
               </Stack>
             </Popover.Dropdown>
           </Popover>
           {/* ++ END: MODIFIED - Help Popover. */}
-
           <Menu shadow="md" width={220} position="top-start" withArrow>
             <Menu.Target>
               <Tooltip label="Rewrite with AI" position="top">
@@ -249,25 +266,29 @@ const InputTextarea: React.FC<Props> = ({
                 leftSection={<Icon icon="tabler:briefcase" />}
                 onClick={() => handleAiRewrite('professional')}
               >
-                Make More Professional
+                {' '}
+                Make More Professional{' '}
               </Menu.Item>
               <Menu.Item
                 leftSection={<Icon icon="tabler:mood-smile-beam" />}
                 onClick={() => handleAiRewrite('friendly')}
               >
-                Make More Friendly
+                {' '}
+                Make More Friendly{' '}
               </Menu.Item>
               <Menu.Item
                 leftSection={<Icon icon="tabler:language" />}
                 onClick={() => handleAiRewrite('fix_grammar')}
               >
-                Fix Spelling & Grammar
+                {' '}
+                Fix Spelling & Grammar{' '}
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
           {renderEmojiToolbar()}
         </Group>
       </Group>
+
       <Box style={{ position: 'relative' }}>
         <LoadingOverlay
           visible={isRewriting}
@@ -308,9 +329,11 @@ const InputTextarea: React.FC<Props> = ({
           )}
         </Stack>
       </Box>
+
       {error && (
         <Text c="red" size="sm">
-          {error}
+          {' '}
+          {error}{' '}
         </Text>
       )}
     </Stack>

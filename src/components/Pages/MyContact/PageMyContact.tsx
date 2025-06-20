@@ -1,10 +1,11 @@
 // src/components/Pages/MyContact/PageMyContact.tsx
-
 import LayoutPage from '@/components/Layout/LayoutPage'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
 import type { Contact } from '@/libs/db'
 import db from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -27,7 +28,6 @@ import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import ModalAddLabelToContacts from './Modal/ModalAddLabelToContacts'
-// ++ Import the new Modal component
 import ModalImportContacts from './Modal/ModalImportContacts'
 
 const PageMyContact: React.FC = () => {
@@ -36,34 +36,21 @@ const PageMyContact: React.FC = () => {
     searchField: 'name',
   })
   const license = useLicense()
-
-  // State for Add Label Modal (existing)
   const [
     openedModalAddLabel,
     { open: openModalAddLabel, close: closeModalAddLabel },
   ] = useDisclosure(false)
-
-  // ++ START: Add state for the new Import Modal
   const [
     openedModalImport,
     { open: openModalImport, close: closeModalImport },
   ] = useDisclosure(false)
 
-  // This function will be called after the import is successfully completed.
-  // It re-triggers the data query to refresh the contact list with the new data.
   const handleImportComplete = () => {
-    dataQuery.setPage(1) // Reset to the first page
-    // A simple trick to force re-fetching of data from the database
+    dataQuery.setPage(1)
     dataQuery.setSearch(dataQuery.search === '' ? ' ' : '')
     dataQuery.setSearch(dataQuery.search.trim())
   }
-  // ++ END: Add state for the new Import Modal
 
-  /**
-   * Handles adding a specific label to all selected contacts.
-   * This logic now lives inside the page component.
-   * @param {string | null} labelId - The ID of the label to add.
-   */
   const handleAddLabelToContacts = async (labelId: string | null) => {
     if (!labelId || dataQuery.selectedRecords.length === 0) {
       return
@@ -71,20 +58,16 @@ const PageMyContact: React.FC = () => {
     try {
       const label = await db.labels.get(Number(labelId))
       if (!label) throw new Error('Label not found')
-
       const contactNumbers = (dataQuery.selectedRecords as Contact[]).map(
         (contact) => contact.number,
       )
-
       const existingNumbers = new Set(label.numbers || [])
       contactNumbers.forEach((num) => {
         if (num) existingNumbers.add(num)
       })
-
       await db.labels.update(label.id, {
         numbers: Array.from(existingNumbers),
       })
-
       closeModalAddLabel()
       dataQuery.setSelectedRecords([]) // Clear selection
     } catch (error) {
@@ -92,12 +75,10 @@ const PageMyContact: React.FC = () => {
     }
   }
 
-  // ... (All other logic and hooks like allCustomFields, handleDelete, processedData, etc., remain unchanged)
   const allCustomFields =
     useLiveQuery(async () => {
       return await db.customFields.orderBy('name').toArray()
     }, []) || []
-
   const allContactCustomFieldValues =
     useLiveQuery(async () => {
       return await db.contactCustomFields.toArray()
@@ -123,7 +104,8 @@ const PageMyContact: React.FC = () => {
           )
         } catch (error) {
           console.error('Failed to delete contact or its custom fields:', error)
-          alert('Failed to delete contact. Please try again.')
+          // ++ MODIFIED: Replaced alert with a toast notification.
+          toast.error('Failed to delete contact. Please try again.')
         }
       }
     }
@@ -133,15 +115,12 @@ const PageMyContact: React.FC = () => {
     if (!dataQuery.data || !allCustomFields || !allContactCustomFieldValues) {
       return { processedData: [], dynamicColumns: [] }
     }
-
     const customFieldMap = new Map(allCustomFields.map((cf) => [cf.id, cf]))
-
     const newProcessedData = dataQuery.data.map((contact) => {
       const contactValues: Record<string, any> = {}
       const relevantValues = allContactCustomFieldValues.filter(
         (cfv) => cfv.contactId === contact.id,
       )
-
       relevantValues.forEach((cfv) => {
         const customField = customFieldMap.get(cfv.customFieldId)
         if (customField) {
@@ -150,7 +129,6 @@ const PageMyContact: React.FC = () => {
       })
       return { ...contact, ...contactValues }
     })
-
     const newDynamicColumns: DataTableColumn<Contact & Record<string, any>>[] =
       allCustomFields.map((cf) => ({
         accessor: `cf_${cf.id}` as any,
@@ -194,12 +172,10 @@ const PageMyContact: React.FC = () => {
           }
           if (value instanceof Date)
             return <Text>{value.toLocaleDateString()}</Text>
-
           return <Text truncate>{String(value)}</Text>
         },
         width: 150,
       }))
-
     return {
       processedData: newProcessedData,
       dynamicColumns: newDynamicColumns,
@@ -222,7 +198,6 @@ const PageMyContact: React.FC = () => {
       ellipsis: true,
     },
   ]
-
   const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
     accessor: 'actions',
     title: 'Actions',
@@ -255,11 +230,11 @@ const PageMyContact: React.FC = () => {
   }, [dynamicColumns.length])
 
   const handleExportData = (format: 'csv' | 'xlsx') => {
+    // ++ MODIFIED: Replaced alert with a toast notification.
     if (!processedData.length) {
-      alert('No data to export.')
+      toast.info('No data to export.')
       return
     }
-
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -270,7 +245,6 @@ const PageMyContact: React.FC = () => {
             typeof col.title === 'string' && col.title.trim() !== ''
               ? col.title
               : accessorKey
-
           let value = record[accessorKey]
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
@@ -294,13 +268,11 @@ const PageMyContact: React.FC = () => {
         index >= 10 ? _.mapValues(item, () => '********') : item,
       )
     }
-
     const filenameTimestamp = new Date()
       .toISOString()
       .slice(0, 10)
       .replace(/-/g, '')
     const filename = `contacts_${filenameTimestamp}`
-
     if (format === 'csv') {
       if (dataForExport.length === 0) return
       const headers = Object.keys(dataForExport[0] || {})
@@ -342,7 +314,6 @@ const PageMyContact: React.FC = () => {
             onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
             leftSection={<Icon icon="tabler:search" fontSize={16} />}
           />
-          {/* ++ Group Import and Export buttons */}
           <Group>
             <Button
               leftSection={<Icon icon="tabler:upload" fontSize={18} />}
@@ -455,14 +426,12 @@ const PageMyContact: React.FC = () => {
           />
         </ScrollArea>
       </Stack>
-
       <ModalAddLabelToContacts
         opened={openedModalAddLabel}
         onClose={closeModalAddLabel}
         onSubmit={handleAddLabelToContacts}
         totalContacts={dataQuery.selectedRecords.length}
       />
-      {/* ++ Render the new Modal component */}
       <ModalImportContacts
         opened={openedModalImport}
         onClose={closeModalImport}

@@ -4,6 +4,8 @@ import { Status as StatusState, StatusType } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
 import useStatusScheduler from '@/hooks/useStatusScheduler'
 import db, { type UserStatus } from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -31,7 +33,6 @@ const PageStatus: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<UserStatus | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const statusScheduler = useStatusScheduler()
-
   const dataQuery = useDataQuery<UserStatus>({
     table: db.userStatuses,
     initialPageSize: 10,
@@ -52,7 +53,6 @@ const PageStatus: React.FC = () => {
   const handleDelete = async (statusId: number) => {
     const statusToDelete = await db.userStatuses.get(statusId)
     if (!statusToDelete) return
-
     if (
       confirm(
         `Are you sure you want to delete this status: "${
@@ -86,6 +86,7 @@ const PageStatus: React.FC = () => {
       return
     setIsLoading(true)
     try {
+      //@ts-ignore
       await db.userStatuses.update(status.id, {
         status: StatusState.PENDING,
         isScheduled: false,
@@ -93,7 +94,8 @@ const PageStatus: React.FC = () => {
       })
     } catch (error: any) {
       console.error('Error queueing status for posting:', error)
-      alert(`Error: ${error.message}`)
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error(`Error: ${error.message}`)
     } finally {
       setIsLoading(false)
     }
@@ -120,7 +122,6 @@ const PageStatus: React.FC = () => {
     {
       accessor: 'name',
       title: 'Name',
-      // ++ START: MODIFIED - The tooltip now provides a more descriptive label for custom repeats.
       render: (status) => (
         <Group gap="xs" wrap="nowrap">
           <Text truncate>
@@ -148,7 +149,6 @@ const PageStatus: React.FC = () => {
           )}
         </Group>
       ),
-      // ++ END: MODIFIED
       sortable: true,
       width: 180,
     },

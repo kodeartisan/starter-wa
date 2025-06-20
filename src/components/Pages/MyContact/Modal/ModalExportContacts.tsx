@@ -1,4 +1,7 @@
+// src/components/Pages/MyContact/Modal/ModalExportContacts.tsx
 import Modal from '@/components/Modal/Modal'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import {
   Button,
   Checkbox,
@@ -65,9 +68,9 @@ const ModalExportContacts: React.FC<Props> = ({
         },
         {} as Record<string, boolean>,
       )
-
+    // ++ MODIFIED: Replaced alert with a toast notification for validation.
     if (Object.keys(activeColumns).length === 0) {
-      alert('Please select at least one column to export.')
+      toast.error('Please select at least one column to export.')
       return
     }
     onSubmit(activeColumns, exportFormat)
@@ -78,9 +81,9 @@ const ModalExportContacts: React.FC<Props> = ({
     <Modal opened={opened} onClose={onClose} w={600} withCloseButton>
       <Stack>
         <Title order={3} ta="center">
-          Export Contacts
+          {' '}
+          Export Contacts{' '}
         </Title>
-
         <Text fw={500}>Select Columns to Export:</Text>
         <ScrollArea h={250} type="auto">
           <Stack gap="xs">
@@ -96,7 +99,6 @@ const ModalExportContacts: React.FC<Props> = ({
             ))}
           </Stack>
         </ScrollArea>
-
         <Radio.Group
           name="exportFormat"
           label={<Text fw={500}>Select Export Format:</Text>}
@@ -109,7 +111,6 @@ const ModalExportContacts: React.FC<Props> = ({
             <Radio value="csv" label="CSV" />
           </Group>
         </Radio.Group>
-
         <Group justify="flex-end" mt="xl">
           <Button variant="default" onClick={onClose}>
             Cancel

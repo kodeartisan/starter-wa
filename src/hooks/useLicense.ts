@@ -1,7 +1,9 @@
+// src/hooks/useLicense.ts
 import { Setting } from '@/constants'
 import lemonSqueezy from '@/libs/ls'
 import { storage } from '@/libs/storage'
 import { useAppStore } from '@/stores/app'
+import toast from '@/utils/toast'
 import { getStoreId } from '@/utils/util'
 import { isPast } from 'date-fns'
 import pkg from '../../package.json'
@@ -17,16 +19,20 @@ const useLicense = () => {
       setIsLoading(false)
       return
     }
+
     const response = await lemonSqueezy.validateLicense(licenseKey)
     setIsLoading(false)
+
     if (response.error) {
       await storage.set(Setting.LICENSE_KEY, null)
       return
     }
+
     if (response.data.meta.store_id.toString() !== getStoreId()) {
       await storage.set(Setting.LICENSE_KEY, null)
       return
     }
+
     setLicense(response.data)
   }
 
@@ -55,7 +61,6 @@ const useLicense = () => {
 
   const activate = async (licenseKey: string) => {
     const response = await lemonSqueezy.activateLicense(licenseKey, pkg.name)
-
     if (!response.error) {
       setLicense(response.data)
       await storage.set(Setting.LICENSE_KEY, licenseKey)
@@ -81,9 +86,10 @@ const useLicense = () => {
   const goToMyOrders = async () => {
     const customerId = license.meta.customer_id
     const response = await lemonSqueezy.getCustomer(customerId)
-    if (response.error) {
-      alert('Something went wrong')
 
+    if (response.error) {
+      // -- MODIFIED: Replaced alert with a toast notification.
+      toast.error('Something went wrong')
       return
     }
     window.open(

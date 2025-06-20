@@ -1,6 +1,10 @@
+// src/components/Label/ModalCreateUpdateLabel.tsx
+
 import Modal from '@/components/Modal/Modal'
 import type { Label } from '@/libs/db'
 import db from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import {
   Button,
   Center,
@@ -28,8 +32,8 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
   const form = useForm({
     initialValues: {
       name: '',
-      group: '', // ++ ADDED: group field
-      color: '#228be6', // ++ ADDED: color field with a default
+      group: '',
+      color: '#228be6',
     },
     validate: {
       name: (value) => {
@@ -44,7 +48,6 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
     },
   })
 
-  // ++ ADDED: useEffect to populate form with existing data when editing.
   useEffect(() => {
     if (data && opened) {
       form.setValues({
@@ -57,7 +60,6 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
     }
   }, [data, opened])
 
-  // ++ MODIFIED: This function now handles both creating a new label and updating an existing one.
   const handleSubmit = async () => {
     if (form.validate().hasErrors) {
       return
@@ -74,10 +76,8 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
 
     try {
       if (data && data.id) {
-        // Update existing label
         await db.labels.update(data.id, payload)
       } else {
-        // Create new label
         await db.labels.add({
           ...payload,
           show: 1,
@@ -89,7 +89,8 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
       onClose()
     } catch (error) {
       console.error('Failed to save label:', error)
-      alert('An error occurred while saving the label.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while saving the label.')
     }
   }
 
@@ -100,6 +101,7 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
           <Center>
             <Title order={3}>{data ? 'Edit' : 'Create'} Label</Title>
           </Center>
+
           <TextInput
             label="Name"
             required
@@ -117,9 +119,11 @@ const ModalCreateUpdateLabel: React.FC<Props> = ({
             {...form.getInputProps('color')}
           />
         </Stack>
+
         <Group align="end" justify="end" mt="md">
           <Button onClick={handleSubmit}>
-            {data ? 'Save Changes' : 'Submit'}
+            {' '}
+            {data ? 'Save Changes' : 'Submit'}{' '}
           </Button>
         </Group>
       </Stack>

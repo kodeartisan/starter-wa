@@ -1,5 +1,9 @@
+// src/components/Modal/ModalActivation.tsx
+
 import Modal from '@/components/Modal/Modal'
 import useLicense from '@/hooks/useLicense'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { getStoreId } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
@@ -68,7 +72,8 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
         return
       }
 
-      alert('Successfully activated! 🎉')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('Successfully activated! 🎉')
       handleOnClose()
     } catch (err) {
       console.error('Activation error:', err)
@@ -89,13 +94,14 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
             <Icon icon="tabler:key" fontSize={rem(32)} />
           </ThemeIcon>
           <Title order={3} ta="center">
-            License Activation
+            {' '}
+            License Activation{' '}
           </Title>
           <Text c="dimmed" size="sm" ta="center">
-            Enter your license key below to unlock all Pro features.
+            {' '}
+            Enter your license key below to unlock all Pro features.{' '}
           </Text>
         </Stack>
-
         <Stack>
           <TextInput
             label="License Key"
@@ -105,11 +111,11 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
             {...form.getInputProps('license')}
           />
           <Text size="xs" c="dimmed">
+            {' '}
             You can find your license key in the purchase confirmation email. If
-            you need help, please check our FAQ page or contact support.
+            you need help, please check our FAQ page or contact support.{' '}
           </Text>
         </Stack>
-
         <Button
           loading={loading}
           onClick={handleSubmit}
@@ -118,7 +124,8 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
           mt="md"
           leftSection={<Icon icon="tabler:circle-check" fontSize={20} />}
         >
-          Activate License
+          {' '}
+          Activate License{' '}
         </Button>
       </Stack>
     </Modal>

@@ -2,6 +2,8 @@
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Status } from '@/constants'
 import db from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   Alert,
@@ -15,17 +17,14 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
-// ++ ADDED: Import useDisclosure hook to manage modal state.
 import { useDisclosure } from '@mantine/hooks'
 import React, { useState } from 'react'
-// ++ ADDED: Import the ModalCustomField component from its location.
 import ModalCustomField from '../MyContact/Modal/ModalCustomField'
 import ModalAiSettings from './Modal/ModalAiSettings'
 import ModalBackupRestore from './Modal/ModalBackupRestore'
 import ModalExportSettings from './Modal/ModalExportSettings'
 import ModalManageLabels from './Modal/ModalManageLabels'
 
-// SettingsListItem component remains unchanged.
 const SettingsListItem = ({
   icon,
   label,
@@ -68,7 +67,8 @@ const SettingsListItem = ({
         <div>
           <Text fw={500}>{label}</Text>
           <Text size="sm" c="dimmed">
-            {description}
+            {' '}
+            {description}{' '}
           </Text>
         </div>
       </Group>
@@ -77,7 +77,6 @@ const SettingsListItem = ({
 }
 
 const PageSettings: React.FC = () => {
-  // Modal state management
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
   const [
@@ -92,16 +91,12 @@ const PageSettings: React.FC = () => {
     exportSettingsOpened,
     { open: openExportSettings, close: closeExportSettings },
   ] = useDisclosure(false)
-  // ++ ADDED: State management for the new Custom Fields modal.
   const [
     manageCustomFieldsOpened,
     { open: openManageCustomFields, close: closeManageCustomFields },
   ] = useDisclosure(false)
-
-  // State for loading indicators during cleaning actions remains unchanged.
   const [isCleaning, setIsCleaning] = useState(false)
 
-  // All data cleaning handlers (handleClearBroadcastHistory, etc.) remain unchanged.
   const handleClearBroadcastHistory = async () => {
     if (
       !confirm(
@@ -109,6 +104,7 @@ const PageSettings: React.FC = () => {
       )
     )
       return
+
     setIsCleaning(true)
     try {
       await db.transaction(
@@ -122,8 +118,9 @@ const PageSettings: React.FC = () => {
             .anyOf(Status.SUCCESS, Status.FAILED, Status.CANCELLED)
             .toArray()
 
+          // ++ MODIFIED: Replaced alert with a toast notification.
           if (finishedBroadcasts.length === 0) {
-            alert('No broadcast history to clear.')
+            toast.info('No broadcast history to clear.')
             return
           }
 
@@ -140,10 +137,12 @@ const PageSettings: React.FC = () => {
           await db.broadcasts.bulkDelete(broadcastIds)
         },
       )
-      alert('Broadcast history has been cleared successfully.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('Broadcast history has been cleared successfully.')
     } catch (error) {
       console.error('Failed to clear broadcast history:', error)
-      alert('An error occurred while clearing broadcast history.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while clearing broadcast history.')
     } finally {
       setIsCleaning(false)
     }
@@ -156,6 +155,7 @@ const PageSettings: React.FC = () => {
       )
     )
       return
+
     setIsCleaning(true)
     try {
       await db.contacts.clear()
@@ -170,11 +170,12 @@ const PageSettings: React.FC = () => {
           await db.labels.update(label.id, { numbers: [] })
         }
       }
-
-      alert('All contacts and their related data have been cleared.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('All contacts and their related data have been cleared.')
     } catch (error) {
       console.error('Failed to clear all contacts:', error)
-      alert('An error occurred while clearing contacts.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while clearing contacts.')
     } finally {
       setIsCleaning(false)
     }
@@ -191,8 +192,9 @@ const PageSettings: React.FC = () => {
     try {
       await db.transaction('rw', db.chatbot, db.media, async () => {
         const rules = await db.chatbot.toArray()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (rules.length === 0) {
-          alert('No chatbot rules to clear.')
+          toast.info('No chatbot rules to clear.')
           return
         }
         const ruleIds = rules.map((r) => r.id)
@@ -203,10 +205,12 @@ const PageSettings: React.FC = () => {
           .delete()
         await db.chatbot.clear()
       })
-      alert('All chatbot rules have been cleared.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('All chatbot rules have been cleared.')
     } catch (error) {
       console.error('Failed to clear chatbot rules:', error)
-      alert('An error occurred while clearing chatbot rules.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while clearing chatbot rules.')
     } finally {
       setIsCleaning(false)
     }
@@ -223,8 +227,9 @@ const PageSettings: React.FC = () => {
     try {
       await db.transaction('rw', db.quickReplies, db.media, async () => {
         const replies = await db.quickReplies.toArray()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (replies.length === 0) {
-          alert('No quick replies to clear.')
+          toast.info('No quick replies to clear.')
           return
         }
         const replyIds = replies.map((r) => r.id)
@@ -235,10 +240,12 @@ const PageSettings: React.FC = () => {
           .delete()
         await db.quickReplies.clear()
       })
-      alert('All quick reply templates have been cleared.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('All quick reply templates have been cleared.')
     } catch (error) {
       console.error('Failed to clear quick replies:', error)
-      alert('An error occurred while clearing quick replies.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while clearing quick replies.')
     } finally {
       setIsCleaning(false)
     }
@@ -251,12 +258,14 @@ const PageSettings: React.FC = () => {
       )
     )
       return
+
     setIsCleaning(true)
     try {
       await db.transaction('rw', db.userStatuses, db.media, async () => {
         const statuses = await db.userStatuses.toArray()
+        // ++ MODIFIED: Replaced alert with a toast notification.
         if (statuses.length === 0) {
-          alert('No status history to clear.')
+          toast.info('No status history to clear.')
           return
         }
         const statusIds = statuses.map((s) => s.id)
@@ -267,10 +276,12 @@ const PageSettings: React.FC = () => {
           .delete()
         await db.userStatuses.clear()
       })
-      alert('All status history has been cleared.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success('All status history has been cleared.')
     } catch (error) {
       console.error('Failed to clear status history:', error)
-      alert('An error occurred while clearing status history.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while clearing status history.')
     } finally {
       setIsCleaning(false)
     }
@@ -287,7 +298,6 @@ const PageSettings: React.FC = () => {
           icon: 'tabler:tags',
           onClick: openManageLabels,
         },
-        // ++ START: ADDED - New settings item to open the Custom Fields modal.
         {
           label: 'Manage Custom Fields',
           description:
@@ -295,7 +305,6 @@ const PageSettings: React.FC = () => {
           icon: 'tabler:list-details',
           onClick: openManageCustomFields,
         },
-        // ++ END: ADDED
       ],
     },
     {
@@ -316,13 +325,13 @@ const PageSettings: React.FC = () => {
     <>
       <LayoutPage title="Settings" width={700}>
         <Stack p="md" gap="lg">
-          {/* Render regular settings categories */}
           {settingCategories.map((category) => (
             <Card withBorder radius="md" key={category.category}>
               <Stack gap="xs">
                 <Title order={4}>{category.category}</Title>
                 <Text size="sm" c="dimmed">
-                  {category.description}
+                  {' '}
+                  {category.description}{' '}
                 </Text>
                 <Divider my="xs" />
                 <Stack gap={0}>
@@ -340,12 +349,12 @@ const PageSettings: React.FC = () => {
             </Card>
           ))}
 
-          {/* Data & Storage Card */}
           <Card withBorder radius="md">
             <Stack gap="xs">
               <Title order={4}>Data & Storage Management</Title>
               <Text size="sm" c="dimmed">
-                Manage data backups, restores, and export configurations.
+                {' '}
+                Manage data backups, restores, and export configurations.{' '}
               </Text>
               <Divider my="xs" />
               <Stack gap={0}>
@@ -367,7 +376,6 @@ const PageSettings: React.FC = () => {
             </Stack>
           </Card>
 
-          {/* Danger Zone Card */}
           <Card
             withBorder
             radius="md"
@@ -380,16 +388,17 @@ const PageSettings: React.FC = () => {
                   <Icon icon="tabler:alert-triangle" fontSize={rem(20)} />
                 </ThemeIcon>
                 <Title order={4} c="red.6">
-                  Danger Zone
+                  {' '}
+                  Danger Zone{' '}
                 </Title>
               </Group>
               <Text size="sm" c="dimmed">
+                {' '}
                 These actions are destructive and cannot be undone. Please
-                proceed with caution.
+                proceed with caution.{' '}
               </Text>
               <Divider my="xs" />
               <Stack gap={0}>
-                {/* Granular cleaning actions */}
                 <SettingsListItem
                   key="Clear Broadcasts"
                   icon="tabler:broadcast-off"
@@ -440,7 +449,7 @@ const PageSettings: React.FC = () => {
           </Card>
         </Stack>
       </LayoutPage>
-      {/* RENDER ALL MODALS */}
+
       <ModalAiSettings opened={aiSettingsOpened} onClose={closeAiSettings} />
       <ModalBackupRestore
         opened={backupRestoreOpened}
@@ -454,7 +463,6 @@ const PageSettings: React.FC = () => {
         opened={exportSettingsOpened}
         onClose={closeExportSettings}
       />
-      {/* ++ ADDED: Render the new modal for managing custom fields. */}
       <ModalCustomField
         opened={manageCustomFieldsOpened}
         onClose={closeManageCustomFields}

@@ -1,7 +1,9 @@
 // src/components/Pages/Broadcast/Modal/ModalSourceSegment.tsx
 import Modal from '@/components/Modal/Modal'
 import type { Segment } from '@/libs/db'
-import SegmentModel from '@/models/SegmentModel' // [MODIFIED] No change needed here, just ensure it's imported
+import SegmentModel from '@/models/SegmentModel'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -31,16 +33,13 @@ interface Props {
 }
 
 const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
-  // Live query to always have the latest list of segments
   const segments = useLiveQuery(() => SegmentModel.getAll(), [])
-
   const [editingSegment, setEditingSegment] = useState<Segment | null>(null)
   const [showCreateUpdateModal, createUpdateModalHandlers] =
     useDisclosure(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Filter segments based on the search query
   const filteredSegments = useMemo(() => {
     if (!segments) return []
     if (!searchQuery) return segments
@@ -49,19 +48,16 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     )
   }, [segments, searchQuery])
 
-  // Handler to open the create modal
   const handleCreate = () => {
     setEditingSegment(null)
     createUpdateModalHandlers.open()
   }
 
-  // Handler to open the edit modal with the selected segment's data
   const handleEdit = (segment: Segment) => {
     setEditingSegment(segment)
     createUpdateModalHandlers.open()
   }
 
-  // Handler to delete a segment
   const handleDelete = async (segmentId: number) => {
     if (
       confirm(
@@ -72,18 +68,16 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     }
   }
 
-  // [NEW] Handler to clone a segment
   const handleClone = async (segmentId: number) => {
     try {
       await SegmentModel.clone(segmentId)
-      // No need to manually refresh state, useLiveQuery handles it automatically.
     } catch (error) {
       console.error('Failed to clone segment:', error)
-      alert('An error occurred while cloning the segment.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while cloning the segment.')
     }
   }
 
-  // Handler to evaluate the selected segment and add the results to the recipients list
   const handleSelectSegment = async (segment: Segment) => {
     setIsProcessing(true)
     try {
@@ -94,16 +88,16 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
         source: `Segment: ${segment.name}`,
       }))
       onSubmit(recipients)
-      onClose() // Close the modal upon successful application
+      onClose()
     } catch (error) {
       console.error('Failed to evaluate segment:', error)
-      alert('An error occurred while processing the segment.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while processing the segment.')
     } finally {
       setIsProcessing(false)
     }
   }
 
-  // Closes the create/update modal
   const closeModalAndRefresh = () => {
     createUpdateModalHandlers.close()
   }
@@ -129,7 +123,6 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
               Create Segment{' '}
             </Button>
           </Group>
-
           <ScrollArea h={450} mt="md">
             <Stack>
               {segments === undefined && (
@@ -182,8 +175,6 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                             <Icon icon="tabler:edit" />
                           </ActionIcon>
                         </Tooltip>
-
-                        {/* [NEW] Clone button added here */}
                         <Tooltip label="Clone Segment">
                           <ActionIcon
                             variant="subtle"
@@ -193,7 +184,6 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
                             <Icon icon="tabler:copy" />
                           </ActionIcon>
                         </Tooltip>
-
                         <Tooltip label="Delete Segment">
                           <ActionIcon
                             color="red"
@@ -221,7 +211,6 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
           </ScrollArea>
         </Stack>
       </Modal>
-
       <ModalCreateUpdateSegment
         opened={showCreateUpdateModal}
         onClose={createUpdateModalHandlers.close}
@@ -231,5 +220,4 @@ const ModalSourceSegment: React.FC<Props> = ({ opened, onClose, onSubmit }) => {
     </>
   )
 }
-
 export default ModalSourceSegment

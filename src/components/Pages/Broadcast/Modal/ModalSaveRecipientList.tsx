@@ -1,6 +1,8 @@
 // src/components/Pages/Broadcast/Modal/ModalSaveRecipientList.tsx
 import Modal from '@/components/Modal/Modal'
 import db from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import {
   Button,
   Center,
@@ -34,24 +36,23 @@ const ModalSaveRecipientList: React.FC<Props> = ({
     },
   })
 
-  // ++ ADDED: Function to handle the form submission.
   const handleSubmit = async (values: { name: string }) => {
     try {
-      // ++ ADDED: Save the new list to the database.
       await db.recipientLists.add({
         name: values.name,
         recipients: recipients,
         createdAt: new Date(),
       })
-      alert(`Recipient list "${values.name}" saved successfully!`)
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.success(`Recipient list "${values.name}" saved successfully!`)
       handleClose()
     } catch (error) {
       console.error('Failed to save recipient list:', error)
-      alert('An error occurred while saving the list.')
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error('An error occurred while saving the list.')
     }
   }
 
-  // ++ ADDED: Function to close the modal and reset the form.
   const handleClose = () => {
     form.reset()
     onClose()

@@ -4,8 +4,9 @@ import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
 import db, { type UserStatus } from '@/libs/db'
+// ++ ADDED: Import the new toast utility.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
-// ++ START: MODIFIED - Import MultiSelect and NumberInput for custom schedule UI.
 import {
   Button,
   ColorInput,
@@ -22,7 +23,6 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
-// ++ END: MODIFIED
 import { useForm } from '@mantine/form'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
@@ -41,9 +41,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
-
   const form = useForm({
-    // MODIFIED: The form's initial state for `scheduler.enabled` remains a boolean for the Switch component.
     initialValues: {
       name: '',
       type: StatusType.TEXT,
@@ -96,7 +94,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
     },
   })
 
-  // MODIFIED: When loading data for editing, the numeric `isScheduled` from the DB is converted to a boolean.
   useEffect(() => {
     if (opened) {
       if (data) {
@@ -108,7 +105,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
             data.type === StatusType.IMAGE || data.type === StatusType.VIDEO
               ? (data.message as { caption?: string })?.caption || ''
               : '',
-          file: null, // File is reset, user must re-upload if changing
+          file: null,
           backgroundColor: data.backgroundColor || '#008069',
           font: data.font || 1,
           //@ts-ignore
@@ -117,7 +114,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
             config: { days: [], dayOfMonth: null },
           },
           scheduler: {
-            // Convert numeric `isScheduled` to boolean for the form's Switch.
             enabled: !!data.isScheduled,
             scheduledAt: data.scheduledAt || addMinutes(new Date(), 5),
           },
@@ -134,10 +130,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  // MODIFIED: On submit, the boolean `isActuallyScheduled` is converted to a number for DB storage.
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
@@ -190,7 +184,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       message: '',
       backgroundColor: type === StatusType.TEXT ? backgroundColor : undefined,
       font: type === StatusType.TEXT ? font : undefined,
-      // Convert the boolean `isActuallyScheduled` to a number (1/0) for the DB.
       isScheduled: isActuallyScheduled ? 1 : 0,
       scheduledAt: actualScheduledAt,
       repeat: scheduler.enabled ? repeat : { type: 'NONE' },
@@ -206,7 +199,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         file
       ) {
         const mediaId = await db.media.add({
-          parentId: 0, // Temporary, will be updated after status is saved
+          parentId: 0,
           type: Media.STATUS_CONTENT,
           name: file.name,
           file: file,
@@ -219,7 +212,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
         (data.message as any)?.fileId
       ) {
-        // No new file uploaded, keep existing fileId
         mediaFileId = (data.message as any).fileId
         statusPayload.message = {
           caption: caption || '',
@@ -229,7 +221,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
 
       let statusId: number
       if (data && data.id) {
-        // Editing existing status
         statusId = data.id
         const updateData: Partial<UserStatus> = {
           ...statusPayload,
@@ -241,25 +232,23 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         if (targetDbStatus === StatusState.POSTED)
           updateData.postedAt = new Date()
+
         await db.userStatuses.update(data.id, updateData)
 
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
-          file // A new file was actually uploaded
+          file
         ) {
-          // New file uploaded, delete old one if it exists and is different
           const oldFileId = (data.message as any)?.fileId
           if (oldFileId && oldFileId !== mediaFileId) {
             await db.media.delete(oldFileId)
           }
-          // Update parentId of the new media record
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       } else {
-        // Creating new status
         statusId = await db.userStatuses.add({
-          ...(statusPayload as UserStatus), // Cast needed as it's not yet a full UserStatus
+          ...(statusPayload as UserStatus),
           createdAt: new Date(),
           status: targetDbStatus,
           postedAt: targetDbStatus === StatusState.POSTED ? new Date() : null,
@@ -268,19 +257,21 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
         })
+
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
         ) {
-          // Update parentId of the new media record
           await db.media.update(mediaFileId, { parentId: statusId })
         }
       }
+
       form.reset()
       onClose()
     } catch (error: any) {
       console.error('Failed to save/post status:', error)
-      alert(`Error: ${error.message || 'Failed to process status.'}`)
+      // ++ MODIFIED: Replaced alert with a toast notification.
+      toast.error(`Error: ${error.message || 'Failed to process status.'}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -385,7 +376,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                     placeholder="Select font"
                     data={fontOptions}
                     {...form.getInputProps('font')}
-                    value={form.values.font?.toString()} // Ensure value is string for Select
+                    value={form.values.font?.toString()}
                     onChange={(value) =>
                       form.setFieldValue('font', value ? parseInt(value) : 0)
                     }
@@ -418,8 +409,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
+
               <InputSendLater form={form} />
-              {/* ++ START: MODIFIED - The repeat schedule UI is now more advanced. */}
               <When condition={form.values.scheduler.enabled}>
                 <Select
                   label="Repeat Schedule"
@@ -477,7 +468,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   </Stack>
                 </When>
               </When>
-              {/* ++ END: MODIFIED */}
             </Stack>
           </Grid.Col>
         </Grid>
