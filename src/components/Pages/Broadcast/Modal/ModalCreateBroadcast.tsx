@@ -13,7 +13,6 @@ import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import { useAppStore } from '@/stores/app'
 import parse from '@/utils/parse'
-// ++ ADDED: Import the new toast utility.
 import toast from '@/utils/toast'
 import {
   formHasErrors,
@@ -38,9 +37,7 @@ import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { addMinutes, isFuture } from 'date-fns'
 import _ from 'lodash'
-// ++ START: MODIFIED - Import `useMemo` from React for performance optimization.
 import React, { useEffect, useMemo, useState } from 'react'
-// ++ END: MODIFIED
 import ModalManageSources from './ModalManageSources'
 
 const defaultValues = {
@@ -76,7 +73,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
   const [showSourcesModal, sourcesModalHandlers] = useDisclosure(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const ai = useAi()
-
   const form = useForm({
     initialValues: defaultValues,
     validate: {
@@ -137,15 +133,12 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           : null,
     },
   })
-
   const {
     form: inputMessageForm,
     getMessage,
     insertBroadcastFile,
   } = useInputMessage()
 
-  // ++ START: MODIFIED - The estimated time calculation now includes the pause duration.
-  // This provides a more accurate estimate when the anti-blocking pause feature is enabled.
   const estimatedTime = useMemo(() => {
     const {
       numbers,
@@ -156,7 +149,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       pauseDuration,
     } = form.values
     const recipientCount = numbers.length
-
     if (
       recipientCount === 0 ||
       !delayMin ||
@@ -166,26 +158,18 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     ) {
       return ''
     }
-
-    // Calculate the base sending time in seconds
     let minSeconds = recipientCount * delayMin
     let maxSeconds = recipientCount * delayMax
-
-    // Factor in the pause time if the feature is enabled and configured correctly
     if (pauseEnabled && pauseAfter > 0 && pauseDuration > 0) {
-      // A pause occurs *after* a set number of messages.
-      // We subtract 1 from the recipient count because a pause after the very last message does not add to the total time.
       const numberOfPauses = Math.floor((recipientCount - 1) / pauseAfter)
       if (numberOfPauses > 0) {
-        const totalPauseSeconds = numberOfPauses * pauseDuration * 60 // convert pause duration from minutes to seconds
+        const totalPauseSeconds = numberOfPauses * pauseDuration * 60
         minSeconds += totalPauseSeconds
         maxSeconds += totalPauseSeconds
       }
     }
-
     const minMinutes = Math.round(minSeconds / 60)
     const maxMinutes = Math.round(maxSeconds / 60)
-
     if (maxMinutes < 1) {
       return 'Less than a minute.'
     }
@@ -201,7 +185,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     form.values.pauseAfter,
     form.values.pauseDuration,
   ])
-  // ++ END: MODIFIED
 
   useEffect(() => {
     const populateForm = async () => {
@@ -209,7 +192,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         let recipientsToSet: any[] = []
         let nameSuffix = ' (Copy)'
         const broadcastName = `${cloneData.name || 'Broadcast'}`
-
         if (cloneData.recipients && cloneData.recipients.length > 0) {
           recipientsToSet = cloneData.recipients
           nameSuffix = ' (Resend)'
@@ -222,7 +204,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             name: contact.name,
           }))
         }
-
         form.setValues({
           name: `${broadcastName}${nameSuffix}`,
           numbers: recipientsToSet,
@@ -237,10 +218,8 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           pauseAfter: cloneData.pauseAfter || 50,
           pauseDuration: cloneData.pauseDuration || 5,
         })
-
         const { type, message } = cloneData
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', message as string)
@@ -306,7 +285,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     setIsPreviewing(true)
     const { profile } = useAppStore.getState()
     if (!profile || !profile.number) {
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error(
         'Could not retrieve your number for the preview. Please try again.',
       )
@@ -328,7 +306,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         case Message.IMAGE: {
           const { file, caption } = inputMessageForm.values.inputImage
           if (!file) {
-            // ++ MODIFIED: Replaced alert with a toast notification.
             toast.error('Please select an image file for the preview.')
             return
           }
@@ -342,7 +319,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         case Message.VIDEO: {
           const { file, caption } = inputMessageForm.values.inputVideo
           if (!file) {
-            // ++ MODIFIED: Replaced alert with a toast notification.
             toast.error('Please select a video file for the preview.')
             return
           }
@@ -356,7 +332,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         case Message.FILE: {
           const { file, caption } = inputMessageForm.values.inputFile
           if (!file) {
-            // ++ MODIFIED: Replaced alert with a toast notification.
             toast.error('Please select a document file for the preview.')
             return
           }
@@ -379,13 +354,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           break
         }
         default:
-          // ++ MODIFIED: Replaced alert with a toast notification.
           toast.error('This message type cannot be previewed.')
           return
       }
     } catch (error) {
       console.error('Failed to send broadcast preview:', error)
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error('An error occurred while sending the preview.')
     } finally {
       setIsPreviewing(false)
@@ -396,7 +369,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
     if (formHasErrors(form, inputMessageForm)) {
       return
     }
-
     try {
       const {
         name,
@@ -411,11 +383,9 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       } = form.values
       const { type: messageType } = inputMessageForm.values
       const messageContent = getMessage()
-
       let broadcastStatus = Status.PENDING
       let isSchedulerEffectivelyEnabled = scheduler.enabled
       let scheduleTime: Date | null = null
-
       if (
         scheduler.enabled &&
         scheduler.scheduledAt &&
@@ -427,17 +397,13 @@ const ModalCreateBroadcast: React.FC<Props> = ({
         isSchedulerEffectivelyEnabled = false
         broadcastStatus = Status.PENDING
       }
-
       const finalNumbers: { number: string; name: string }[] = numbers
-
       if (_.isEmpty(finalNumbers)) {
-        // ++ MODIFIED: Replaced alert with a toast notification.
         toast.error(
           'No recipients selected. Please manage recipients and add at least one.',
         )
         return
       }
-
       await db.transaction(
         'rw',
         db.broadcasts,
@@ -458,20 +424,17 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             pauseDuration,
             pausedUntil: null,
           })
-
           if (typeof newBroadcastId !== 'number') {
             console.error('Failed to get a valid ID for the new broadcast.')
             throw new Error(
               'Failed to create broadcast record and get a valid ID.',
             )
           }
-
           if (isTypeMessageMedia(messageType)) {
             const fileToUpload =
               inputMessageForm.values.inputImage.file ||
               inputMessageForm.values.inputVideo.file ||
               inputMessageForm.values.inputFile.file
-
             if (fileToUpload) {
               await insertBroadcastFile(newBroadcastId, Media.BROADCAST)
             } else {
@@ -481,7 +444,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
               throw new Error('A file is required for media type broadcasts.')
             }
           }
-
           const contactsToAdd: Omit<BroadcastContact, 'id'>[] =
             finalNumbers.map((contact) => {
               const isGroupBroadcast = contact.number.includes('@g.us')
@@ -499,7 +461,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 error: null,
               }
             })
-
           await db.broadcastContacts.bulkAdd(contactsToAdd)
           return newBroadcastId
         },
@@ -508,7 +469,6 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       onSuccess()
     } catch (error: any) {
       console.error('Failed to send broadcast:', error)
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error(
         `Error creating broadcast: ${error.message || 'Unknown error'}`,
       )
@@ -545,20 +505,39 @@ const ModalCreateBroadcast: React.FC<Props> = ({
             <Stack gap="xs">
               <Group justify="space-between">
                 <Text fw={500}>Recipients ({form.values.numbers.length})</Text>
-                <Button
-                  variant="outline"
-                  size="compact-sm"
-                  onClick={sourcesModalHandlers.open}
-                  leftSection={<Icon icon="tabler:users-plus" fontSize={16} />}
-                >
-                  {' '}
-                  Manage Recipients{' '}
-                </Button>
+                {/* ++ START: MODIFIED - The management buttons are now grouped together. */}
+                <Group>
+                  {/*
+                    This button clears the recipient list.
+                    - It sets the 'numbers' array in the form state to an empty array.
+                    - It's disabled when the recipient list is already empty to prevent unnecessary clicks.
+                  */}
+                  <Button
+                    variant="outline"
+                    color="red"
+                    size="compact-sm"
+                    onClick={() => form.setFieldValue('numbers', [])}
+                    disabled={form.values.numbers.length === 0}
+                    leftSection={<Icon icon="tabler:x" fontSize={16} />}
+                  >
+                    Clear Recipients
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="compact-sm"
+                    onClick={sourcesModalHandlers.open}
+                    leftSection={
+                      <Icon icon="tabler:users-plus" fontSize={16} />
+                    }
+                  >
+                    Manage Recipients
+                  </Button>
+                </Group>
+                {/* ++ END: MODIFIED */}
               </Group>
               {form.errors.numbers && (
                 <Text c="red" size="sm">
-                  {' '}
-                  {form.errors.numbers}{' '}
+                  {form.errors.numbers}
                 </Text>
               )}
             </Stack>
@@ -575,12 +554,11 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                     </Popover.Target>
                     <Popover.Dropdown style={{ pointerEvents: 'none' }}>
                       <Text size="sm">
-                        {' '}
                         These settings help mimic human-like sending behavior to
                         reduce the risk of your account being blocked by
                         WhatsApp. It is highly recommended to use random delays
                         and pauses, especially when sending to a large number of
-                        contacts.{' '}
+                        contacts.
                       </Text>
                     </Popover.Dropdown>
                   </Popover>
@@ -657,14 +635,12 @@ const ModalCreateBroadcast: React.FC<Props> = ({
                 loading={isPreviewing}
                 disabled={isPreviewing}
               >
-                {' '}
-                Send Preview{' '}
+                Send Preview
               </Button>
               <Button
                 leftSection={<Icon icon="tabler:send" fontSize={18} />}
                 onClick={handleSendBroadcast}
               >
-                {' '}
                 {form.values.scheduler.enabled &&
                 form.values.scheduler.scheduledAt &&
                 isFuture(new Date(form.values.scheduler.scheduledAt))

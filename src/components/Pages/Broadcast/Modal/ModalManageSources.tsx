@@ -179,7 +179,10 @@ const ModalManageSources: React.FC<Props> = ({
                 </Button>
                 <Menu shadow="md">
                   <Menu.Target>
-                    <Button size="xs" leftSection={<Icon icon="tabler:plus" fontSize={16} />}>
+                    <Button
+                      size="xs"
+                      leftSection={<Icon icon="tabler:plus" fontSize={16} />}
+                    >
                       Add Recipients
                     </Button>
                   </Menu.Target>
@@ -238,7 +241,10 @@ const ModalManageSources: React.FC<Props> = ({
                     <Menu.Label>Advanced</Menu.Label>
                     <Menu.Item
                       leftSection={
-                        <Icon icon="tabler:adjustments-horizontal" fontSize={16} />
+                        <Icon
+                          icon="tabler:adjustments-horizontal"
+                          fontSize={16}
+                        />
                       }
                       onClick={segmentModalHandlers.open}
                     >
