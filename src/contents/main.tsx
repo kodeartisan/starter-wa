@@ -38,7 +38,6 @@ const Main = () => {
           undefined
         }
       >
-        <Notifications />
         <App />
       </MantineProvider>
     </>
