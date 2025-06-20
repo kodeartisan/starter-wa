@@ -1,5 +1,4 @@
 // src/hooks/useDataQuery.ts
-
 // START --- REMOVE UNUSED IMPORTS
 import db, { type Contact } from '@/libs/db'
 import type { EntityTable } from 'dexie'
@@ -13,6 +12,8 @@ interface Sort {
   field: string
   direction: SortDirection
 }
+// MODIFIED: The SortState can now be a Sort object or null, representing the "unsorted" state.
+type SortState = Sort | null
 
 // ... (interface Filter can remain the same)
 type FilterOperator =
@@ -53,12 +54,12 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
   const [pageSize, setPageSize] = useState(initialPageSize)
   const [search, setSearch] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<T[]>([])
-  const [sort, setSort] = useState<Sort>(initialSort)
+  // MODIFIED: The sort state now uses the SortState type, allowing it to be null.
+  const [sort, setSort] = useState<SortState>(initialSort)
   const [filters, setFilters] = useState<Filter[]>(initialFilters)
 
   // START --- The modal state for 'Add Label' is REMOVED from this hook.
   // END ---
-
   // ... (applyFilter function can remain the same)
   const applyFilter = (query: any, filter: Filter) => {
     const { field, operator, value, secondValue } = filter
@@ -97,30 +98,44 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
     }
   }
 
-  const data = useLiveQuery(async () => {
-    if (pageSize <= 0) return { data: [], totalItems: 0, hasMore: false }
-    const startIndex = (page - 1) * pageSize
-    let query = search
-      ? table.where(searchField).startsWithIgnoreCase(search)
-      : table.toCollection()
-    let results = await query.toArray()
-    filters.forEach((filter) => {
-      results = applyFilter(results, filter)
-    })
-    results.sort((a: any, b: any) => {
-      const aValue = a[sort.field]
-      const bValue = b[sort.field]
-      if (aValue === bValue) return 0
-      const comparison = aValue > bValue ? 1 : -1
-      return sort.direction === 'asc' ? comparison : -comparison
-    })
-    const paginatedResults = results.slice(startIndex, startIndex + pageSize)
-    return {
-      data: paginatedResults,
-      totalItems: results.length,
-      hasMore: startIndex + paginatedResults.length < results.length,
-    }
-  }, [page, pageSize, search, sort.field, sort.direction, filters])
+  const data = useLiveQuery(
+    async () => {
+      if (pageSize <= 0) return { data: [], totalItems: 0, hasMore: false }
+
+      const startIndex = (page - 1) * pageSize
+      let query = search
+        ? table.where(searchField).startsWithIgnoreCase(search)
+        : table.toCollection()
+      let results = await query.toArray()
+
+      filters.forEach((filter) => {
+        results = applyFilter(results, filter)
+      })
+
+      // MODIFIED: Sorting is now only applied if the `sort` state is not null.
+      // If `sort` is null, the data remains in its default order from the database.
+      if (sort) {
+        results.sort((a: any, b: any) => {
+          const aValue = a[sort.field]
+          const bValue = b[sort.field]
+
+          if (aValue === bValue) return 0
+          const comparison = aValue > bValue ? 1 : -1
+          return sort.direction === 'asc' ? comparison : -comparison
+        })
+      }
+
+      const paginatedResults = results.slice(startIndex, startIndex + pageSize)
+
+      return {
+        data: paginatedResults,
+        totalItems: results.length,
+        hasMore: startIndex + paginatedResults.length < results.length,
+      }
+    },
+    // MODIFIED: The dependency array now uses the entire `sort` object.
+    [page, pageSize, search, sort, filters],
+  )
 
   const _delete = async (id: any) => {
     if (confirm('Are you sure?')) {
@@ -154,7 +169,6 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
             await db.contacts.bulkDelete(ids)
           },
         )
-
         setSelectedRecords([]) // Clear selection after deletion
       } catch (error) {
         console.error('Failed to bulk delete contacts:', error)
@@ -167,15 +181,23 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
   // END ---
 
   // ... (toggleSort and filter functions can remain the same)
+  // MODIFIED: The toggleSort function now cycles through three states: 'asc', 'desc', and null (unsorted).
   const toggleSort = (field: string) => {
-    setSort((prevSort) => {
-      if (prevSort.field === field) {
-        return {
-          field,
-          direction: prevSort.direction === 'asc' ? 'desc' : 'asc',
-        }
+    setSort((currentSort) => {
+      // Case 1: No current sort, or a new column is clicked. Start with 'asc'.
+      if (!currentSort || currentSort.field !== field) {
+        return { field, direction: 'asc' }
       }
-      return { field, direction: 'asc' }
+      // Case 2: Currently sorted 'asc'. Switch to 'desc'.
+      if (currentSort.direction === 'asc') {
+        return { field, direction: 'desc' }
+      }
+      // Case 3: Currently sorted 'desc'. Switch to null to remove sorting.
+      if (currentSort.direction === 'desc') {
+        return null
+      }
+      // Fallback, should not be reached.
+      return currentSort
     })
   }
 
@@ -214,7 +236,7 @@ export const useDataQuery = <T>(options: useDataQueryOptions<T>) => {
     page,
     pageSize,
     search,
-    sort,
+    sort, // This is now of type SortState (can be null)
     filters,
     setPage,
     setPageSize,
