@@ -1,12 +1,15 @@
 // src/components/Pages/MyContact/PageMyContact.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
+import { Action } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
 import type { Contact } from '@/libs/db'
 import db from '@/libs/db'
-// ++ ADDED: Import the new toast utility.
+// ++ MODIFIED: Import `toast` for notifications, `postMessage` for window communication, and `Action` for constants.
 import toast from '@/utils/toast'
+import { postMessage } from '@/utils/util'
 import { Icon } from '@iconify/react'
+// ++ MODIFIED: Import `Tooltip` component for icon hints.
 import {
   ActionIcon,
   Box,
@@ -19,6 +22,7 @@ import {
   Stack,
   Text,
   TextInput,
+  Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -58,13 +62,16 @@ const PageMyContact: React.FC = () => {
     try {
       const label = await db.labels.get(Number(labelId))
       if (!label) throw new Error('Label not found')
+
       const contactNumbers = (dataQuery.selectedRecords as Contact[]).map(
         (contact) => contact.number,
       )
+
       const existingNumbers = new Set(label.numbers || [])
       contactNumbers.forEach((num) => {
         if (num) existingNumbers.add(num)
       })
+
       await db.labels.update(label.id, {
         numbers: Array.from(existingNumbers),
       })
@@ -79,6 +86,7 @@ const PageMyContact: React.FC = () => {
     useLiveQuery(async () => {
       return await db.customFields.orderBy('name').toArray()
     }, []) || []
+
   const allContactCustomFieldValues =
     useLiveQuery(async () => {
       return await db.contactCustomFields.toArray()
@@ -109,6 +117,15 @@ const PageMyContact: React.FC = () => {
         }
       }
     }
+  }
+
+  // ++ ADDED: This function sends a message to App.tsx to navigate to the contact's detail page.
+  // It passes the contact's name and number to set the correct context in the app's global state.
+  const handleViewDetails = (contact: Contact) => {
+    postMessage(Action.Window.GO_TO_CONTACT_INFO, {
+      name: contact.name,
+      number: contact.number,
+    })
   }
 
   const { processedData, dynamicColumns } = useMemo(() => {
@@ -158,8 +175,10 @@ const PageMyContact: React.FC = () => {
           }
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
+
           if (typeof value === 'boolean')
             return <Text>{value ? 'Yes' : 'No'}</Text>
+
           if (
             typeof value === 'string' &&
             /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
@@ -170,8 +189,10 @@ const PageMyContact: React.FC = () => {
               /* Fallback */
             }
           }
+
           if (value instanceof Date)
             return <Text>{value.toLocaleDateString()}</Text>
+
           return <Text truncate>{String(value)}</Text>
         },
         width: 150,
@@ -198,6 +219,8 @@ const PageMyContact: React.FC = () => {
       ellipsis: true,
     },
   ]
+
+  // ++ MODIFIED: The action column now includes a "View Details" button to improve user workflow.
   const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
     accessor: 'actions',
     title: 'Actions',
@@ -205,6 +228,15 @@ const PageMyContact: React.FC = () => {
     width: 100,
     render: (contact) => (
       <Group gap="xs" justify="flex-end" wrap="nowrap">
+        <Tooltip label="View Details">
+          <ActionIcon
+            variant="subtle"
+            color="blue"
+            onClick={() => handleViewDetails(contact)}
+          >
+            <Icon icon="tabler:eye" />
+          </ActionIcon>
+        </Tooltip>
         <ActionIcon
           title="Delete Contact"
           color="red"
@@ -235,6 +267,7 @@ const PageMyContact: React.FC = () => {
       toast.info('No data to export.')
       return
     }
+
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -246,6 +279,7 @@ const PageMyContact: React.FC = () => {
               ? col.title
               : accessorKey
           let value = record[accessorKey]
+
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
@@ -263,16 +297,19 @@ const PageMyContact: React.FC = () => {
       })
       return exportRecord
     })
+
     if (license.isFree()) {
       dataForExport = dataForExport.map((item, index) =>
         index >= 10 ? _.mapValues(item, () => '********') : item,
       )
     }
+
     const filenameTimestamp = new Date()
       .toISOString()
       .slice(0, 10)
       .replace(/-/g, '')
     const filename = `contacts_${filenameTimestamp}`
+
     if (format === 'csv') {
       if (dataForExport.length === 0) return
       const headers = Object.keys(dataForExport[0] || {})

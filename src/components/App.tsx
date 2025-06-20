@@ -1,5 +1,4 @@
 // src/components/App.tsx
-
 import { Action, Page, Setting } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
@@ -87,6 +86,12 @@ const App: React.FC = () => {
         modalActivation.toggle()
         break
       case Action.Window.SHOW_CONTACT_INFO:
+        setActiveTab(Page.CONTACT_INFO)
+        break
+      // ++ ADDED: This case handles the request from PageMyContact to view a contact's details.
+      // It sets the selected contact as the globally "active chat" and switches to the detail page.
+      case Action.Window.GO_TO_CONTACT_INFO:
+        setActiveChat(body)
         setActiveTab(Page.CONTACT_INFO)
         break
       case Action.Window.CLOSE_PAGE:
