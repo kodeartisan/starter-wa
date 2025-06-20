@@ -41,10 +41,8 @@ const ModalImportContacts: React.FC<Props> = ({
   const [fileData, setFileData] = useState<any[]>([])
   const [isParsing, setIsParsing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
   // Mapping state: maps file header to CRM field key ('number', 'name', or 'cf_ID')
   const [mapping, setMapping] = useState<Record<string, string>>({})
-
   // Import process state
   const [isImporting, setIsImporting] = useState(false)
   const [importProgress, setImportProgress] = useState(0)
@@ -120,7 +118,6 @@ const ModalImportContacts: React.FC<Props> = ({
     }
     setIsParsing(true)
     setError(null)
-
     const reader = new FileReader()
     reader.onload = (event) => {
       try {
@@ -165,7 +162,6 @@ const ModalImportContacts: React.FC<Props> = ({
     setIsImporting(true)
     setImportProgress(0)
     setImportLog([])
-
     const totalRecords = fileData.length
     const numberField = _.findKey(mapping, (v) => v === 'number')
     const nameField = _.findKey(mapping, (v) => v === 'name')
@@ -219,13 +215,11 @@ const ModalImportContacts: React.FC<Props> = ({
               const cfKey = customFieldMapping[header] // e.g., 'cf_1'
               const customFieldId = parseInt(cfKey.replace('cf_', ''), 10)
               const value = row[header]
-
               if (value !== undefined && value !== null) {
                 // Find if a value already exists for this contact + custom field
                 const existingValue = await db.contactCustomFields
                   .where({ contactId, customFieldId })
                   .first()
-
                 if (existingValue) {
                   await db.contactCustomFields.update(existingValue.id, {
                     value,
@@ -250,9 +244,10 @@ const ModalImportContacts: React.FC<Props> = ({
         setImportProgress(((i + 1) / totalRecords) * 100)
       }
     }
-
     setIsImporting(false)
     onComplete() // Callback to refresh the data grid
+    // MODIFIED: Move to the 'Completed' step after the import process finishes.
+    setActiveStep(3)
   }
 
   return (
@@ -272,7 +267,6 @@ const ModalImportContacts: React.FC<Props> = ({
             {error}
           </Alert>
         )}
-
         <Stepper active={activeStep} onStepClick={setActiveStep}>
           {/* Step 1: File Upload */}
           <Stepper.Step
@@ -404,14 +398,10 @@ const ModalImportContacts: React.FC<Props> = ({
                     <Button variant="default" onClick={() => setActiveStep(1)}>
                       Back to Mapping
                     </Button>
-                    {/* ++ MODIFIED: This onClick handler now closes the modal immediately */}
                     <Button
                       color="teal"
                       leftSection={<Icon icon="tabler:upload" />}
-                      onClick={() => {
-                        handleStartImport() // Fire the import process in the background
-                        handleClose() // Close the modal immediately
-                      }}
+                      onClick={handleStartImport} // MODIFIED: Removed handleClose() to keep the modal open during import.
                       loading={isImporting}
                     >
                       Start Import
