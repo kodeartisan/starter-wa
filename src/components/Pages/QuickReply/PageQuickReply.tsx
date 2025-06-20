@@ -149,10 +149,14 @@ const PageQuickReply: React.FC = () => {
   const handleDelete = async (quickReply: QuickReply) => {
     if (!confirm('Are you sure you want to delete this quick reply?')) return
     if (quickReply.id === undefined) return
-    await db.quickReplies.delete(quickReply.id)
+
+    // First, delete any associated media to prevent orphaned data.
     await db.media
       .where({ type: Media.QUICK_REPLY, parentId: quickReply.id })
       .delete()
+
+    // After associated media is deleted, delete the quick reply itself.
+    await db.quickReplies.delete(quickReply.id)
   }
 
   const handleEdit = (quickReply: QuickReply) => {
@@ -181,7 +185,6 @@ const PageQuickReply: React.FC = () => {
       }
       return a.name.localeCompare(b.name)
     })
-
     if (!searchQuery) {
       return sortedReplies
     }
@@ -221,7 +224,6 @@ const PageQuickReply: React.FC = () => {
     ) {
       content = (message as { name: string }).name
     }
-
     return (
       <Text c="dimmed" size="sm" mt={4}>
         {truncate(content, 100)}
@@ -315,11 +317,9 @@ const PageQuickReply: React.FC = () => {
             Create
           </Button>
         </Group>
-
         <When condition={filteredReplies.length > 0}>
           <Stack gap="md">{filteredReplies.map(renderQuickReply)}</Stack>
         </When>
-
         <When condition={filteredReplies.length === 0}>
           <Center mt="xl">
             <Stack align="center" gap="sm">
@@ -339,7 +339,6 @@ const PageQuickReply: React.FC = () => {
           </Center>
         </When>
       </Stack>
-
       <ModalCreateUpdateQuickReply
         opened={showModalCreateUpdate}
         onClose={() => {

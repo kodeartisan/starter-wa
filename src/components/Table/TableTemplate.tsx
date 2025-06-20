@@ -29,10 +29,14 @@ const TableTemplate: React.FC = () => {
 
   const handleDelete = async (template: BroadcastTemplate) => {
     if (!confirm('Are you sure you want to delete this template?')) return
-    await db.broadcastTemplates.delete(template.id)
+
+    // First, delete any associated media to prevent orphaned data.
     await db.media
       .where({ type: Media.BROADCAST_TEMPLATE, parentId: template.id })
       .delete()
+
+    // After associated media is deleted, delete the template itself.
+    await db.broadcastTemplates.delete(template.id)
   }
 
   const handleEdit = (template: BroadcastTemplate) => {
@@ -51,7 +55,6 @@ const TableTemplate: React.FC = () => {
 
   const renderMessage = (broadcastTemplate: BroadcastTemplate) => {
     const { message } = broadcastTemplate
-
     if (!message) return '-'
 
     const typeContent = {
