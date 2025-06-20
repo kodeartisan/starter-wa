@@ -1,4 +1,8 @@
+// src/contents/header.tsx
+
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
+// ++ ADDED: Import the Setting constant to get the storage key.
+import { Setting } from '@/constants'
 import useWa from '@/hooks/useWa'
 import db, { type Label } from '@/libs/db'
 import theme from '@/libs/theme'
@@ -6,7 +10,7 @@ import style from '@/utils/style'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
-  Badge, // ++ MODIFIED: Imported Badge
+  Badge,
   Box,
   Group,
   MantineProvider,
@@ -16,6 +20,8 @@ import {
   Text,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+// ++ ADDED: Import the useStorage hook to get the current theme.
+import { useStorage } from '@plasmohq/storage/hook'
 import { useLiveQuery } from 'dexie-react-hooks'
 import $ from 'jquery'
 import type {
@@ -49,6 +55,9 @@ const Header = () => {
   const [showModalLabel, modalLabel] = useDisclosure(false)
   const [dataEditLabel, setDataEditLabel] = useState(null)
 
+  // ++ ADDED: Get the current color scheme from storage to apply it to this specific component.
+  const [colorScheme] = useStorage(Setting.COLOR_SCHEME, 'light')
+
   const handleFilterChat = async (label: Label) => {
     if (label.custom) {
       await wa.chat.setChatList('custom', label.numbers)
@@ -62,7 +71,6 @@ const Header = () => {
   }
 
   const handleDeleteLabel = async (label: Label) => {
-    // Prevent deletion of non-custom labels
     if (!label.custom) {
       alert('Default labels cannot be deleted.')
       return
@@ -74,14 +82,13 @@ const Header = () => {
     }
   }
 
-  // ++ MODIFIED: This function now renders labels as colored Badges for better visual distinction.
   const renderLabel = (label: Label) => {
     return (
       <When condition={label.show} key={label.id}>
         <Badge
           size="lg"
           variant="light"
-          color={label.color || 'gray'} // Use label color
+          color={label.color || 'gray'}
           radius={'sm'}
           onClick={() => handleFilterChat(label)}
           mr={'sm'}
@@ -117,7 +124,6 @@ const Header = () => {
               icon={label.show ? 'tabler:eye' : 'tabler:eye-closed'}
             />
           </ActionIcon>
-          {/* Only allow deleting custom labels */}
           {label.custom ? (
             <ActionIcon
               variant="transparent"
@@ -138,8 +144,11 @@ const Header = () => {
 
   return (
     <>
+      {/* ++ MODIFIED: Pass `forceColorScheme` to this provider as well. */}
       <MantineProvider
         theme={theme}
+        //@ts-ignore
+        forceColorScheme={colorScheme}
         cssVariablesSelector="div.plasmo-csui-container"
         getRootElement={() =>
           document
@@ -148,9 +157,10 @@ const Header = () => {
           undefined
         }
       >
+        {/* ++ MODIFIED: Replaced hardcoded `backgroundColor: '#ffffff'` with a Mantine theme variable. */}
         <Group
           style={{
-            backgroundColor: '#ffffff',
+            backgroundColor: 'var(--mantine-color-body)',
             borderBottom: '1px solid var(--mantine-color-gray-3)',
           }}
           w={'100%'}
@@ -160,12 +170,7 @@ const Header = () => {
           justify="space-between"
         >
           <ScrollArea w={'80%'}>
-            <Box
-              w={'100%'}
-              style={{
-                textWrap: 'nowrap',
-              }}
-            >
+            <Box w={'100%'} style={{ textWrap: 'nowrap' }}>
               {labels?.map(renderLabel)}
             </Box>
           </ScrollArea>

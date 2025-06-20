@@ -1,11 +1,14 @@
 // src/components/App.tsx
+
 import { Action, Page, Setting } from '@/constants'
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import useWindowMessage from '@/hooks/useWindowMessage'
 import seed from '@/libs/seed'
+// ++ MODIFIED: Import `setColorScheme`.
 import { useAppStore } from '@/stores/app'
 import { Icon } from '@iconify/react'
+// ++ MODIFIED: Removed ActionIcon as the toggle is moved to the Settings page.
 import { Box, Group, Paper, Stack, Tabs, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useStorage } from '@plasmohq/storage/hook'
@@ -33,17 +36,33 @@ import FirstTimeTour from './Tour/FirstTimeTour'
 
 const App: React.FC = () => {
   const wa = useWa()
-  const { setIsReady, setGroups, setProfile, setActiveChat, isReady } =
-    useAppStore()
+  // ++ MODIFIED: Destructure `setColorScheme`. The `colorScheme` state itself is not needed here anymore.
+  const {
+    setIsReady,
+    setGroups,
+    setProfile,
+    setActiveChat,
+    isReady,
+    setColorScheme,
+  } = useAppStore()
   const license = useLicense()
   const [showModalUpgrade, modalUpgrade] = useDisclosure(false)
   const [showModalActivation, modalActivation] = useDisclosure(false)
-  // REMOVED: The state for ModalDirectChat is now managed within PageTools.tsx.
-
-  // The default active tab is now the Dashboard.
   const [activeTab, setActiveTab] = useState<string | null>(null)
   const [isFirstTime, setIsFirstTime] = useStorage(Setting.IS_FIRST_TIME)
   const [tourOpened, tourHandlers] = useDisclosure(false)
+
+  // ++ ADDED: useStorage hook to read the color scheme preference.
+  const [scheme] = useStorage<'light' | 'dark'>(Setting.COLOR_SCHEME, (v) =>
+    v === undefined ? 'light' : v,
+  )
+
+  // ++ ADDED: useEffect to synchronize the persisted storage with the Zustand global store.
+  // This ensures that when the storage value changes (e.g., from the Settings page),
+  // all components listening to the Zustand store will update.
+  useEffect(() => {
+    setColorScheme(scheme)
+  }, [scheme, setColorScheme])
 
   const handleTourClose = () => {
     tourHandlers.close()
@@ -54,7 +73,6 @@ const App: React.FC = () => {
     const {
       data: { action, body },
     } = event
-
     switch (action) {
       case Action.Window.READY:
         setIsReady(true)
@@ -112,17 +130,9 @@ const App: React.FC = () => {
       modalActivation.toggle()
       return
     }
-    // REMOVED: The check for Page.DIRECT_CHAT is no longer needed here.
-    // Navigation to this feature is handled within the Tools page.
     setActiveTab(value)
   }
 
-  /**
-   * ADD THIS FUNCTION
-   * @description A handler function to change the active tab. This will be passed down
-   * to child components like the Dashboard to allow them to trigger navigation.
-   * @param {string | null} page - The key of the page to navigate to from the `Page` enum.
-   */
   const handleNavigate = (page: string | null) => {
     setActiveTab(page)
   }
@@ -138,27 +148,21 @@ const App: React.FC = () => {
     >
       <Stack justify="space-between">
         <Box>
-          {/* The new tab icon for the Dashboard, placed at the top. */}
           <Tabs.Tab value={Page.DASHBOARD} className={classes.tab}>
             <Tooltip label="Dashboard">
               <Icon icon="tabler:home" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.BROADCAST} className={classes.tab}>
             <Tooltip label="Broadcast">
               <Icon icon="tabler:broadcast" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.STATUS} className={classes.tab}>
             <Tooltip label="Status">
               <Icon icon="tabler:history-toggle" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
-          {/* REMOVED: The "Direct Chat" tab is now located under the "Tools" page. */}
-
           <Tabs.Tab value={Page.QUICK_REPLY} className={classes.tab}>
             <Tooltip label="Quick Reply">
               <Icon
@@ -168,41 +172,34 @@ const App: React.FC = () => {
               />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.CHATBOT} className={classes.tab}>
             <Tooltip label="Chatbot / Auto-reply">
               <Icon icon="tabler:robot-face" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.MY_CONTACT} className={classes.tab}>
             <Tooltip label="Contacts">
               <Icon icon="tabler:address-book" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.EXPORT} className={classes.tab}>
             <Tooltip label="Export">
               <Icon icon="tabler:database-export" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
-          {/* REMOVED: The "Privacy" tab is now located under the "Tools" page. */}
-
           <Tabs.Tab value={Page.TOOL} className={classes.tab}>
             <Tooltip label="Tools">
               <Icon icon="tabler:tools" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.SETTING} className={classes.tab}>
             <Tooltip label="Settings">
               <Icon icon="tabler:settings" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
         </Box>
-
         <Box>
+          {/* -- REMOVED: The theme toggle button is now on the Settings page. -- */}
           <Tabs.Tab value={Page.FAQ} className={classes.tab}>
             <Tooltip label="Faqs">
               <Icon icon="tabler:world-question" color="white" fontSize={26} />
@@ -213,13 +210,11 @@ const App: React.FC = () => {
               <Icon icon="tabler:crown" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.ACTIVATE} className={classes.tab}>
             <Tooltip label="Activate">
               <Icon icon="tabler:key" color="white" fontSize={26} />
             </Tooltip>
           </Tabs.Tab>
-
           <Tabs.Tab value={Page.PROFILE} className={classes.tab}>
             <Tooltip label="Profile">
               <Icon
@@ -236,9 +231,7 @@ const App: React.FC = () => {
 
   const renderTabPanel = (
     <>
-      {/* The panel that corresponds to the Dashboard tab. */}
       <Tabs.Panel value={Page.DASHBOARD}>
-        {/* MODIFY THIS LINE: Pass the `handleNavigate` function as a prop */}
         <PageDashboard onNavigate={handleNavigate} />
       </Tabs.Panel>
       <Tabs.Panel value={Page.BROADCAST}>
@@ -262,9 +255,6 @@ const App: React.FC = () => {
       <Tabs.Panel value={Page.EXPORT}>
         <PageExport />
       </Tabs.Panel>
-
-      {/* REMOVED: The panel for Page.PRIVACY is no longer needed here. */}
-
       <Tabs.Panel value={Page.FAQ}>
         <PageFaq />
       </Tabs.Panel>
@@ -291,9 +281,7 @@ const App: React.FC = () => {
             radius={0}
             value={activeTab}
             onChange={handleChangeTab}
-            style={{
-              height: '100vh',
-            }}
+            style={{ height: '100vh' }}
           >
             {renderTabPanel}
             <Paper shadow="xl">{renderTabList}</Paper>
@@ -305,9 +293,6 @@ const App: React.FC = () => {
         opened={showModalActivation}
         onClose={modalActivation.close}
       />
-
-      {/* REMOVED: ModalDirectChat is now managed within PageTools.tsx. */}
-
       <FirstTimeTour opened={tourOpened} onClose={handleTourClose} />
       <BroadcastListener />
       <PrivacyListener />

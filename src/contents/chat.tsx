@@ -1,4 +1,7 @@
-import { Action } from '@/constants'
+// src/contents/chat.tsx
+
+// ++ MODIFIED: Import `Setting` to get the storage key.
+import { Action, Setting } from '@/constants'
 import useWa from '@/hooks/useWa'
 import db, { type Label } from '@/libs/db'
 import theme from '@/libs/theme'
@@ -18,6 +21,8 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useClipboard } from '@mantine/hooks'
+// ++ ADDED: Import the `useStorage` hook to get the current theme.
+import { useStorage } from '@plasmohq/storage/hook'
 import { useLiveQuery } from 'dexie-react-hooks'
 import $ from 'jquery'
 import _ from 'lodash'
@@ -50,14 +55,13 @@ const Chat = () => {
   const wa = useWa()
   const { activeChat } = useAppStore()
   const clipboard = useClipboard()
-  const labels = useLiveQuery(() =>
-    db.labels
-      .where({
-        show: 1,
-        custom: 1,
-      })
-      .toArray(),
+  const labels = useLiveQuery(
+    () => db.labels.where({ show: 1, custom: 1 }).toArray(),
+    [],
   )
+
+  // ++ ADDED: Get the current color scheme from storage.
+  const [colorScheme] = useStorage(Setting.COLOR_SCHEME, 'light')
 
   const handleCopy = () => {
     clipboard.copy(activeChat.number)
@@ -73,7 +77,6 @@ const Chat = () => {
         number: activeChat.number,
       })
     }
-
     postMessage(Action.Window.SHOW_CONTACT_INFO)
   }
 
@@ -101,8 +104,11 @@ const Chat = () => {
 
   return (
     <>
+      {/* ++ MODIFIED: Pass `forceColorScheme` to this provider. */}
       <MantineProvider
         theme={theme}
+        //@ts-ignore
+        forceColorScheme={colorScheme}
         cssVariablesSelector="div.plasmo-csui-container"
         getRootElement={() =>
           document

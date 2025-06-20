@@ -1,3 +1,5 @@
+// src/constants/setting.ts
+
 export const LICENSE_KEY = 'SETTING_LICENSE_KEY'
 export const LICENSE_INSTANCE_ID = 'SETTING_LICENSE_INSTANCE_ID'
 export const EXPORT_COLUMNS = 'SETTING_EXPORT_COLUMNS'
@@ -11,3 +13,4 @@ export const HAS_ACKNOWLEDGED_BROADCAST_WARNING =
 export const AI_PROVIDER = 'SETTING.AI_PROVIDER'
 export const AI_KEY = 'SETTING.AI_KEY'
 export const AI_MODEL = 'SETTING.AI_MODEL'
+export const COLOR_SCHEME = 'SETTING.COLOR_SCHEME'

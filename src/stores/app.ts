@@ -1,3 +1,5 @@
+// src/stores/app.ts
+
 import type { License } from '@/types'
 import type { MantineColorScheme } from '@mantine/core'
 import { create } from 'zustand'
@@ -15,6 +17,10 @@ interface AppState {
   setIsLoading: (state: boolean) => void
   activeChat: any
   setActiveChat: (chat: any) => void
+  // ++ ADDED: State for managing the current color scheme (light/dark).
+  colorScheme: MantineColorScheme
+  // ++ ADDED: Action to update the color scheme.
+  setColorScheme: (scheme: MantineColorScheme) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -30,4 +36,6 @@ export const useAppStore = create<AppState>((set) => ({
   setIsLoading: (state: any) => set({ isLoading: state }),
   activeChat: {},
   setActiveChat: (chat: any) => set({ activeChat: chat }),
+  colorScheme: 'light',
+  setColorScheme: (scheme: MantineColorScheme) => set({ colorScheme: scheme }),
 }))
