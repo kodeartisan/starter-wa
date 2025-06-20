@@ -1,5 +1,4 @@
 // src/contents/chat.tsx
-
 // ++ MODIFIED: Import `Setting` to get the storage key.
 import { Action, Setting } from '@/constants'
 import useWa from '@/hooks/useWa'
@@ -54,17 +53,20 @@ export const getInlineAnchor: PlasmoGetInlineAnchor = async () => ({
 const Chat = () => {
   const wa = useWa()
   const { activeChat } = useAppStore()
-  const clipboard = useClipboard()
   const labels = useLiveQuery(
     () => db.labels.where({ show: 1, custom: 1 }).toArray(),
     [],
   )
-
   // ++ ADDED: Get the current color scheme from storage.
   const [colorScheme] = useStorage(Setting.COLOR_SCHEME, 'light')
 
+  // MODIFIED: Destructure the 'copied' state and 'copy' function from useClipboard.
+  // The 'copied' state will be true for a short duration after copying.
+  const { copy, copied } = useClipboard()
+
+  // MODIFIED: The handleCopy function now uses the 'copy' method from the hook.
   const handleCopy = () => {
-    clipboard.copy(activeChat.number)
+    copy(activeChat.number)
   }
 
   const handleContactInfo = async () => {
@@ -119,14 +121,20 @@ const Chat = () => {
       >
         <When condition={activeChat?.isUser}>
           <Group
-            style={{
-              borderRight: '2px solid var(--mantine-color-gray-3)',
-            }}
+            style={{ borderRight: '2px solid var(--mantine-color-gray-3)' }}
             pr={'lg'}
           >
-            <Tooltip label="Copy number" position="top">
+            {/* MODIFIED: The Tooltip label and ActionIcon color/icon now change based on the 'copied' state. */}
+            <Tooltip
+              label={copied ? 'Copied!' : 'Copy number'}
+              position="top"
+              withArrow
+            >
               <ActionIcon variant="subtle" onClick={handleCopy}>
-                <Icon fontSize={24} icon={'tabler:copy'} />
+                <Icon
+                  fontSize={24}
+                  icon={copied ? 'tabler:check' : 'tabler:copy'}
+                />
               </ActionIcon>
             </Tooltip>
             <Tooltip
