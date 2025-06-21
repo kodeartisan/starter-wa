@@ -3,8 +3,10 @@ import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Message } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import db, { type Chatbot } from '@/libs/db'
-import { truncate } from '@/utils/util'
+import { showModalUpgrade, truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -30,8 +32,15 @@ const PageChatbot: React.FC = () => {
   })
   const [showModal, modalHandlers] = useDisclosure(false)
   const [editingRule, setEditingRule] = useState<Chatbot | null>(null)
+  // ++ ADDED: Initialize license hook.
+  const license = useLicense()
 
   const handleCreate = () => {
+    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 chatbot rule.
+    if (license.isFree() && dataQuery.totalRecords >= 1) {
+      showModalUpgrade()
+      return
+    }
     setEditingRule(null)
     modalHandlers.open()
   }
@@ -49,7 +58,6 @@ const PageChatbot: React.FC = () => {
     }
   }
 
-  // [MODIFIED] The toggle handler now sets the 'enabled' field to 1 (true) or 0 (false).
   const handleToggleEnable = async (rule: Chatbot) => {
     await db.chatbot.update(rule.id, { enabled: rule.enabled ? 0 : 1 })
   }
@@ -57,7 +65,6 @@ const PageChatbot: React.FC = () => {
   const renderMessagePreview = (rule: Chatbot) => {
     const { type, message } = rule
     let content = 'No preview available'
-
     if (type === Message.TEXT && typeof message === 'string') {
       content = message
     } else if (
@@ -99,7 +106,6 @@ const PageChatbot: React.FC = () => {
             label={rule.enabled ? 'Rule is Active' : 'Rule is Inactive'}
             position="top"
           >
-            {/* [MODIFIED] Use '!!' to cast the 'enabled' number (0 or 1) to a boolean for the Switch's 'checked' prop. */}
             <Switch
               checked={!!rule.enabled}
               onChange={() => handleToggleEnable(rule)}
@@ -167,7 +173,6 @@ const PageChatbot: React.FC = () => {
     ],
     [],
   )
-
   return (
     <LayoutPage title="Automated Replies (Chatbot)" width={800}>
       <Stack>
@@ -183,7 +188,8 @@ const PageChatbot: React.FC = () => {
             leftSection={<Icon icon="tabler:plus" fontSize={18} />}
             onClick={handleCreate}
           >
-            Create Rule
+            {' '}
+            Create Rule{' '}
           </Button>
         </Group>
         <DataTable

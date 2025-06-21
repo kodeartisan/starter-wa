@@ -1,6 +1,9 @@
 // src/components/Pages/MyContact/Modal/ModalImportContacts.tsx
 import Modal from '@/components/Modal/Modal'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import db, { type Contact, type CustomField } from '@/libs/db'
+import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   Alert,
@@ -34,6 +37,8 @@ const ModalImportContacts: React.FC<Props> = ({
   onClose,
   onComplete,
 }) => {
+  // ++ ADDED: Initialize license hook to check user's plan.
+  const license = useLicense()
   // Component state management
   const [activeStep, setActiveStep] = useState(0)
   const [file, setFile] = useState<File | null>(null)
@@ -47,10 +52,8 @@ const ModalImportContacts: React.FC<Props> = ({
   const [isImporting, setIsImporting] = useState(false)
   const [importProgress, setImportProgress] = useState(0)
   const [importLog, setImportLog] = useState<string[]>([])
-
   // Fetch all custom fields from the database to use in mapping
   const customFields = useLiveQuery(() => db.customFields.toArray(), [])
-
   // Memoize CRM fields for the mapping select dropdown
   const crmFieldOptions = useMemo(() => {
     const staticFields = [
@@ -81,7 +84,6 @@ const ModalImportContacts: React.FC<Props> = ({
     setImportProgress(0)
     setImportLog([])
   }
-
   // Handle modal close event
   const handleClose = () => {
     resetState()
@@ -126,13 +128,11 @@ const ModalImportContacts: React.FC<Props> = ({
         const sheetName = workbook.SheetNames[0]
         const worksheet = workbook.Sheets[sheetName]
         const json: any[] = XLSX.utils.sheet_to_json(worksheet)
-
         if (json.length === 0) {
           setError('The file is empty or has an invalid format.')
           setIsParsing(false)
           return
         }
-
         // Store headers and data, then move to the next step
         setFileHeaders(Object.keys(json[0]))
         setFileData(json)
@@ -162,6 +162,32 @@ const ModalImportContacts: React.FC<Props> = ({
     setIsImporting(true)
     setImportProgress(0)
     setImportLog([])
+
+    // ++ ADDED: License and contact limit check for free users.
+    if (license.isFree()) {
+      const currentCount = await db.contacts.count()
+      if (currentCount >= 5) {
+        setError(
+          'You have already reached the 5 contact limit for the free plan. Please upgrade to import more.',
+        )
+        showModalUpgrade()
+        setIsImporting(false)
+        return
+      }
+
+      const totalAfterImport = currentCount + fileData.length
+      if (totalAfterImport > 5) {
+        const canImport = 5 - currentCount
+        setError(
+          `This import would exceed the 5 contact limit. You can add ${canImport} more contact(s). Please upgrade for unlimited contacts.`,
+        )
+        showModalUpgrade()
+        setIsImporting(false)
+        return
+      }
+    }
+    // -- END OF ADDED CODE
+
     const totalRecords = fileData.length
     const numberField = _.findKey(mapping, (v) => v === 'number')
     const nameField = _.findKey(mapping, (v) => v === 'name')
@@ -169,11 +195,9 @@ const ModalImportContacts: React.FC<Props> = ({
       mapping,
       (v) => v === 'name' || v === 'number',
     )
-
     for (let i = 0; i < totalRecords; i++) {
       const row = fileData[i]
       let contactNumber = row[numberField!]?.toString().replace(/\D/g, '')
-
       if (!contactNumber) {
         setImportLog((prev) => [
           ...prev,
@@ -182,9 +206,7 @@ const ModalImportContacts: React.FC<Props> = ({
         setImportProgress(((i + 1) / totalRecords) * 100)
         continue
       }
-
       const contactName = nameField ? row[nameField] : null
-
       try {
         await db.transaction(
           'rw',
@@ -195,7 +217,6 @@ const ModalImportContacts: React.FC<Props> = ({
               .where({ number: contactNumber })
               .first()
             let contactId: number
-
             if (contact) {
               // Contact exists, update if name is provided
               contactId = contact.id
@@ -209,7 +230,6 @@ const ModalImportContacts: React.FC<Props> = ({
                 name: contactName || contactNumber,
               })
             }
-
             // Process mapped custom fields
             for (const header of Object.keys(customFieldMapping)) {
               const cfKey = customFieldMapping[header] // e.g., 'cf_1'
@@ -246,7 +266,6 @@ const ModalImportContacts: React.FC<Props> = ({
     }
     setIsImporting(false)
     onComplete() // Callback to refresh the data grid
-    // MODIFIED: Move to the 'Completed' step after the import process finishes.
     setActiveStep(3)
   }
 
@@ -290,19 +309,20 @@ const ModalImportContacts: React.FC<Props> = ({
                   onClick={handleDownloadSample}
                   leftSection={<Icon icon="tabler:download" />}
                 >
-                  Download Sample File
+                  {' '}
+                  Download Sample File{' '}
                 </Button>
                 <Button
                   onClick={handleFileParse}
                   loading={isParsing}
                   disabled={!file}
                 >
-                  Parse & Continue
+                  {' '}
+                  Parse & Continue{' '}
                 </Button>
               </Group>
             </Stack>
           </Stepper.Step>
-
           {/* Step 2: Column Mapping */}
           <Stepper.Step
             label="Map Columns"
@@ -310,8 +330,9 @@ const ModalImportContacts: React.FC<Props> = ({
           >
             <Stack py="md">
               <Text c="dimmed" size="sm">
+                {' '}
                 For each column in your file, select the corresponding CRM
-                field. You must map the 'Contact Number' field to proceed.
+                field. You must map the 'Contact Number' field to proceed.{' '}
               </Text>
               <ScrollArea h={300}>
                 <Stack>
@@ -324,10 +345,12 @@ const ModalImportContacts: React.FC<Props> = ({
                     >
                       <Box w="45%">
                         <Text fw={500} truncate>
-                          {header}
+                          {' '}
+                          {header}{' '}
                         </Text>
                         <Text size="xs" c="dimmed" truncate>
-                          Sample: {fileData[0]?.[header]}
+                          {' '}
+                          Sample: {fileData[0]?.[header]}{' '}
                         </Text>
                       </Box>
                       <Icon icon="tabler:arrow-right" fontSize={20} />
@@ -347,13 +370,13 @@ const ModalImportContacts: React.FC<Props> = ({
               </ScrollArea>
               <Group justify="flex-end" mt="md">
                 <Button variant="default" onClick={() => setActiveStep(0)}>
-                  Back
+                  {' '}
+                  Back{' '}
                 </Button>
                 <Button onClick={handleGoToImportStep}>Review Import</Button>
               </Group>
             </Stack>
           </Stepper.Step>
-
           {/* Step 3: Review and Import */}
           <Stepper.Step
             label="Confirm & Import"
@@ -371,14 +394,17 @@ const ModalImportContacts: React.FC<Props> = ({
                     animated
                   />
                   <Text>
-                    {Math.round((importProgress / 100) * fileData.length)} /{' '}
-                    {fileData.length} records processed
+                    {' '}
+                    {Math.round(
+                      (importProgress / 100) * fileData.length,
+                    )} / {fileData.length} records processed{' '}
                   </Text>
                   <ScrollArea h={200} w="100%">
                     <Stack gap="xs">
                       {importLog.map((log, i) => (
                         <Text key={i} size="xs" c="dimmed">
-                          {log}
+                          {' '}
+                          {log}{' '}
                         </Text>
                       ))}
                     </Stack>
@@ -387,31 +413,34 @@ const ModalImportContacts: React.FC<Props> = ({
               ) : (
                 <>
                   <Text>
+                    {' '}
                     You are about to import{' '}
                     <Text span fw={700}>
-                      {fileData.length}
+                      {' '}
+                      {fileData.length}{' '}
                     </Text>{' '}
                     contacts. Existing contacts will be updated based on their
-                    phone number. New contacts will be created.
+                    phone number. New contacts will be created.{' '}
                   </Text>
                   <Group justify="flex-end" mt="xl">
                     <Button variant="default" onClick={() => setActiveStep(1)}>
-                      Back to Mapping
+                      {' '}
+                      Back to Mapping{' '}
                     </Button>
                     <Button
                       color="teal"
                       leftSection={<Icon icon="tabler:upload" />}
-                      onClick={handleStartImport} // MODIFIED: Removed handleClose() to keep the modal open during import.
+                      onClick={handleStartImport}
                       loading={isImporting}
                     >
-                      Start Import
+                      {' '}
+                      Start Import{' '}
                     </Button>
                   </Group>
                 </>
               )}
             </Stack>
           </Stepper.Step>
-
           {/* Step 4: Complete */}
           <Stepper.Completed>
             <Center py="xl">
@@ -423,16 +452,19 @@ const ModalImportContacts: React.FC<Props> = ({
                 />
                 <Title order={3}>Import Complete!</Title>
                 <Text c="dimmed" size="sm">
+                  {' '}
                   {fileData.length - importLog.length} contacts were imported or
-                  updated.
+                  updated.{' '}
                 </Text>
                 {importLog.length > 0 && (
                   <Text c="dimmed" size="sm" color="red">
-                    {importLog.length} rows had errors.
+                    {' '}
+                    {importLog.length} rows had errors.{' '}
                   </Text>
                 )}
                 <Button onClick={handleClose} mt="md">
-                  Close
+                  {' '}
+                  Close{' '}
                 </Button>
               </Stack>
             </Center>

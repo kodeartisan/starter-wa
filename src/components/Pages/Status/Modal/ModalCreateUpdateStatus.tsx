@@ -3,9 +3,10 @@ import InputSendLater from '@/components/Input/InputSendLater'
 import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
+import useLicense from '@/hooks/useLicense' // Import license hook
 import db, { type UserStatus } from '@/libs/db'
-// ++ ADDED: Import the new toast utility.
 import toast from '@/utils/toast'
+import { showModalUpgrade } from '@/utils/util' // Import upgrade modal utility
 import { Icon } from '@iconify/react'
 import {
   Button,
@@ -41,6 +42,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const license = useLicense() // Initialize license hook
+
   const form = useForm({
     initialValues: {
       name: '',
@@ -70,8 +73,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           : null,
       file: (value, values) => {
         if (
-          values.type === StatusType.IMAGE ||
-          values.type === StatusType.VIDEO
+          !data &&
+          (values.type === StatusType.IMAGE || values.type === StatusType.VIDEO)
         ) {
           return !value ? 'File is required' : null
         }
@@ -91,8 +94,51 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           },
         },
       },
+      // ++ START: MODIFIED - Added validation for the scheduler to restrict it to Pro users.
+      scheduler: (value) => {
+        // Check if the user is on the free plan and tries to enable the scheduler.
+        if (license.isFree() && value.enabled) {
+          // Immediately disable the feature in the form state.
+          form.setFieldValue('scheduler.enabled', false)
+          // Show the upgrade modal.
+          showModalUpgrade()
+          // Return a validation error message.
+          return 'Scheduler is a Pro feature.'
+        }
+        // These are the existing validation rules for when the feature is used by a Pro user.
+        if (value.enabled && !value.scheduledAt) {
+          return 'Scheduled date and time is required.'
+        }
+        if (
+          value.enabled &&
+          value.scheduledAt &&
+          !isFuture(new Date(value.scheduledAt))
+        ) {
+          return 'Scheduled time must be in the future.'
+        }
+        return null
+      },
+      // ++ END: MODIFIED
     },
+    validateInputOnChange: ['scheduler.enabled'],
   })
+
+  // This function handles changes to the status type (Text, Image, Video).
+  // It checks the user's license before allowing a change to a Pro feature.
+  const handleTypeChange = (value: string) => {
+    // Check if the user is on the free plan and is attempting to select a pro feature.
+    if (
+      license.isFree() &&
+      (value === StatusType.IMAGE || value === StatusType.VIDEO)
+    ) {
+      // If so, show the upgrade modal.
+      showModalUpgrade()
+      // And crucially, do not update the form's state. This prevents the selection.
+      return
+    }
+    // If the check passes, update the form field to the new type.
+    form.setFieldValue('type', value)
+  }
 
   useEffect(() => {
     if (opened) {
@@ -135,6 +181,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
+
     const {
       type,
       text,
@@ -232,7 +279,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         if (targetDbStatus === StatusState.POSTED)
           updateData.postedAt = new Date()
-
         await db.userStatuses.update(data.id, updateData)
 
         if (
@@ -257,7 +303,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               ? statusPayload.message
               : { caption: caption || '', fileId: mediaFileId },
         })
-
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO)
@@ -270,7 +315,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       onClose()
     } catch (error: any) {
       console.error('Failed to save/post status:', error)
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error(`Error: ${error.message || 'Failed to process status.'}`)
     } finally {
       setIsSubmitting(false)
@@ -323,7 +367,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               />
               <Radio.Group
                 label={<Text fw={500}>Status Type</Text>}
-                {...form.getInputProps('type')}
+                value={form.values.type}
+                onChange={handleTypeChange}
                 withAsterisk
               >
                 <Group mt="xs">
@@ -356,6 +401,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </Group>
               </Radio.Group>
+
               {form.values.type === StatusType.TEXT && (
                 <>
                   <Textarea
@@ -383,6 +429,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
+
               {(form.values.type === StatusType.IMAGE ||
                 form.values.type === StatusType.VIDEO) && (
                 <>
@@ -411,6 +458,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
               )}
 
               <InputSendLater form={form} />
+
               <When condition={form.values.scheduler.enabled}>
                 <Select
                   label="Repeat Schedule"
@@ -454,8 +502,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                       clearable
                     />
                     <Text size="sm" ta="center" c="dimmed">
-                      {' '}
-                      OR{' '}
+                      OR
                     </Text>
                     <NumberInput
                       label="Repeat on a specific day of the month"

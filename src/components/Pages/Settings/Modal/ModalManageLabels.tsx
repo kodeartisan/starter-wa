@@ -1,6 +1,10 @@
+// src/components/Pages/Settings/Modal/ModalManageLabels.tsx
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import Modal from '@/components/Modal/Modal'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import db, { type Label } from '@/libs/db'
+import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -33,9 +37,16 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalCreateUpdate, modalCreateUpdateHandlers] =
     useDisclosure(false)
   const [editingLabel, setEditingLabel] = useState<Label | null>(null)
+  // ++ ADDED: Initialize license hook.
+  const license = useLicense()
 
   // Handler to open the create/update modal for creating a new label
   const handleCreate = () => {
+    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 custom label.
+    if (license.isFree() && allLabels && allLabels.length >= 1) {
+      showModalUpgrade()
+      return
+    }
     setEditingLabel(null)
     modalCreateUpdateHandlers.open()
   }
@@ -121,10 +132,10 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
               leftSection={<Icon icon="tabler:plus" fontSize={18} />}
               onClick={handleCreate}
             >
-              Create Label
+              {' '}
+              Create Label{' '}
             </Button>
           </Group>
-
           {/* Map through each group and render a separate DataTable for it */}
           {groupedLabels.map(({ group, labels }) => (
             <Box key={group} mt="lg">
@@ -146,7 +157,6 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
           ))}
         </Stack>
       </Modal>
-
       {/* The modal for creating or updating a label */}
       <ModalCreateUpdateLabel
         opened={showModalCreateUpdate}

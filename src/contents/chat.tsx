@@ -1,12 +1,14 @@
 // src/contents/chat.tsx
 // ++ MODIFIED: Import `Setting` to get the storage key.
 import { Action, Setting } from '@/constants'
+import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import db, { type Label } from '@/libs/db'
 import theme from '@/libs/theme'
 import { useAppStore } from '@/stores/app'
 import style from '@/utils/style'
-import { postMessage } from '@/utils/util'
+import toast from '@/utils/toast'
+import { postMessage, showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -52,6 +54,7 @@ export const getInlineAnchor: PlasmoGetInlineAnchor = async () => ({
 
 const Chat = () => {
   const wa = useWa()
+  const license = useLicense()
   const { activeChat } = useAppStore()
   const labels = useLiveQuery(
     () => db.labels.where({ show: 1, custom: 1 }).toArray(),
@@ -70,6 +73,18 @@ const Chat = () => {
   }
 
   const handleContactInfo = async () => {
+    // At this point, the contact does not exist in the DB. We need to check if we can create it.
+    if (license.isFree()) {
+      const count = await db.contacts.count()
+      if (count >= 5) {
+        // If the free limit is reached, show an error and do not create the contact.
+        toast.error(
+          'Contact limit of 5 reached. Upgrade to Pro to save more contacts.',
+        )
+        showModalUpgrade()
+        return
+      }
+    }
     const isExist = await db.contacts
       .where({ number: activeChat.number })
       .first()

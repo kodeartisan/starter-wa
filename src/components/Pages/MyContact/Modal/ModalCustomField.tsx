@@ -1,9 +1,12 @@
 // src/components/Pages/MyContact/Modal/ModalCustomField.tsx
 import Modal from '@/components/Modal/Modal'
 import useDataQuery from '@/hooks/useDataQuery'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import db, { type CustomField } from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
 import toast from '@/utils/toast'
+import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -17,7 +20,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
-import ModalCurrencyCustomField from './ModalCurrencyCustomField' // <-- IMPORT NEW MODAL
+import ModalCurrencyCustomField from './ModalCurrencyCustomField'
 import ModalDateCustomField from './ModalDateCustomField'
 import ModalDateTimeCustomField from './ModalDateTimeCustomField'
 import ModalPasswordCustomField from './ModalPasswordCustomField'
@@ -34,6 +37,8 @@ interface Props {
 
 const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const dataQuery = useDataQuery<CustomField>({ table: db.customFields })
+  // ++ ADDED: Initialize license hook.
+  const license = useLicense()
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
   const [showModalDate, modalDate] = useDisclosure(false)
@@ -42,7 +47,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalToggle, modalToggle] = useDisclosure(false)
   const [showModalRating, modalRating] = useDisclosure(false)
   const [showModalPassword, modalPassword] = useDisclosure(false)
-  const [showModalCurrency, modalCurrency] = useDisclosure(false) // <-- ADD STATE FOR NEW MODAL
+  const [showModalCurrency, modalCurrency] = useDisclosure(false)
 
   // Handles the deletion of a custom field and all its associated data
   const handleDelete = async (customField: CustomField) => {
@@ -57,9 +62,24 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       await CustomFieldModel.deleteById(customField.id)
     } catch (error) {
       console.error('Failed to delete custom field:', error)
-      // -- MODIFIED: Replaced alert with a toast notification.
       toast.error('Failed to delete custom field. Please try again.')
     }
+  }
+
+  // ++ ADDED: A handler to check for feature limits before opening a creation modal.
+  /**
+   * @description Checks the user's license against the feature limit before opening a creation modal.
+   * @param openModalCallback The function to call to open the modal if the check passes.
+   */
+  const handleOpenCreateModal = (openModalCallback: () => void) => {
+    // Check if the user is on the free plan and has reached the limit of 1 custom field.
+    if (license.isFree() && dataQuery.totalRecords >= 1) {
+      // If the limit is reached, show the upgrade modal and stop execution.
+      showModalUpgrade()
+      return
+    }
+    // If the check passes, call the original function to open the modal.
+    openModalCallback()
   }
 
   // Renders the icon and capitalized name for a given custom field type
@@ -90,7 +110,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
       case 'rating':
         iconName = 'tabler:star'
         break
-      case 'currency': // <-- ADD CASE FOR CURRENCY
+      case 'currency':
         iconName = 'tabler:cash'
         break
       default:
@@ -128,33 +148,33 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
+                {/* ++ MODIFIED: Each onClick now uses the handleOpenCreateModal wrapper. */}
                 <Menu.Item
-                  onClick={modalText.toggle}
+                  onClick={() => handleOpenCreateModal(modalText.toggle)}
                   leftSection={<Icon icon={'tabler:text-size'} fontSize={22} />}
                 >
                   <Text fw={500}>Text</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalTextarea.toggle}
+                  onClick={() => handleOpenCreateModal(modalTextarea.toggle)}
                   leftSection={<Icon icon={'tabler:file-text'} fontSize={22} />}
                 >
                   <Text fw={500}>Textarea</Text>
                 </Menu.Item>
-                {/* ADD NEW MENU ITEM FOR CURRENCY */}
                 <Menu.Item
-                  onClick={modalCurrency.toggle}
+                  onClick={() => handleOpenCreateModal(modalCurrency.toggle)}
                   leftSection={<Icon icon={'tabler:cash'} fontSize={22} />}
                 >
                   <Text fw={500}>Currency</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalDate.toggle}
+                  onClick={() => handleOpenCreateModal(modalDate.toggle)}
                   leftSection={<Icon icon={'tabler:calendar'} fontSize={22} />}
                 >
                   <Text fw={500}>Date</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalDateTime.toggle}
+                  onClick={() => handleOpenCreateModal(modalDateTime.toggle)}
                   leftSection={
                     <Icon icon={'tabler:calendar-time'} fontSize={22} />
                   }
@@ -162,19 +182,19 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                   <Text fw={500}>Date & Time</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalSelect.toggle}
+                  onClick={() => handleOpenCreateModal(modalSelect.toggle)}
                   leftSection={<Icon icon={'tabler:select'} fontSize={22} />}
                 >
                   <Text fw={500}>Select</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalRating.toggle}
+                  onClick={() => handleOpenCreateModal(modalRating.toggle)}
                   leftSection={<Icon icon={'tabler:star'} fontSize={22} />}
                 >
                   <Text fw={500}>Rating</Text>
                 </Menu.Item>
                 <Menu.Item
-                  onClick={modalToggle.toggle}
+                  onClick={() => handleOpenCreateModal(modalToggle.toggle)}
                   leftSection={
                     <Icon icon={'tabler:toggle-left'} fontSize={22} />
                   }
@@ -218,8 +238,7 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
           />
         </Stack>
       </Modal>
-
-      {/* ADD THE NEW MODAL COMPONENT TO THE RENDERED OUTPUT */}
+      {/* Modals for creating different field types */}
       <ModalTextCustomField
         opened={showModalText}
         onClose={modalText.close}

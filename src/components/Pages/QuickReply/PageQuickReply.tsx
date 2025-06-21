@@ -2,14 +2,15 @@
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Message } from '@/constants'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import type { QuickReply } from '@/libs/db'
 import db from '@/libs/db'
 import ContactActivityModel from '@/models/ContactActivityModel'
 import parse from '@/utils/parse'
-// ++ ADDED: Import the new toast utility.
 import toast from '@/utils/toast'
-import { truncate } from '@/utils/util'
+import { showModalUpgrade, truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -32,10 +33,11 @@ const PageQuickReply: React.FC = () => {
   const wa = useWa()
   const quickReplies = useLiveQuery(() => db.quickReplies.toArray(), [])
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
-  // MODIFIED: Allow state to hold a partial quick reply object for cloning
   const [editingQuickReply, setEditingQuickReply] =
     useState<Partial<QuickReply> | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  // ++ ADDED: Initialize license hook.
+  const license = useLicense()
 
   const actions = (quickReply: QuickReply, chat: any) => {
     const formattedNumber = `${chat.phoneNumber}@${chat.id.server}`
@@ -51,7 +53,6 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
-        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
           toast.error('Image not found for this quick reply.')
           return
@@ -66,7 +67,6 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
-        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
           toast.error('Video not found for this quick reply.')
           return
@@ -81,7 +81,6 @@ const PageQuickReply: React.FC = () => {
         const file = await db.media
           .where({ parentId: quickReply.id, type: Media.QUICK_REPLY })
           .first()
-        // ++ MODIFIED: Replaced alert with a toast notification.
         if (!file) {
           toast.error('Document not found for this quick reply.')
           return
@@ -116,7 +115,6 @@ const PageQuickReply: React.FC = () => {
     try {
       const activeChat = await wa.chat.getActiveChat()
       if (!activeChat) {
-        // ++ MODIFIED: Replaced alert with a toast notification.
         toast.error('Please select a chat first.')
         return
       }
@@ -134,14 +132,12 @@ const PageQuickReply: React.FC = () => {
           )
         }
       } else {
-        // ++ MODIFIED: Replaced alert with a toast notification.
         toast.error(
           `Cannot send quick reply: unsupported type "${quickReply.type}".`,
         )
       }
     } catch (error) {
       console.error('Failed to send quick reply:', error)
-      // ++ MODIFIED: Replaced alert with a toast notification.
       toast.error('An error occurred while sending the quick reply.')
     }
   }
@@ -149,11 +145,9 @@ const PageQuickReply: React.FC = () => {
   const handleDelete = async (quickReply: QuickReply) => {
     if (!confirm('Are you sure you want to delete this quick reply?')) return
     if (quickReply.id === undefined) return
-    // First, delete any associated media to prevent orphaned data.
     await db.media
       .where({ type: Media.QUICK_REPLY, parentId: quickReply.id })
       .delete()
-    // After associated media is deleted, delete the quick reply itself.
     await db.quickReplies.delete(quickReply.id)
   }
 
@@ -162,10 +156,7 @@ const PageQuickReply: React.FC = () => {
     modalCreateUpdate.open()
   }
 
-  // ADDED: Handler for cloning a quick reply.
   const handleClone = (quickReply: QuickReply) => {
-    // Create a new quick reply object for cloning, omitting the id
-    // and appending "(Copy)" to the name. This ensures it's treated as a new entry.
     const { id, ...restOfQuickReply } = quickReply
     const clonedQuickReply = {
       ...restOfQuickReply,
@@ -176,6 +167,11 @@ const PageQuickReply: React.FC = () => {
   }
 
   const handleOpenCreateModal = () => {
+    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 quick reply.
+    if (license.isFree() && quickReplies && quickReplies.length >= 1) {
+      showModalUpgrade()
+      return
+    }
     setEditingQuickReply(null)
     modalCreateUpdate.open()
   }
@@ -286,7 +282,6 @@ const PageQuickReply: React.FC = () => {
                   <Icon icon={'tabler:edit'} fontSize={20} />
                 </ActionIcon>
               </Tooltip>
-              {/* ADDED: Clone button and its tooltip */}
               <Tooltip label="Clone">
                 <ActionIcon
                   variant="subtle"

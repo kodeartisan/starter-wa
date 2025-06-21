@@ -66,6 +66,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
       numbers: (value) => {
         if (_.isEmpty(value)) return 'At least one recipient is required'
         if (license.isFree() && value.length > 5) {
+          form.setFieldValue('numbers', _.initial(value))
           showModalUpgrade()
           return 'Free plan allows up to 5 contacts.'
         }
@@ -116,6 +117,7 @@ const ModalCreateBroadcast: React.FC<Props> = ({
           ? 'Please enter a valid pause duration in minutes.'
           : null,
     },
+    validateInputOnChange: ['numbers'],
   })
 
   const {
