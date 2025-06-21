@@ -16,14 +16,14 @@ import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useEffect, useState } from 'react'
 import ModalEditRecipient from './ModalEditRecipient'
-// ++ ADDED: Import the new modals for saving and loading lists.
 import ModalLoadRecipientList from './ModalLoadRecipientList'
 import ModalSaveRecipientList from './ModalSaveRecipientList'
 import ModalSourceExcel from './ModalSourceExcel'
-// ++ ADDED: Import the new ModalSourceGroups component.
 import ModalSourceGroups from './ModalSourceGroups'
 import ModalSourceLabels from './ModalSourceLabels'
 import ModalSourceManual from './ModalSourceManual'
+// ++ ADDED: Import the new ModalSourceMyContacts component.
+import ModalSourceMyContacts from './ModalSourceMyContacts'
 import ModalSourceSegment from './ModalSourceSegment'
 
 interface Props {
@@ -41,16 +41,14 @@ const ModalManageSources: React.FC<Props> = ({
 }) => {
   const [recipients, setRecipients] = useState<any[]>([])
   const [editingRecipient, setEditingRecipient] = useState<any | null>(null)
-
   const [showManualModal, manualModalHandlers] = useDisclosure(false)
   const [showLabelsModal, labelsModalHandlers] = useDisclosure(false)
   const [showExcelModal, excelModalHandlers] = useDisclosure(false)
+  // ++ ADDED: State management for the new "My Contacts" modal.
   const [showMyContactModal, myContactModalHandlers] = useDisclosure(false)
   const [showEditModal, editModalHandlers] = useDisclosure(false)
   const [showSegmentModal, segmentModalHandlers] = useDisclosure(false)
-  // ++ ADDED: State management for the new groups modal.
   const [showGroupsModal, groupsModalHandlers] = useDisclosure(false)
-  // ++ ADDED: State management for the new save and load modals.
   const [showSaveListModal, saveListModalHandlers] = useDisclosure(false)
   const [showLoadListModal, loadListModalHandlers] = useDisclosure(false)
 
@@ -153,7 +151,6 @@ const ModalManageSources: React.FC<Props> = ({
             <Group justify="space-between">
               <Text fw={500}>Current Recipients ({recipients.length})</Text>
               <Group>
-                {/* ++ START: MODIFIED - Add "Save List" button */}
                 <Button
                   size="xs"
                   color="blue"
@@ -166,7 +163,6 @@ const ModalManageSources: React.FC<Props> = ({
                 >
                   Save List
                 </Button>
-                {/* ++ END: MODIFIED */}
                 <Button
                   size="xs"
                   color="red"
@@ -187,7 +183,6 @@ const ModalManageSources: React.FC<Props> = ({
                     </Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    {/* ++ START: MODIFIED - Add "Load from Saved List" menu item */}
                     <Menu.Label>Saved Lists</Menu.Label>
                     <Menu.Item
                       leftSection={
@@ -198,7 +193,6 @@ const ModalManageSources: React.FC<Props> = ({
                       Load from Saved List
                     </Menu.Item>
                     <Menu.Divider />
-                    {/* ++ END: MODIFIED */}
                     <Menu.Label>Sources</Menu.Label>
                     <Menu.Item
                       leftSection={
@@ -216,7 +210,6 @@ const ModalManageSources: React.FC<Props> = ({
                     >
                       From Excel
                     </Menu.Item>
-                    {/* ++ ADDED: Menu item to open the groups modal. */}
                     <Menu.Item
                       leftSection={<Icon icon="tabler:users" fontSize={16} />}
                       onClick={groupsModalHandlers.open}
@@ -229,6 +222,7 @@ const ModalManageSources: React.FC<Props> = ({
                     >
                       From Labels
                     </Menu.Item>
+                    {/* ++ ADDED: Menu item to open the "My Contacts" modal. */}
                     <Menu.Item
                       leftSection={
                         <Icon icon="tabler:address-book" fontSize={16} />
@@ -301,10 +295,15 @@ const ModalManageSources: React.FC<Props> = ({
         onClose={labelsModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
-      {/* ++ ADDED: Render the new ModalSourceGroups component. */}
       <ModalSourceGroups
         opened={showGroupsModal}
         onClose={groupsModalHandlers.close}
+        onSubmit={handleAddRecipients}
+      />
+      {/* ++ ADDED: Render the new ModalSourceMyContacts component. */}
+      <ModalSourceMyContacts
+        opened={showMyContactModal}
+        onClose={myContactModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
       <ModalSourceSegment
@@ -312,7 +311,6 @@ const ModalManageSources: React.FC<Props> = ({
         onClose={segmentModalHandlers.close}
         onSubmit={handleAddRecipients}
       />
-      {/* ++ ADDED: Render the new modals for saving and loading lists. */}
       <ModalSaveRecipientList
         opened={showSaveListModal}
         onClose={saveListModalHandlers.close}
