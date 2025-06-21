@@ -2,32 +2,18 @@
 import ModalCustomField from '@/components/Pages/MyContact/Modal/ModalCustomField'
 import db, { type Contact } from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
-import { Icon } from '@iconify/react'
-import {
-  Button,
-  Group,
-  NumberInput,
-  PasswordInput,
-  Rating,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core'
-import { DatePickerInput, DateTimePicker } from '@mantine/dates'
+import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
 import React, { useEffect } from 'react'
+import CustomFieldRenderer from '../CustomFieldRenderer'
 
 interface Props {
   contactInfo: Contact
 }
 
-// Define the component as a function constant
 const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   const [showModalCustomField, modalCustomField] = useDisclosure(false)
 
@@ -38,10 +24,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   }, [contactInfo])
 
   // Form to manage custom field values
-  const customFieldsForm = useForm({
-    initialValues: {
-      customFields: [] as any[],
-    },
+  const customFieldsForm = useForm<{ customFields: any[] }>({
+    initialValues: { customFields: [] },
   })
 
   // Effect to set custom field values into the form when they are loaded
@@ -53,10 +37,7 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
 
   // Form for basic contact info (name, number)
   const form = useForm({
-    initialValues: {
-      name: '',
-      number: '',
-    },
+    initialValues: { name: '', number: '' },
   })
 
   // Effect to populate basic info form when contactInfo changes
@@ -80,219 +61,8 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
     await CustomFieldModel.updateValue(contactId, customFieldId, value)
   }
 
-  // Renders a TextInput for 'text' type custom fields
-  const renderText = (field: any, index: number, contactId: number) => (
-    <TextInput
-      key={field.id}
-      label={field.name}
-      value={customFieldsForm.values.customFields[index]?.value || ''}
-      onChange={(event) =>
-        customFieldsForm.setFieldValue(
-          `customFields.${index}.value`,
-          event.currentTarget.value,
-        )
-      }
-      onBlur={async () =>
-        await handleUpdateValue(
-          contactId,
-          field.id,
-          customFieldsForm.values.customFields[index]?.value,
-        )
-      }
-    />
-  )
-
-  // Renders a NumberInput for 'currency' type custom fields
-  const renderCurrency = (field: any, index: number, contactId: number) => {
-    const config = field.config || {}
-    return (
-      <NumberInput
-        key={field.id}
-        label={field.name}
-        description={config.description}
-        placeholder="Enter value"
-        value={customFieldsForm.values.customFields[index]?.value ?? ''}
-        onChange={(value) => {
-          customFieldsForm.setFieldValue(`customFields.${index}.value`, value)
-        }}
-        onBlur={async () => {
-          await handleUpdateValue(
-            contactId,
-            field.id,
-            customFieldsForm.values.customFields[index]?.value,
-          )
-        }}
-        min={config.min}
-        max={config.max}
-        thousandSeparator={config.separator}
-        leftSection={
-          config.currencySymbol ? (
-            <Text>{config.currencySymbol}</Text>
-          ) : undefined
-        }
-      />
-    )
-  }
-
-  // Renders a Textarea for 'textarea' type custom fields
-  const renderTextarea = (field: any, index: number, contactId: number) => (
-    <Textarea
-      key={field.id}
-      label={field.name}
-      value={customFieldsForm.values.customFields[index]?.value || ''}
-      onChange={(event) => {
-        customFieldsForm.setFieldValue(
-          `customFields.${index}.value`,
-          event.currentTarget.value,
-        )
-      }}
-      onBlur={async () => {
-        await handleUpdateValue(
-          contactId,
-          field.id,
-          customFieldsForm.values.customFields[index]?.value,
-        )
-      }}
-      autosize
-      minRows={2}
-    />
-  )
-
-  // Renders a DatePickerInput for 'date' type custom fields
-  const renderDate = (field: any, index: number, contactId: number) => {
-    let dateValue = customFieldsForm.values.customFields[index]?.value
-    if (dateValue && typeof dateValue === 'string') {
-      dateValue = new Date(dateValue)
-    } else if (!(dateValue instanceof Date)) {
-      dateValue = null
-    }
-    return (
-      <DatePickerInput
-        key={field.id}
-        label={field.name}
-        value={dateValue}
-        onChange={async (date) => {
-          customFieldsForm.setFieldValue(`customFields.${index}.value`, date)
-          await handleUpdateValue(contactId, field.id, date)
-        }}
-      />
-    )
-  }
-
-  // Renders a DateTimePicker for 'datetime' type custom fields
-  const renderDateTime = (field: any, index: number, contactId: number) => {
-    let dateTimeValue = customFieldsForm.values.customFields[index]?.value
-    if (dateTimeValue && typeof dateTimeValue === 'string') {
-      dateTimeValue = new Date(dateTimeValue)
-    } else if (!(dateTimeValue instanceof Date)) {
-      dateTimeValue = null
-    }
-    return (
-      <DateTimePicker
-        key={field.id}
-        label={field.name}
-        value={dateTimeValue}
-        onChange={async (datetime) => {
-          customFieldsForm.setFieldValue(
-            `customFields.${index}.value`,
-            datetime,
-          )
-          await handleUpdateValue(contactId, field.id, datetime)
-        }}
-      />
-    )
-  }
-
-  // Renders a Select component for 'select' type custom fields
-  const renderSelect = (field: any, index: number, contactId: number) => (
-    <Select
-      key={field.id}
-      label={field.name}
-      data={field.config?.options || []} // Read from config.options
-      value={customFieldsForm.values.customFields[index]?.value || null}
-      onChange={async (selectedValue) => {
-        customFieldsForm.setFieldValue(
-          `customFields.${index}.value`,
-          selectedValue,
-        )
-        await handleUpdateValue(contactId, field.id, selectedValue)
-      }}
-      clearable
-    />
-  )
-
-  // Renders a Rating component for 'rating' type custom fields
-  const renderRating = (field: any, index: number, contactId: number) => {
-    const value = customFieldsForm.values.customFields[index]?.value
-    const ratingValue = typeof value === 'number' ? value : 0
-    return (
-      <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
-        <Text size="sm" fw={500}>
-          {field.name}
-        </Text>
-        <Rating
-          value={ratingValue}
-          onChange={async (newValue) => {
-            customFieldsForm.setFieldValue(
-              `customFields.${index}.value`,
-              newValue,
-            )
-            await handleUpdateValue(contactId, field.id, newValue)
-          }}
-        />
-      </Group>
-    )
-  }
-
-  // Renders a Switch for 'toggle' type custom fields
-  const renderToggle = (field: any, index: number, contactId: number) => {
-    const currentValue = customFieldsForm.values.customFields[index]?.value
-    const isChecked = currentValue === true || currentValue === 'true'
-    return (
-      <Group key={field.id} justify="space-between" mt="xs" wrap="nowrap">
-        <Switch
-          labelPosition="left"
-          style={{ flex: 1 }}
-          label={field.name}
-          checked={isChecked}
-          onChange={async (event) => {
-            const newValue = event.currentTarget.checked
-            customFieldsForm.setFieldValue(
-              `customFields.${index}.value`,
-              newValue,
-            )
-            await handleUpdateValue(contactId, field.id, newValue)
-          }}
-        />
-      </Group>
-    )
-  }
-
-  // Main render function to decide which component to use based on field type
-  const renderCustomField = (field: any, index: number) => {
-    if (!contactInfo?.id) return null
-    const contactId = contactInfo.id
-    switch (field.type) {
-      case 'text':
-        return renderText(field, index, contactId)
-      case 'textarea':
-        return renderTextarea(field, index, contactId)
-      case 'date':
-        return renderDate(field, index, contactId)
-      case 'datetime':
-        return renderDateTime(field, index, contactId)
-      case 'select':
-        return renderSelect(field, index, contactId)
-      case 'rating':
-        return renderRating(field, index, contactId)
-      case 'toggle':
-        return renderToggle(field, index, contactId)
-      case 'currency':
-        return renderCurrency(field, index, contactId)
-      default:
-        return null
-    }
-  }
+  // ++ MODIFIED: All `render` functions (renderText, renderCurrency, etc.) have been moved to CustomFieldRenderer.tsx
+  // The main component is now much simpler.
 
   return (
     <>
@@ -304,7 +74,18 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
         </Group>
         <TextInput label="Name" {...form.getInputProps('name')} />
         <TextInput value={form.values.number} label="Number" readOnly />
-        {customFields?.map((field, index) => renderCustomField(field, index))}
+
+        {/* ++ MODIFIED: Map over custom fields and use the dedicated renderer component */}
+        {customFields?.map((field, index) => (
+          <CustomFieldRenderer
+            key={field.id}
+            field={field}
+            index={index}
+            form={customFieldsForm}
+            contactId={contactInfo.id}
+            onValueChange={handleUpdateValue}
+          />
+        ))}
       </Stack>
       <ModalCustomField
         opened={showModalCustomField}
@@ -314,5 +95,4 @@ const TabProfile: React.FC<Props> = ({ contactInfo }) => {
   )
 }
 
-// Ensure the export is a clean default export
 export default TabProfile

@@ -5,23 +5,16 @@ import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
 import type { Contact } from '@/libs/db'
 import db from '@/libs/db'
-// ++ MODIFIED: Import `toast` for notifications, `postMessage` for window communication, and `Action` for constants.
 import toast from '@/utils/toast'
 import { postMessage } from '@/utils/util'
 import { Icon } from '@iconify/react'
-// ++ MODIFIED: Import `Tooltip` component for icon hints.
 import {
   ActionIcon,
-  Box,
-  Button,
-  Flex,
   Group,
-  Menu,
   Rating,
   ScrollArea,
   Stack,
   Text,
-  TextInput,
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -33,6 +26,9 @@ import React, { useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import ModalAddLabelToContacts from './Modal/ModalAddLabelToContacts'
 import ModalImportContacts from './Modal/ModalImportContacts'
+// ++ MODIFIED: Import the new, smaller components
+import MyContactBulkActions from './MyContactBulkActions'
+import MyContactToolbar from './MyContactToolbar'
 
 const PageMyContact: React.FC = () => {
   const dataQuery = useDataQuery<Contact>({
@@ -49,12 +45,13 @@ const PageMyContact: React.FC = () => {
     { open: openModalImport, close: closeModalImport },
   ] = useDisclosure(false)
 
+  // All handler functions remain here as they are part of the page's core logic.
   const handleImportComplete = () => {
     dataQuery.setPage(1)
+    // Trik untuk memicu pembaruan bahkan jika pencarian kosong
     dataQuery.setSearch(dataQuery.search === '' ? ' ' : '')
     dataQuery.setSearch(dataQuery.search.trim())
   }
-
   const handleAddLabelToContacts = async (labelId: string | null) => {
     if (!labelId || dataQuery.selectedRecords.length === 0) {
       return
@@ -62,16 +59,13 @@ const PageMyContact: React.FC = () => {
     try {
       const label = await db.labels.get(Number(labelId))
       if (!label) throw new Error('Label not found')
-
       const contactNumbers = (dataQuery.selectedRecords as Contact[]).map(
         (contact) => contact.number,
       )
-
       const existingNumbers = new Set(label.numbers || [])
       contactNumbers.forEach((num) => {
         if (num) existingNumbers.add(num)
       })
-
       await db.labels.update(label.id, {
         numbers: Array.from(existingNumbers),
       })
@@ -81,17 +75,6 @@ const PageMyContact: React.FC = () => {
       console.error('Failed to add label to contacts:', error)
     }
   }
-
-  const allCustomFields =
-    useLiveQuery(async () => {
-      return await db.customFields.orderBy('name').toArray()
-    }, []) || []
-
-  const allContactCustomFieldValues =
-    useLiveQuery(async () => {
-      return await db.contactCustomFields.toArray()
-    }, []) || []
-
   const handleDelete = async (contact: Contact) => {
     if (contact.id) {
       const isConfirmed = confirm(
@@ -112,21 +95,27 @@ const PageMyContact: React.FC = () => {
           )
         } catch (error) {
           console.error('Failed to delete contact or its custom fields:', error)
-          // ++ MODIFIED: Replaced alert with a toast notification.
           toast.error('Failed to delete contact. Please try again.')
         }
       }
     }
   }
-
-  // ++ ADDED: This function sends a message to App.tsx to navigate to the contact's detail page.
-  // It passes the contact's name and number to set the correct context in the app's global state.
   const handleViewDetails = (contact: Contact) => {
     postMessage(Action.Window.GO_TO_CONTACT_INFO, {
       name: contact.name,
       number: contact.number,
     })
   }
+
+  // Logic for data processing and column generation remains in the main component
+  const allCustomFields =
+    useLiveQuery(async () => {
+      return await db.customFields.orderBy('name').toArray()
+    }, []) || []
+  const allContactCustomFieldValues =
+    useLiveQuery(async () => {
+      return await db.contactCustomFields.toArray()
+    }, []) || []
 
   const { processedData, dynamicColumns } = useMemo(() => {
     if (!dataQuery.data || !allCustomFields || !allContactCustomFieldValues) {
@@ -175,10 +164,8 @@ const PageMyContact: React.FC = () => {
           }
           if (value === null || typeof value === 'undefined')
             return <Text c="dimmed">N/A</Text>
-
           if (typeof value === 'boolean')
             return <Text>{value ? 'Yes' : 'No'}</Text>
-
           if (
             typeof value === 'string' &&
             /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
@@ -189,10 +176,8 @@ const PageMyContact: React.FC = () => {
               /* Fallback */
             }
           }
-
           if (value instanceof Date)
             return <Text>{value.toLocaleDateString()}</Text>
-
           return <Text truncate>{String(value)}</Text>
         },
         width: 150,
@@ -219,8 +204,6 @@ const PageMyContact: React.FC = () => {
       ellipsis: true,
     },
   ]
-
-  // ++ MODIFIED: The action column now includes a "View Details" button to improve user workflow.
   const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
     accessor: 'actions',
     title: 'Actions',
@@ -253,21 +236,17 @@ const PageMyContact: React.FC = () => {
   const allColumns = useMemo(() => {
     return [...staticColumns, ...dynamicColumns, actionColumn]
   }, [staticColumns, dynamicColumns, actionColumn])
-
   const layoutPageWidth = useMemo(() => {
     const baseWidth = 350
     const dynamicColumnTotalWidth = dynamicColumns.length * 150
     const calculatedWidth = baseWidth + dynamicColumnTotalWidth
     return Math.min(Math.max(calculatedWidth, 850), 1600)
   }, [dynamicColumns.length])
-
   const handleExportData = (format: 'csv' | 'xlsx') => {
-    // ++ MODIFIED: Replaced alert with a toast notification.
     if (!processedData.length) {
       toast.info('No data to export.')
       return
     }
-
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -279,7 +258,6 @@ const PageMyContact: React.FC = () => {
               ? col.title
               : accessorKey
           let value = record[accessorKey]
-
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
@@ -297,19 +275,16 @@ const PageMyContact: React.FC = () => {
       })
       return exportRecord
     })
-
     if (license.isFree()) {
       dataForExport = dataForExport.map((item, index) =>
         index >= 10 ? _.mapValues(item, () => '********') : item,
       )
     }
-
     const filenameTimestamp = new Date()
       .toISOString()
       .slice(0, 10)
       .replace(/-/g, '')
     const filename = `contacts_${filenameTimestamp}`
-
     if (format === 'csv') {
       if (dataForExport.length === 0) return
       const headers = Object.keys(dataForExport[0] || {})
@@ -343,91 +318,21 @@ const PageMyContact: React.FC = () => {
   return (
     <LayoutPage title="Contacts" width={layoutPageWidth}>
       <Stack>
-        <Group justify="space-between">
-          <TextInput
-            placeholder="Search by name..."
-            size="sm"
-            value={dataQuery.search}
-            onChange={(e) => dataQuery.setSearch(e.currentTarget.value)}
-            leftSection={<Icon icon="tabler:search" fontSize={16} />}
-          />
-          <Group>
-            <Button
-              leftSection={<Icon icon="tabler:upload" fontSize={18} />}
-              onClick={openModalImport}
-              variant="outline"
-            >
-              {' '}
-              Import{' '}
-            </Button>
-            <Menu shadow="md" width={180}>
-              <Menu.Target>
-                <Button
-                  leftSection={<Icon icon="tabler:download" fontSize={18} />}
-                  disabled={processedData.length === 0}
-                >
-                  {' '}
-                  Export{' '}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  onClick={() => handleExportData('csv')}
-                  leftSection={
-                    <Icon icon="tabler:file-type-csv" fontSize={18} />
-                  }
-                >
-                  <Text fw={500}>Export as CSV</Text>
-                </Menu.Item>
-                <Menu.Item
-                  onClick={() => handleExportData('xlsx')}
-                  leftSection={
-                    <Icon icon="tabler:file-type-xls" fontSize={18} />
-                  }
-                >
-                  <Text fw={500}> Export as XLSX</Text>
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Group>
+        {/* ++ MODIFIED: Use the new MyContactToolbar component */}
+        <MyContactToolbar
+          searchValue={dataQuery.search}
+          onSearchChange={dataQuery.setSearch}
+          onImport={openModalImport}
+          onExport={handleExportData}
+          isExportDisabled={processedData.length === 0}
+        />
 
-        {dataQuery.selectedRecords.length > 0 && (
-          <Box
-            p="sm"
-            style={{
-              border: '1px solid var(--mantine-color-gray-3)',
-              borderRadius: 'var(--mantine-radius-md)',
-            }}
-          >
-            <Flex justify="space-between" align="center">
-              <Text fw={500} size="sm">
-                {' '}
-                {dataQuery.selectedRecords.length} contacts selected{' '}
-              </Text>
-              <Group>
-                <Button
-                  variant="light"
-                  color="blue"
-                  size="xs"
-                  leftSection={<Icon icon="tabler:tag" fontSize={16} />}
-                  onClick={openModalAddLabel}
-                >
-                  Add Label
-                </Button>
-                <Button
-                  variant="light"
-                  color="red"
-                  size="xs"
-                  leftSection={<Icon icon="tabler:trash" fontSize={16} />}
-                  onClick={dataQuery.handleDeleteSelectedContacts}
-                >
-                  Delete Contacts
-                </Button>
-              </Group>
-            </Flex>
-          </Box>
-        )}
+        {/* ++ MODIFIED: Use the new MyContactBulkActions component */}
+        <MyContactBulkActions
+          selectedCount={dataQuery.selectedRecords.length}
+          onAddLabel={openModalAddLabel}
+          onDelete={dataQuery.handleDeleteSelectedContacts}
+        />
 
         <ScrollArea style={{ flexGrow: 1 }}>
           <DataTable
@@ -463,6 +368,7 @@ const PageMyContact: React.FC = () => {
           />
         </ScrollArea>
       </Stack>
+      {/* Modals remain here */}
       <ModalAddLabelToContacts
         opened={openedModalAddLabel}
         onClose={closeModalAddLabel}
