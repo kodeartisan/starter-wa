@@ -1,5 +1,4 @@
 // src/components/Pages/MyContact/Modal/ModalAddLabelToContacts.tsx
-
 import Modal from '@/components/Modal/Modal'
 import db from '@/libs/db'
 import {
@@ -60,6 +59,8 @@ const ModalAddLabelToContacts: React.FC<Props> = ({
         <Center>
           <Title order={4}>Add Label to Contacts</Title>
         </Center>
+        {/* MODIFIED: The text now dynamically displays the number of selected contacts. */}
+        {/* This uses the `totalContacts` prop to give the user immediate confirmation. */}
         <Text ta="center" size="sm" c="dimmed">
           Select a label to add to the {totalContacts} selected contacts.
         </Text>
