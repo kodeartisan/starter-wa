@@ -12,7 +12,9 @@ import React, { useEffect } from 'react'
 interface Props {
   opened: boolean
   onClose: () => void
-  data?: QuickReply | null
+  // MODIFIED: The data prop can now be a partial object, which is required for cloning
+  // as the cloned object will not have an ID.
+  data?: Partial<QuickReply> | null
 }
 
 const ModalCreateUpdateQuickReply: React.FC<Props> = ({
@@ -25,7 +27,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
     getMessage,
     insertBroadcastFile,
   } = useInputMessage()
-
   const form = useForm({
     initialValues: {
       name: '',
@@ -91,11 +92,9 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
 
   const handleSubmit = async () => {
     if (formHasErrors(form, inputMessageForm)) return
-
     const { type } = inputMessageForm.values
     const { name } = form.values
     const messagePayload = getMessage()
-
     if (data && data.id !== undefined) {
       await db.quickReplies.update(data.id, {
         name,
@@ -106,7 +105,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
         (type === Message.FILE && inputMessageForm.values.inputFile.file)
-
       if (isTypeMessageMedia(type)) {
         if (newFileIsSelected) {
           await db.media
@@ -145,7 +143,7 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
       <Stack justify="space-between">
         <Stack>
           <Center>
-            <Title order={3}>{data ? 'Edit' : 'Create'} Quick Reply</Title>
+            <Title order={3}>{data?.id ? 'Edit' : 'Create'} Quick Reply</Title>
           </Center>
           <TextInput label="Name" required {...form.getInputProps('name')} />
           <InputMessage disabledTemplateButton form={inputMessageForm} />

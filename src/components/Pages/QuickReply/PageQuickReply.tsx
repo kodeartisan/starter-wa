@@ -32,9 +32,9 @@ const PageQuickReply: React.FC = () => {
   const wa = useWa()
   const quickReplies = useLiveQuery(() => db.quickReplies.toArray(), [])
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
-  const [editingQuickReply, setEditingQuickReply] = useState<QuickReply | null>(
-    null,
-  )
+  // MODIFIED: Allow state to hold a partial quick reply object for cloning
+  const [editingQuickReply, setEditingQuickReply] =
+    useState<Partial<QuickReply> | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
 
   const actions = (quickReply: QuickReply, chat: any) => {
@@ -149,18 +149,29 @@ const PageQuickReply: React.FC = () => {
   const handleDelete = async (quickReply: QuickReply) => {
     if (!confirm('Are you sure you want to delete this quick reply?')) return
     if (quickReply.id === undefined) return
-
     // First, delete any associated media to prevent orphaned data.
     await db.media
       .where({ type: Media.QUICK_REPLY, parentId: quickReply.id })
       .delete()
-
     // After associated media is deleted, delete the quick reply itself.
     await db.quickReplies.delete(quickReply.id)
   }
 
   const handleEdit = (quickReply: QuickReply) => {
     setEditingQuickReply(quickReply)
+    modalCreateUpdate.open()
+  }
+
+  // ADDED: Handler for cloning a quick reply.
+  const handleClone = (quickReply: QuickReply) => {
+    // Create a new quick reply object for cloning, omitting the id
+    // and appending "(Copy)" to the name. This ensures it's treated as a new entry.
+    const { id, ...restOfQuickReply } = quickReply
+    const clonedQuickReply = {
+      ...restOfQuickReply,
+      name: `${quickReply.name} (Copy)`,
+    }
+    setEditingQuickReply(clonedQuickReply)
     modalCreateUpdate.open()
   }
 
@@ -196,7 +207,6 @@ const PageQuickReply: React.FC = () => {
   const renderMessagePreview = (reply: QuickReply) => {
     const { type, message } = reply
     let content = 'No preview available'
-
     if (type === Message.TEXT && typeof message === 'string') {
       content = message
     } else if (
@@ -234,7 +244,7 @@ const PageQuickReply: React.FC = () => {
   const renderQuickReply = (quickReply: QuickReply) => {
     if (quickReply.id === undefined) return null
     return (
-      <Card withBorder radius="md" shadow="sm" key={quickReply.id}>
+      <Card withBorder radius="md" shadow="none" key={quickReply.id}>
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Stack gap="xs" style={{ flex: 1 }}>
             <Group gap="xs" align="center">
@@ -276,6 +286,16 @@ const PageQuickReply: React.FC = () => {
                   <Icon icon={'tabler:edit'} fontSize={20} />
                 </ActionIcon>
               </Tooltip>
+              {/* ADDED: Clone button and its tooltip */}
+              <Tooltip label="Clone">
+                <ActionIcon
+                  variant="subtle"
+                  color="teal"
+                  onClick={() => handleClone(quickReply)}
+                >
+                  <Icon icon={'tabler:copy'} fontSize={20} />
+                </ActionIcon>
+              </Tooltip>
               <Tooltip label="Delete">
                 <ActionIcon
                   variant="subtle"
@@ -291,7 +311,8 @@ const PageQuickReply: React.FC = () => {
               leftSection={<Icon icon={'tabler:send'} fontSize={18} />}
               onClick={async () => await handleSend(quickReply)}
             >
-              Send
+              {' '}
+              Send{' '}
             </Button>
           </Stack>
         </Group>
@@ -314,7 +335,8 @@ const PageQuickReply: React.FC = () => {
             leftSection={<Icon icon="tabler:plus" fontSize={20} />}
             onClick={handleOpenCreateModal}
           >
-            Create
+            {' '}
+            Create{' '}
           </Button>
         </Group>
         <When condition={filteredReplies.length > 0}>
@@ -332,7 +354,8 @@ const PageQuickReply: React.FC = () => {
               </Text>
               {!searchQuery && (
                 <Button variant="outline" onClick={handleOpenCreateModal}>
-                  Create Your First Quick Reply
+                  {' '}
+                  Create Your First Quick Reply{' '}
                 </Button>
               )}
             </Stack>
@@ -345,6 +368,7 @@ const PageQuickReply: React.FC = () => {
           modalCreateUpdate.close()
           setEditingQuickReply(null)
         }}
+        //@ts-ignore
         data={editingQuickReply}
       />
     </LayoutPage>

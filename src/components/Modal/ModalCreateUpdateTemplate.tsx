@@ -12,7 +12,9 @@ import useInputMessage from '../Input/Message/useInputMessage'
 interface Props {
   opened: boolean
   onClose: () => void
-  data?: BroadcastTemplate | null
+  // MODIFIED: The data prop can now be a partial object, which is required for cloning
+  // as the cloned object will not have an ID.
+  data?: Partial<BroadcastTemplate> | null
 }
 
 const ModalCreateUpdateTemplate: React.FC<Props> = ({
@@ -89,11 +91,9 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
 
   const handleSubmit = async () => {
     if (formHasErrors(form, inputMessageForm)) return
-
     const { type } = inputMessageForm.values
     const { name } = form.values
     const messagePayload = getMessage()
-
     if (data && data.id !== undefined) {
       await db.broadcastTemplates.update(data.id, {
         name,
@@ -104,7 +104,6 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
         (type === Message.FILE && inputMessageForm.values.inputFile.file)
-
       if (isTypeMessageMedia(type)) {
         if (newFileIsSelected) {
           // If a new file is selected, delete old media and add the new one
@@ -147,7 +146,7 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
       <Stack justify="space-between">
         <Stack>
           <Center>
-            <Title order={3}>{data ? 'Edit' : 'Create'} Template</Title>
+            <Title order={3}>{data?.id ? 'Edit' : 'Create'} Template</Title>
           </Center>
           <TextInput label="Name" required {...form.getInputProps('name')} />
           <InputMessage disabledTemplateButton form={inputMessageForm} />

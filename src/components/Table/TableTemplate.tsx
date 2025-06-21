@@ -23,24 +23,37 @@ const TableTemplate: React.FC = () => {
   const dataQuery = useDataQuery<BroadcastTemplate>({
     table: db.broadcastTemplates,
   })
+  // MODIFIED: Allow state to hold a partial template object for cloning
   const [editingTemplate, setEditingTemplate] =
-    useState<BroadcastTemplate | null>(null)
+    useState<Partial<BroadcastTemplate> | null>(null)
   const [showModalCreateUpdate, modalCreateUpdate] = useDisclosure(false)
 
   const handleDelete = async (template: BroadcastTemplate) => {
     if (!confirm('Are you sure you want to delete this template?')) return
-
     // First, delete any associated media to prevent orphaned data.
     await db.media
       .where({ type: Media.BROADCAST_TEMPLATE, parentId: template.id })
       .delete()
-
     // After associated media is deleted, delete the template itself.
     await db.broadcastTemplates.delete(template.id)
   }
 
   const handleEdit = (template: BroadcastTemplate) => {
     setEditingTemplate(template)
+    modalCreateUpdate.open()
+  }
+
+  // ADDED: Handler for cloning a template.
+  const handleClone = (template: BroadcastTemplate) => {
+    // Create a new template object for cloning, omitting the id
+    // and appending "(Copy)" to the name. This ensures it's treated as a new entry.
+    const { id, ...restOfTemplate } = template
+    const clonedTemplate = {
+      ...restOfTemplate,
+      name: `${template.name} (Copy)`,
+    }
+
+    setEditingTemplate(clonedTemplate)
     modalCreateUpdate.open()
   }
 
@@ -56,7 +69,6 @@ const TableTemplate: React.FC = () => {
   const renderMessage = (broadcastTemplate: BroadcastTemplate) => {
     const { message } = broadcastTemplate
     if (!message) return '-'
-
     const typeContent = {
       [Message.TEXT]:
         typeof message === 'string' ? message : JSON.stringify(message),
@@ -88,7 +100,8 @@ const TableTemplate: React.FC = () => {
             leftSection={<Icon icon="tabler:plus" fontSize={20} />}
             onClick={handleOpenCreateModal}
           >
-            Add
+            {' '}
+            Add{' '}
           </Button>
         </Group>
         <DataTable
@@ -121,6 +134,16 @@ const TableTemplate: React.FC = () => {
                       onClick={() => handleEdit(template)}
                     >
                       <Icon icon="tabler:edit" fontSize={22} />
+                    </ActionIcon>
+                  </Tooltip>
+                  {/* ADDED: Clone button and its tooltip */}
+                  <Tooltip label="Clone Template" position="top">
+                    <ActionIcon
+                      color="teal"
+                      variant="subtle"
+                      onClick={() => handleClone(template)}
+                    >
+                      <Icon icon="tabler:copy" fontSize={22} />
                     </ActionIcon>
                   </Tooltip>
                   <Tooltip label="Delete Template" position="top">
