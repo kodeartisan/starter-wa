@@ -1,13 +1,15 @@
 // src/components/Pages/Settings/PageSettings.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
-import { Media, Status } from '@/constants'
+import { Media } from '@/constants'
+// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
+import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
 import toast from '@/utils/toast'
-import { Alert, Stack } from '@mantine/core'
+import { showModalUpgrade } from '@/utils/util'
+import { Stack } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import React, { useState } from 'react'
 import ModalCustomField from '../MyContact/Modal/ModalCustomField'
-// ++ MODIFIED: Import the new, smaller card components
 import AppearanceCard from './AppearanceCard'
 import CustomizationCard from './CustomizationCard'
 import DangerZoneCard from './DangerZoneCard'
@@ -19,6 +21,9 @@ import ModalExportSettings from './Modal/ModalExportSettings'
 import ModalManageLabels from './Modal/ModalManageLabels'
 
 const PageSettings: React.FC = () => {
+  // ++ ADDED: Initialize license hook to check user's plan.
+  const license = useLicense()
+
   // State for various modals remains the same
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
@@ -39,6 +44,19 @@ const PageSettings: React.FC = () => {
     { open: openManageCustomFields, close: closeManageCustomFields },
   ] = useDisclosure(false)
   const [isCleaning, setIsCleaning] = useState(false)
+
+  // ++ ADDED: A new handler for the "Backup & Restore" button.
+  /**
+   * @description Checks license before opening the Backup & Restore modal.
+   * If the user is on a free plan, it shows the upgrade modal instead.
+   */
+  const handleBackupRestoreClick = () => {
+    if (license.isFree()) {
+      showModalUpgrade()
+      return
+    }
+    openBackupRestore()
+  }
 
   // Handlers for clearing data remain the same
   const handleClearBroadcastHistory = async () => {
@@ -96,15 +114,15 @@ const PageSettings: React.FC = () => {
     <>
       <LayoutPage title="Settings" width={700}>
         <Stack p="md" gap="lg">
-          {/* ++ MODIFIED: The page layout is now composed of the new card components */}
           <AppearanceCard />
           <CustomizationCard
             onManageLabels={openManageLabels}
             onManageCustomFields={openManageCustomFields}
           />
           <IntegrationsCard onAiSettings={openAiSettings} />
+          {/* ++ MODIFIED: The onBackupRestore prop now uses the new handler function. */}
           <DataCard
-            onBackupRestore={openBackupRestore}
+            onBackupRestore={handleBackupRestoreClick}
             onExportSettings={openExportSettings}
           />
           <DangerZoneCard
