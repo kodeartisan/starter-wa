@@ -20,6 +20,7 @@ import {
   Stack,
   Switch,
   TagsInput,
+  Text,
   TextInput,
   Title,
 } from '@mantine/core'
@@ -43,8 +44,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     getMessage,
     insertBroadcastFile,
   } = useInputMessage()
-
-  // ++ ADDED: State to manage the loading status of the test button.
   const [isTesting, setIsTesting] = useState(false)
 
   const form = useForm({
@@ -64,6 +63,16 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     },
   })
 
+  // ++ ADDED: A map to store example texts for each match type.
+  const matchTypeExamples = {
+    CONTAINS:
+      'e.g., If a message is "hello, I want info on price", the keyword "price" will match.',
+    EXACT_MATCH:
+      'e.g., Will only match if the incoming message is exactly "price".',
+    STARTS_WITH:
+      'e.g., If a message is "price info please", the keyword "price" will match.',
+  }
+
   useEffect(() => {
     if (opened) {
       if (data) {
@@ -77,7 +86,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
 
         const messageData = data.message as any
         const type = data.type
-
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
 
@@ -129,14 +137,12 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     onClose()
   }
 
-  // ++ ADDED: A new function to handle sending a test message to the user's own number.
   const handleSendTest = async () => {
     if (inputMessageForm.validate().hasErrors) {
       return
     }
     setIsTesting(true)
     const { profile } = useAppStore.getState()
-
     if (!profile || !profile.number) {
       toast.error(
         'Could not retrieve your number for the test. Please try again.',
@@ -144,9 +150,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
       setIsTesting(false)
       return
     }
-
     const myChatId = `${profile.number}@c.us`
-
     try {
       const { type } = inputMessageForm.values
       switch (type) {
@@ -226,6 +230,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     const { type } = inputMessageForm.values
     const { name, keywords, matchType, isTyping, delay } = form.values
     const messagePayload = getMessage()
+
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
     const rulePayload = {
@@ -245,6 +250,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
         (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
         (type === Message.FILE && inputMessageForm.values.inputFile.file)
+
       if (isTypeMessageMedia(type) && newFileIsSelected) {
         await db.media
           .where({ parentId: data.id, type: CHATBOT_REPLY_MEDIA_TYPE })
@@ -282,7 +288,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
           />
           <Select
             label="Keyword Match Type"
-            description="Select how the bot should match the keywords in a message."
             data={[
               { value: 'CONTAINS', label: 'Contains Keyword' },
               { value: 'EXACT_MATCH', label: 'Exact Match' },
@@ -291,6 +296,17 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             required
             {...form.getInputProps('matchType')}
           />
+
+          {/* ++ MODIFIED: Contextual help text that changes based on the selected match type. */}
+          {/* This provides an immediate, practical example of how the rule will behave. */}
+          <Text c="dimmed" size="xs" mt={-10}>
+            {
+              matchTypeExamples[
+                form.values.matchType as keyof typeof matchTypeExamples
+              ]
+            }
+          </Text>
+
           <Group grow>
             <NumberInput
               label="Delay before reply (seconds)"
@@ -305,8 +321,9 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
               styles={{ root: { alignSelf: 'flex-end' } }}
             />
           </Group>
+
           <InputMessage form={inputMessageForm} />
-          {/* ++ MODIFIED: The footer now includes the "Send Test Message" button and groups other buttons. */}
+
           <Group justify="space-between" mt="md">
             <Button
               variant="outline"
