@@ -34,9 +34,9 @@ const Upload: React.FC<Props> = ({
   }
 
   const maxSizes = {
-    image: 3 * 1024 * 1024,
-    video: 8 * 1024 * 1024,
-    file: 8 * 1024 * 1024,
+    image: 3 * 1024 * 1024, // 3MB
+    video: 8 * 1024 * 1024, // 8MB
+    file: 8 * 1024 * 1024, // 8MB
   }
 
   const idleDescriptions = {
@@ -52,6 +52,8 @@ const Upload: React.FC<Props> = ({
   }
 
   useEffect(() => {
+    // Cleanup function to revoke the object URL when the component unmounts
+    // or when the preview changes, to prevent memory leaks.
     return () => {
       if (preview) {
         URL.revokeObjectURL(preview)
@@ -60,6 +62,7 @@ const Upload: React.FC<Props> = ({
   }, [preview])
 
   useEffect(() => {
+    // This effect handles the display of a preview when a file 'value' is provided.
     if (value) {
       if (type === 'image') {
         const previewUrl = URL.createObjectURL(value)
@@ -71,6 +74,7 @@ const Upload: React.FC<Props> = ({
         setFileInfo({ name: value.name, size: `${sizeInMB} MB` })
       }
     } else {
+      // If the value is cleared, reset the preview and file info.
       setPreview(null)
       setFileInfo(null)
     }
@@ -79,8 +83,9 @@ const Upload: React.FC<Props> = ({
   const handleDrop = async (files: File[]) => {
     if (files.length > 0) {
       const file = files[0]
-      onDrop(file)
+      onDrop(file) // Pass the file to the parent component.
 
+      // Generate a preview based on the file type.
       if (type === 'video') {
         const thumbnail = await generateVideoThumbnail(file)
         setPreview(thumbnail)
@@ -109,13 +114,12 @@ const Upload: React.FC<Props> = ({
       video.addEventListener('loadeddata', () => {
         canvas.width = 200
         canvas.height = 150
-
-        video.currentTime = 0
+        video.currentTime = 0 // Seek to the beginning
         video.addEventListener('seeked', () => {
           if (context) {
             context.drawImage(video, 0, 0, canvas.width, canvas.height)
             const thumbnailUrl = canvas.toDataURL('image/png')
-            URL.revokeObjectURL(video.src)
+            URL.revokeObjectURL(video.src) // Clean up the object URL
             resolve(thumbnailUrl)
           }
         })
@@ -131,6 +135,9 @@ const Upload: React.FC<Props> = ({
       accept={mimes[type]}
       multiple={false}
     >
+      {/* START: MODIFIED - Conditional Rendering for Dropzone states */}
+      {/* This section checks if a file is already selected. If so, it shows the preview. */}
+      {/* If not, it renders the different dropzone states (Idle, Accept, Reject). */}
       {type === 'file' && fileInfo ? (
         <div style={{ textAlign: 'center' }}>
           <Stack justify="center" align="center">
@@ -148,7 +155,9 @@ const Upload: React.FC<Props> = ({
           />
         </div>
       ) : (
+        // This block provides enhanced visual feedback for the drag-and-drop interaction.
         <>
+          {/* Default state when no file is being dragged. */}
           <Dropzone.Idle>
             <Stack justify="center" align="center">
               <Icon
@@ -169,14 +178,14 @@ const Upload: React.FC<Props> = ({
               </Text>
             </Stack>
           </Dropzone.Idle>
-
+          {/* State when a valid file is dragged over the component. */}
           <Dropzone.Accept>
             <Stack justify="center" align="center">
               <Icon icon={'tabler:upload'} fontSize={50} />
               <Text>Drop the file here...</Text>
             </Stack>
           </Dropzone.Accept>
-
+          {/* State when an invalid file is dragged over. */}
           <Dropzone.Reject>
             <Stack justify="center" align="center">
               <Icon icon={'tabler:x'} fontSize={50} />
@@ -185,6 +194,7 @@ const Upload: React.FC<Props> = ({
           </Dropzone.Reject>
         </>
       )}
+      {/* END: MODIFIED */}
     </Dropzone>
   )
 }
