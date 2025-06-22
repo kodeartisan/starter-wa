@@ -76,13 +76,11 @@ const PageBroadcast: React.FC = () => {
     const failedRecipients = await db.broadcastContacts
       .where({ broadcastId: broadcast.id, status: Status.FAILED })
       .toArray()
-
     // ++ MODIFIED: Replaced alert with a toast notification.
     if (failedRecipients.length === 0) {
       toast.info('No failed recipients to resend to.')
       return
     }
-
     const recipients = failedRecipients.map((c) => ({
       number: c.number,
       name: c.name,
@@ -140,40 +138,31 @@ const PageBroadcast: React.FC = () => {
       const contacts = await db.broadcastContacts
         .where({ broadcastId: broadcast.id })
         .toArray()
-
       // ++ MODIFIED: Replaced alert with a toast notification.
       if (contacts.length === 0) {
         toast.info('No data to export.')
         setIsExporting(false) // Stop loading indicator
         return
       }
-
+      // MODIFICATION START: Standardize the exported object structure.
+      // This ensures consistent columns regardless of recipient type (contact or group).
       let dataForExport = contacts.map((c: BroadcastContact) => {
         const isGroup = c.number.includes('@g.us')
-        if (isGroup) {
-          return {
-            'Recipient Type': 'Group',
-            'Group Name': c.name || c.number.split('@')[0],
-            'Group ID': c.number,
-            Status: c.status,
-            'Sent At': c.sendAt
-              ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
-              : '-',
-            Error: c.error || '-',
-          }
-        } else {
-          return {
-            'Recipient Type': 'Contact',
-            Name: c.name || '-',
-            Number: c.number.split('@')[0],
-            Status: c.status,
-            'Sent At': c.sendAt
-              ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
-              : '-',
-            Error: c.error || '-',
-          }
+        // Create a unified structure for both contacts and groups.
+        return {
+          'Recipient Type': isGroup ? 'Group' : 'Contact',
+          // Use a single 'Name' column. For groups, it's the group name. For contacts, it's the contact name.
+          Name: c.name || (isGroup ? c.number.split('@')[0] : '-'),
+          // Use a single 'Number/ID' column for both phone numbers and group IDs.
+          'Number/ID': isGroup ? c.number : c.number.split('@')[0],
+          Status: c.status,
+          'Sent At': c.sendAt
+            ? dayjs(c.sendAt).format('YYYY-MM-DD HH:mm:ss')
+            : '-',
+          Error: c.error || '-',
         }
       })
+      // MODIFICATION END
 
       if (license.isFree()) {
         //@ts-ignore
@@ -181,11 +170,9 @@ const PageBroadcast: React.FC = () => {
           index >= 10 ? _.mapValues(item, () => '********') : item,
         )
       }
-
       const filename = `broadcast_${
         broadcast.name || broadcast.id
       }_${new Date().toISOString().slice(0, 10)}`
-
       if (format === 'xlsx') {
         const worksheet = XLSX.utils.json_to_sheet(dataForExport)
         const workbook = XLSX.utils.book_new()
@@ -205,7 +192,9 @@ const PageBroadcast: React.FC = () => {
               .join(','),
           ),
         ].join('\n')
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+        const blob = new Blob([csvContent], {
+          type: 'text/csv;charset=utf-8;',
+        })
         FileSaver.saveAs(blob, `${filename}.csv`)
       }
     } catch (error) {
@@ -271,7 +260,6 @@ const PageBroadcast: React.FC = () => {
     const cancelled = relevantContacts.filter(
       (c) => c.status === Status.CANCELLED,
     ).length
-
     return {
       total: relevantContacts.length,
       success,
@@ -390,7 +378,6 @@ const PageBroadcast: React.FC = () => {
                   <Icon icon="tabler:eye" />
                 </ActionIcon>
               </Tooltip>
-
               {[Status.SUCCESS, Status.FAILED, Status.CANCELLED].includes(
                 broadcast.status,
               ) && (
@@ -418,7 +405,6 @@ const PageBroadcast: React.FC = () => {
                     </ActionIcon>
                   </Tooltip>
                 )}
-
               {![Status.PENDING, Status.RUNNING].includes(broadcast.status) && (
                 <Tooltip label="Clone Broadcast">
                   <ActionIcon
@@ -430,7 +416,6 @@ const PageBroadcast: React.FC = () => {
                   </ActionIcon>
                 </Tooltip>
               )}
-
               <Menu shadow="md" position="left" withArrow>
                 <Menu.Target>
                   <ActionIcon variant="subtle">
@@ -446,7 +431,6 @@ const PageBroadcast: React.FC = () => {
                   </Menu.Item>
                 </Menu.Dropdown>
               </Menu>
-
               {[Status.PENDING, Status.RUNNING, Status.SCHEDULER].includes(
                 broadcast.status,
               ) && (
@@ -483,7 +467,6 @@ const PageBroadcast: React.FC = () => {
     ],
     [allBroadcastContacts],
   )
-
   return (
     <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>
@@ -505,7 +488,6 @@ const PageBroadcast: React.FC = () => {
             </Button>
           </Group>
         </Group>
-
         <Box style={{ position: 'relative' }}>
           <LoadingOverlay
             visible={isExporting || dataQuery.data === undefined}
@@ -543,7 +525,6 @@ const PageBroadcast: React.FC = () => {
           />
         </Box>
       </Stack>
-
       <ModalCreateBroadcast
         opened={showModalCreateBroadcast}
         onClose={() => {
@@ -556,7 +537,6 @@ const PageBroadcast: React.FC = () => {
         }}
         cloneData={cloneData}
       />
-
       <ModalDetailHistory
         opened={showModalDetailHistory}
         onClose={modalDetailHistoryHandlers.close}
