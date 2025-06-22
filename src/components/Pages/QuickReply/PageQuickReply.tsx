@@ -2,7 +2,6 @@
 import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media, Message } from '@/constants'
-// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import type { QuickReply } from '@/libs/db'
@@ -14,6 +13,7 @@ import { showModalUpgrade, truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Badge, // ++ MODIFIED: Imported Badge
   Button,
   Card,
   Center,
@@ -36,7 +36,6 @@ const PageQuickReply: React.FC = () => {
   const [editingQuickReply, setEditingQuickReply] =
     useState<Partial<QuickReply> | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  // ++ ADDED: Initialize license hook.
   const license = useLicense()
 
   const actions = (quickReply: QuickReply, chat: any) => {
@@ -167,7 +166,6 @@ const PageQuickReply: React.FC = () => {
   }
 
   const handleOpenCreateModal = () => {
-    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 quick reply.
     if (license.isFree() && quickReplies && quickReplies.length >= 1) {
       showModalUpgrade()
       return
@@ -329,9 +327,20 @@ const PageQuickReply: React.FC = () => {
           <Button
             leftSection={<Icon icon="tabler:plus" fontSize={20} />}
             onClick={handleOpenCreateModal}
+            rightSection={
+              // ++ MODIFIED: Conditionally render the PRO badge.
+              <When
+                condition={
+                  license.isFree() && quickReplies && quickReplies.length >= 1
+                }
+              >
+                <Badge size="sm" variant="filled" color="teal">
+                  PRO
+                </Badge>
+              </When>
+            }
           >
-            {' '}
-            Create{' '}
+            Create
           </Button>
         </Group>
         <When condition={filteredReplies.length > 0}>
@@ -363,8 +372,7 @@ const PageQuickReply: React.FC = () => {
           modalCreateUpdate.close()
           setEditingQuickReply(null)
         }}
-        //@ts-ignore
-        data={editingQuickReply}
+        data={editingQuickReply as QuickReply}
       />
     </LayoutPage>
   )

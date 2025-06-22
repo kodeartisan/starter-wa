@@ -1,9 +1,17 @@
 // src/components/Pages/Settings/SettingsListItem.tsx
 import { Icon } from '@iconify/react'
-import { Group, rem, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
+import {
+  Badge,
+  Group,
+  rem,
+  Text,
+  ThemeIcon,
+  UnstyledButton,
+} from '@mantine/core' // ++ MODIFIED: Imported Badge
 import React from 'react'
+import { When } from 'react-if' // ++ MODIFIED: Imported When
 
-// This component was implicitly part of PageSettings.tsx and is now used by the new card components.
+// ++ MODIFIED: The component's props interface now includes an optional 'isProFeature' boolean.
 const SettingsListItem = ({
   icon,
   label,
@@ -11,6 +19,7 @@ const SettingsListItem = ({
   onClick,
   disabled = false,
   isDanger = false,
+  isProFeature = false, // This is the new prop
 }: {
   icon: string
   label: string
@@ -18,6 +27,7 @@ const SettingsListItem = ({
   onClick: () => void
   disabled?: boolean
   isDanger?: boolean
+  isProFeature?: boolean // This is the new prop
 }) => {
   return (
     <UnstyledButton
@@ -44,7 +54,15 @@ const SettingsListItem = ({
           <Icon icon={icon} fontSize={rem(24)} />
         </ThemeIcon>
         <div>
-          <Text fw={500}>{label}</Text>
+          {/* ++ MODIFIED: Wrapped label in a Group to accommodate the PRO badge. */}
+          <Group gap="xs">
+            <Text fw={500}>{label}</Text>
+            <When condition={isProFeature}>
+              <Badge size="xs" variant="light" color="teal">
+                PRO
+              </Badge>
+            </When>
+          </Group>
           <Text size="sm" c="dimmed">
             {description}
           </Text>

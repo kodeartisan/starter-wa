@@ -3,12 +3,13 @@ import InputSendLater from '@/components/Input/InputSendLater'
 import Upload from '@/components/Input/Message/Upload'
 import Modal from '@/components/Modal/Modal'
 import { Media, Status as StatusState, StatusType } from '@/constants'
-import useLicense from '@/hooks/useLicense' // Import license hook
+import useLicense from '@/hooks/useLicense'
 import db, { type UserStatus } from '@/libs/db'
 import toast from '@/utils/toast'
-import { showModalUpgrade } from '@/utils/util' // Import upgrade modal utility
+import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
+  Badge, // ++ MODIFIED: Imported Badge
   Button,
   ColorInput,
   Grid,
@@ -42,8 +43,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   data = null,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const license = useLicense() // Initialize license hook
-
+  const license = useLicense()
   const form = useForm({
     initialValues: {
       name: '',
@@ -94,18 +94,12 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           },
         },
       },
-      // ++ START: MODIFIED - Added validation for the scheduler to restrict it to Pro users.
       scheduler: (value) => {
-        // Check if the user is on the free plan and tries to enable the scheduler.
         if (license.isFree() && value.enabled) {
-          // Immediately disable the feature in the form state.
           form.setFieldValue('scheduler.enabled', false)
-          // Show the upgrade modal.
           showModalUpgrade()
-          // Return a validation error message.
           return 'Scheduler is a Pro feature.'
         }
-        // These are the existing validation rules for when the feature is used by a Pro user.
         if (value.enabled && !value.scheduledAt) {
           return 'Scheduled date and time is required.'
         }
@@ -118,25 +112,18 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         }
         return null
       },
-      // ++ END: MODIFIED
     },
     validateInputOnChange: ['scheduler.enabled'],
   })
 
-  // This function handles changes to the status type (Text, Image, Video).
-  // It checks the user's license before allowing a change to a Pro feature.
   const handleTypeChange = (value: string) => {
-    // Check if the user is on the free plan and is attempting to select a pro feature.
     if (
       license.isFree() &&
       (value === StatusType.IMAGE || value === StatusType.VIDEO)
     ) {
-      // If so, show the upgrade modal.
       showModalUpgrade()
-      // And crucially, do not update the form's state. This prevents the selection.
       return
     }
-    // If the check passes, update the form field to the new type.
     form.setFieldValue('type', value)
   }
 
@@ -181,7 +168,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
   const handleSubmit = async (attemptToPost: boolean = false) => {
     if (form.validate().hasErrors) return
     setIsSubmitting(true)
-
     const {
       type,
       text,
@@ -193,7 +179,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       scheduler,
       repeat,
     } = form.values
-
     let targetDbStatus: string = StatusState.DRAFT
     let isActuallyScheduled = scheduler.enabled
     let actualScheduledAt = null
@@ -280,7 +265,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         if (targetDbStatus === StatusState.POSTED)
           updateData.postedAt = new Date()
         await db.userStatuses.update(data.id, updateData)
-
         if (
           mediaFileId &&
           (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
@@ -334,7 +318,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       form.values.scheduler.enabled &&
       form.values.scheduler.scheduledAt &&
       isFuture(form.values.scheduler.scheduledAt)
-
     if (isScheduledForFuture) {
       return data && data.status === StatusState.POSTED
         ? 'Schedule Again'
@@ -344,6 +327,32 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       ? 'Post Again'
       : 'Save & Post Now'
   }
+
+  // ++ ADDED: A helper component for pro feature radio buttons.
+  const ProRadio = ({
+    value,
+    label,
+    icon,
+  }: {
+    value: string
+    label: string
+    icon: string
+  }) => (
+    <Radio
+      value={value}
+      label={
+        <Group gap="xs" wrap="nowrap">
+          <Icon icon={icon} fontSize={20} />
+          <Text>{label}</Text>
+          <When condition={license.isFree()}>
+            <Badge size="xs" variant="light" color="teal">
+              PRO
+            </Badge>
+          </When>
+        </Group>
+      }
+    />
+  )
 
   return (
     <Modal
@@ -381,23 +390,16 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                       </Group>
                     }
                   />
-                  <Radio
+                  {/* ++ MODIFIED: Use the ProRadio component for Image and Video statuses. */}
+                  <ProRadio
                     value={StatusType.IMAGE}
-                    label={
-                      <Group gap="xs" wrap="nowrap">
-                        <Icon icon="tabler:photo" fontSize={20} />
-                        <Text>Image</Text>
-                      </Group>
-                    }
+                    label="Image"
+                    icon="tabler:photo"
                   />
-                  <Radio
+                  <ProRadio
                     value={StatusType.VIDEO}
-                    label={
-                      <Group gap="xs" wrap="nowrap">
-                        <Icon icon="tabler:video" fontSize={20} />
-                        <Text>Video</Text>
-                      </Group>
-                    }
+                    label="Video"
+                    icon="tabler:video"
                   />
                 </Group>
               </Radio.Group>

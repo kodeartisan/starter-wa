@@ -1,4 +1,6 @@
-import { Switch, Text } from '@mantine/core'
+// src/components/Input/InputSendLater.tsx
+import useLicense from '@/hooks/useLicense' // ++ MODIFIED: Imported useLicense
+import { Badge, Group, Switch, Text } from '@mantine/core' // ++ MODIFIED: Imported Badge and Group
 import { DateTimePicker } from '@mantine/dates'
 import type { UseFormReturnType } from '@mantine/form'
 import dayjs from 'dayjs'
@@ -10,10 +12,21 @@ interface Props {
 }
 
 const InputSendLater: React.FC<Props> = ({ form }: Props) => {
+  const license = useLicense() // ++ ADDED: Initialize license hook
   return (
     <>
       <Switch
-        label={<Text fw={500}>Send later</Text>}
+        label={
+          // ++ MODIFIED: The label is now a Group to include the PRO badge.
+          <Group gap="xs">
+            <Text fw={500}>Send later</Text>
+            <When condition={license.isFree()}>
+              <Badge size="sm" variant="light" color="teal">
+                PRO
+              </Badge>
+            </When>
+          </Group>
+        }
         {...form.getInputProps('scheduler.enabled', { type: 'checkbox' })}
       />
       <When condition={form.values.scheduler.enabled}>

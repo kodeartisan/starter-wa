@@ -1,3 +1,4 @@
+// src/components/Input/Message/InputMessage.tsx
 import ModalManageTemplate from '@/components/Modal/ModalManageTemplate'
 import { Media, Message } from '@/constants'
 import useLicense from '@/hooks/useLicense'
@@ -6,8 +7,8 @@ import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Badge, // ++ MODIFIED: Imported Badge
   Button,
-  Divider,
   Group,
   Popover,
   Select,
@@ -16,6 +17,7 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
+// ++ MODIFIED: Imported other Mantine components
 import type { UseFormReturnType } from '@mantine/form'
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -51,34 +53,16 @@ const InputMessage: React.FC<Props> = ({
   }, [templates])
 
   const handleSelectTemplate = async (index: string) => {
-    const { id, message, name, type } = templates[index]
-    const dataByMessageTypes = {
-      [Message.TEXT]: () => ({
-        type,
-        inputText: message,
-      }),
-      [Message.MEDIA]: async () => {
-        const broadcastFile = await db.media
-          .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
-          .first()
-        return {
-          type,
-          inputMedia: {
-            file: broadcastFile.file,
-            caption: message,
-          },
-        }
-      },
+    const { id, message, type } = templates![parseInt(index, 10)]
+    const dataByMessageTypes: { [key: string]: () => any } = {
+      [Message.TEXT]: () => ({ type, inputText: message }),
       [Message.IMAGE]: async () => {
         const broadcastFile = await db.media
           .where({ type: Media.BROADCAST_TEMPLATE, parentId: id })
           .first()
         return {
           type,
-          inputImage: {
-            file: broadcastFile.file,
-            ...message,
-          },
+          inputImage: { file: broadcastFile?.file, ...(message as object) },
         }
       },
       [Message.VIDEO]: async () => {
@@ -87,10 +71,7 @@ const InputMessage: React.FC<Props> = ({
           .first()
         return {
           type,
-          inputVideo: {
-            file: broadcastFile.file,
-            ...message,
-          },
+          inputVideo: { file: broadcastFile?.file, ...(message as object) },
         }
       },
       [Message.FILE]: async () => {
@@ -99,22 +80,14 @@ const InputMessage: React.FC<Props> = ({
           .first()
         return {
           type,
-          inputFile: {
-            file: broadcastFile.file,
-            caption: message,
-          },
+          inputFile: { file: broadcastFile?.file, caption: message },
         }
       },
       [Message.LOCATION]: () => ({
         type,
-        inputLocation: {
-          ...message,
-        },
+        inputLocation: { ...(message as object) },
       }),
-      [Message.POLL]: () => ({
-        type,
-        inputPoll: { ...message },
-      }),
+      [Message.POLL]: () => ({ type, inputPoll: { ...(message as object) } }),
     }
     const data = await dataByMessageTypes[type]?.()
     form.setValues(data)
@@ -139,6 +112,40 @@ const InputMessage: React.FC<Props> = ({
     }
   }
 
+  // ++ ADDED: A helper component for pro feature buttons to avoid repetition.
+  const ProFeatureButton = ({
+    label,
+    icon,
+    messageType,
+  }: {
+    label: string
+    icon: string
+    messageType: string
+  }) => (
+    <Tooltip label={label} position="top">
+      <Button
+        size="sm"
+        variant={form.values.type === messageType ? 'filled' : 'default'}
+        onClick={() => {
+          if (license.isFree()) {
+            showModalUpgrade()
+            return
+          }
+          form.setFieldValue('type', messageType)
+        }}
+        rightSection={
+          <When condition={license.isFree()}>
+            <Badge size="xs" variant="light" color="teal" radius="sm">
+              PRO
+            </Badge>
+          </When>
+        }
+      >
+        <Icon icon={icon} fontSize={24} />
+      </Button>
+    </Tooltip>
+  )
+
   const renderMenuMessage = () => {
     return (
       <SimpleGrid cols={6}>
@@ -151,83 +158,32 @@ const InputMessage: React.FC<Props> = ({
             <Icon icon={'tabler:text-size'} fontSize={24} />
           </Button>
         </Tooltip>
-        <Tooltip label="Image" position="top">
-          <Button
-            size="sm"
-            variant={form.values.type === Message.IMAGE ? 'filled' : 'default'}
-            onClick={() => {
-              if (license.isFree()) {
-                showModalUpgrade()
-                return
-              }
-              form.setFieldValue('type', Message.IMAGE)
-            }}
-          >
-            <Icon icon={'tabler:photo'} fontSize={24} />
-          </Button>
-        </Tooltip>
-        <Tooltip label="Video" position="top">
-          <Button
-            size="sm"
-            variant={form.values.type === Message.VIDEO ? 'filled' : 'default'}
-            onClick={() => {
-              if (license.isFree()) {
-                showModalUpgrade()
-                return
-              }
-              form.setFieldValue('type', Message.VIDEO)
-            }}
-          >
-            <Icon icon={'tabler:video'} fontSize={24} />
-          </Button>
-        </Tooltip>
-        <Tooltip label="File" position="top">
-          <Button
-            size="sm"
-            variant={form.values.type === Message.FILE ? 'filled' : 'default'}
-            onClick={() => {
-              if (license.isFree()) {
-                showModalUpgrade()
-                return
-              }
-              form.setFieldValue('type', Message.FILE)
-            }}
-          >
-            <Icon icon={'tabler:file'} fontSize={24} />
-          </Button>
-        </Tooltip>
-        <Tooltip label="Location" position="top">
-          <Button
-            size="sm"
-            variant={
-              form.values.type === Message.LOCATION ? 'filled' : 'default'
-            }
-            onClick={() => {
-              if (license.isFree()) {
-                showModalUpgrade()
-                return
-              }
-              form.setFieldValue('type', Message.LOCATION)
-            }}
-          >
-            <Icon icon={'tabler:map-pin'} fontSize={24} />
-          </Button>
-        </Tooltip>
-        <Tooltip label="Poll" position="top">
-          <Button
-            size="sm"
-            variant={form.values.type === Message.POLL ? 'filled' : 'default'}
-            onClick={() => {
-              if (license.isFree()) {
-                showModalUpgrade()
-                return
-              }
-              form.setFieldValue('type', Message.POLL)
-            }}
-          >
-            <Icon icon={'tabler:list-details'} fontSize={24} />
-          </Button>
-        </Tooltip>
+        {/* ++ MODIFIED: Using the new ProFeatureButton for all pro message types. */}
+        <ProFeatureButton
+          label="Image"
+          icon="tabler:photo"
+          messageType={Message.IMAGE}
+        />
+        <ProFeatureButton
+          label="Video"
+          icon="tabler:video"
+          messageType={Message.VIDEO}
+        />
+        <ProFeatureButton
+          label="File"
+          icon="tabler:file"
+          messageType={Message.FILE}
+        />
+        <ProFeatureButton
+          label="Location"
+          icon="tabler:map-pin"
+          messageType={Message.LOCATION}
+        />
+        <ProFeatureButton
+          label="Poll"
+          icon="tabler:list-details"
+          messageType={Message.POLL}
+        />
       </SimpleGrid>
     )
   }
@@ -265,7 +221,7 @@ const InputMessage: React.FC<Props> = ({
                     searchable
                     placeholder="Select a template to use"
                     data={labelValueTemplates}
-                    onChange={handleSelectTemplate}
+                    onChange={(value) => handleSelectTemplate(value!)}
                     comboboxProps={{ withinPortal: false }}
                   />
                 </Stack>

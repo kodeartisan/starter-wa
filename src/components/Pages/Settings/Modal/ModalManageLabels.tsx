@@ -1,7 +1,6 @@
 // src/components/Pages/Settings/Modal/ModalManageLabels.tsx
 import ModalCreateUpdateLabel from '@/components/Label/ModalCreateUpdateLabel'
 import Modal from '@/components/Modal/Modal'
-// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
 import useLicense from '@/hooks/useLicense'
 import db, { type Label } from '@/libs/db'
 import { showModalUpgrade } from '@/utils/util'
@@ -22,6 +21,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import _ from 'lodash'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
+import { When } from 'react-if' // ++ MODIFIED: Imported When
 
 interface Props {
   opened: boolean
@@ -29,7 +29,6 @@ interface Props {
 }
 
 const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
-  // Fetches only custom labels created by the user
   const allLabels = useLiveQuery(
     () => db.labels.where('custom').equals(1).toArray(),
     [],
@@ -37,12 +36,9 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalCreateUpdate, modalCreateUpdateHandlers] =
     useDisclosure(false)
   const [editingLabel, setEditingLabel] = useState<Label | null>(null)
-  // ++ ADDED: Initialize license hook.
   const license = useLicense()
 
-  // Handler to open the create/update modal for creating a new label
   const handleCreate = () => {
-    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 custom label.
     if (license.isFree() && allLabels && allLabels.length >= 1) {
       showModalUpgrade()
       return
@@ -51,20 +47,17 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
     modalCreateUpdateHandlers.open()
   }
 
-  // Handler to open the create/update modal with existing label data for editing
   const handleEdit = (label: Label) => {
     setEditingLabel(label)
     modalCreateUpdateHandlers.open()
   }
 
-  // Handler to delete a label
   const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this label?')) {
       await db.labels.delete(id)
     }
   }
 
-  // Define the columns for the DataTable
   const columns: DataTableColumn<Label>[] = useMemo(
     () => [
       {
@@ -112,10 +105,8 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
     [],
   )
 
-  // Group labels by the 'group' field for organized display
   const groupedLabels = useMemo(() => {
     if (!allLabels) return []
-    // Group labels and handle 'undefined' group names
     const grouped = _.groupBy(allLabels, 'group')
     return Object.entries(grouped).map(([group, labels]) => ({
       group: group === 'undefined' ? 'Ungrouped' : group,
@@ -131,12 +122,22 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
             <Button
               leftSection={<Icon icon="tabler:plus" fontSize={18} />}
               onClick={handleCreate}
+              rightSection={
+                // ++ MODIFIED: Conditionally render the PRO badge.
+                <When
+                  condition={
+                    license.isFree() && allLabels && allLabels.length >= 1
+                  }
+                >
+                  <Badge size="sm" variant="filled" color="teal">
+                    PRO
+                  </Badge>
+                </When>
+              }
             >
-              {' '}
-              Create Label{' '}
+              Create Label
             </Button>
           </Group>
-          {/* Map through each group and render a separate DataTable for it */}
           {groupedLabels.map(({ group, labels }) => (
             <Box key={group} mt="lg">
               <Title order={5} mb="sm" c="dimmed">
@@ -145,7 +146,7 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
               <DataTable
                 records={labels}
                 columns={columns}
-                minHeight={0} // Adjusts height dynamically
+                minHeight={0}
                 withTableBorder
                 borderRadius="sm"
                 shadow="xs"
@@ -157,7 +158,6 @@ const ModalManageLabels: React.FC<Props> = ({ opened, onClose }) => {
           ))}
         </Stack>
       </Modal>
-      {/* The modal for creating or updating a label */}
       <ModalCreateUpdateLabel
         opened={showModalCreateUpdate}
         onClose={() => {

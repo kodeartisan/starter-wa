@@ -1,4 +1,5 @@
 // src/components/Pages/Settings/DataCard.tsx
+import useLicense from '@/hooks/useLicense' // ++ MODIFIED: Imported useLicense
 import { Stack } from '@mantine/core'
 import React from 'react'
 import SettingsCard from './SettingsCard'
@@ -9,24 +10,23 @@ interface Props {
   onExportSettings: () => void
 }
 
-/**
- * @component DataCard
- * @description A settings card for data management features like backup, restore, and export settings.
- * Extracted from PageSettings.
- */
 const DataCard: React.FC<Props> = ({ onBackupRestore, onExportSettings }) => {
+  const license = useLicense() // ++ ADDED: Initialize license hook
   const items = [
     {
       label: 'Backup & Restore',
       description: 'Save all your data to a file or restore from a backup.',
       icon: 'tabler:database-export',
       onClick: onBackupRestore,
+      // ++ MODIFIED: Pass the isProFeature prop based on license status.
+      isProFeature: license.isFree(),
     },
     {
       label: 'Export Column Settings',
       description: 'Choose which columns to include in exported files.',
       icon: 'tabler:columns',
       onClick: onExportSettings,
+      isProFeature: false, // This is a free feature
     },
   ]
   return (
@@ -42,6 +42,8 @@ const DataCard: React.FC<Props> = ({ onBackupRestore, onExportSettings }) => {
             label={item.label}
             description={item.description}
             onClick={item.onClick}
+            // ++ MODIFIED: Pass the isProFeature prop to the list item.
+            isProFeature={item.isProFeature}
           />
         ))}
       </Stack>

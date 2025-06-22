@@ -1,7 +1,6 @@
 // src/components/Pages/MyContact/Modal/ModalCustomField.tsx
 import Modal from '@/components/Modal/Modal'
 import useDataQuery from '@/hooks/useDataQuery'
-// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
 import useLicense from '@/hooks/useLicense'
 import db, { type CustomField } from '@/libs/db'
 import CustomFieldModel from '@/models/CustomFieldModel'
@@ -10,6 +9,7 @@ import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
+  Badge, // ++ MODIFIED: Imported Badge
   Button,
   Group,
   Menu,
@@ -20,6 +20,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable } from 'mantine-datatable'
 import React from 'react'
+import { When } from 'react-if' // ++ MODIFIED: Imported When
 import ModalCurrencyCustomField from './ModalCurrencyCustomField'
 import ModalDateCustomField from './ModalDateCustomField'
 import ModalDateTimeCustomField from './ModalDateTimeCustomField'
@@ -37,7 +38,6 @@ interface Props {
 
 const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const dataQuery = useDataQuery<CustomField>({ table: db.customFields })
-  // ++ ADDED: Initialize license hook.
   const license = useLicense()
   const [showModalText, modalText] = useDisclosure(false)
   const [showModalTextarea, modalTextarea] = useDisclosure(false)
@@ -49,7 +49,6 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
   const [showModalPassword, modalPassword] = useDisclosure(false)
   const [showModalCurrency, modalCurrency] = useDisclosure(false)
 
-  // Handles the deletion of a custom field and all its associated data
   const handleDelete = async (customField: CustomField) => {
     if (
       !confirm(
@@ -66,23 +65,14 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
     }
   }
 
-  // ++ ADDED: A handler to check for feature limits before opening a creation modal.
-  /**
-   * @description Checks the user's license against the feature limit before opening a creation modal.
-   * @param openModalCallback The function to call to open the modal if the check passes.
-   */
   const handleOpenCreateModal = (openModalCallback: () => void) => {
-    // Check if the user is on the free plan and has reached the limit of 1 custom field.
     if (license.isFree() && dataQuery.totalRecords >= 1) {
-      // If the limit is reached, show the upgrade modal and stop execution.
       showModalUpgrade()
       return
     }
-    // If the check passes, call the original function to open the modal.
     openModalCallback()
   }
 
-  // Renders the icon and capitalized name for a given custom field type
   const renderCustomFieldType = (customField: CustomField) => {
     let iconName = ''
     switch (customField.type) {
@@ -142,13 +132,23 @@ const ModalCustomField: React.FC<Props> = ({ opened, onClose }) => {
                 <Button
                   size="xs"
                   leftSection={<Icon icon="tabler:plus" fontSize={20} />}
+                  rightSection={
+                    // ++ MODIFIED: Conditionally render the PRO badge.
+                    <When
+                      condition={
+                        license.isFree() && dataQuery.totalRecords >= 1
+                      }
+                    >
+                      <Badge size="sm" variant="filled" color="teal">
+                        PRO
+                      </Badge>
+                    </When>
+                  }
                 >
-                  {' '}
-                  Add{' '}
+                  Add
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
-                {/* ++ MODIFIED: Each onClick now uses the handleOpenCreateModal wrapper. */}
                 <Menu.Item
                   onClick={() => handleOpenCreateModal(modalText.toggle)}
                   leftSection={<Icon icon={'tabler:text-size'} fontSize={22} />}

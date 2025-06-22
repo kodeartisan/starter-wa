@@ -3,7 +3,6 @@ import MessageType from '@/components/Datatable/MessageType'
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Message } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
-// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
 import useLicense from '@/hooks/useLicense'
 import db, { type Chatbot } from '@/libs/db'
 import { showModalUpgrade, truncate } from '@/utils/util'
@@ -22,6 +21,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
+import { When } from 'react-if' // ++ MODIFIED: Imported When
 import ModalCreateUpdateChatbot from './Modal/ModalCreateUpdateChatbot'
 
 const PageChatbot: React.FC = () => {
@@ -32,11 +32,9 @@ const PageChatbot: React.FC = () => {
   })
   const [showModal, modalHandlers] = useDisclosure(false)
   const [editingRule, setEditingRule] = useState<Chatbot | null>(null)
-  // ++ ADDED: Initialize license hook.
   const license = useLicense()
 
   const handleCreate = () => {
-    // ++ ADDED: Check if the user is on the free plan and has reached the limit of 1 chatbot rule.
     if (license.isFree() && dataQuery.totalRecords >= 1) {
       showModalUpgrade()
       return
@@ -53,8 +51,6 @@ const PageChatbot: React.FC = () => {
   const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this rule?')) {
       await db.chatbot.delete(id)
-      // Note: This does not delete associated media files. A more robust cleanup
-      // would involve checking the rule type and deleting from the media table if necessary.
     }
   }
 
@@ -173,6 +169,7 @@ const PageChatbot: React.FC = () => {
     ],
     [],
   )
+
   return (
     <LayoutPage title="Automated Replies (Chatbot)" width={800}>
       <Stack>
@@ -187,9 +184,16 @@ const PageChatbot: React.FC = () => {
           <Button
             leftSection={<Icon icon="tabler:plus" fontSize={18} />}
             onClick={handleCreate}
+            rightSection={
+              // ++ MODIFIED: Conditionally render the PRO badge when the user has reached the free limit.
+              <When condition={license.isFree() && dataQuery.totalRecords >= 1}>
+                <Badge size="sm" variant="filled" color="teal">
+                  PRO
+                </Badge>
+              </When>
+            }
           >
-            {' '}
-            Create Rule{' '}
+            Create Rule
           </Button>
         </Group>
         <DataTable

@@ -40,7 +40,7 @@ const PageExport: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string | null>(TABS[0].value)
 
   return (
-    <LayoutPage title="Export Contacts">
+    <LayoutPage title="Export Contacts" width={700}>
       <Stack>
         {/* Tabs for different export types */}
         <Tabs
