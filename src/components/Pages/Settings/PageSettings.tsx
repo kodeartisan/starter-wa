@@ -1,7 +1,6 @@
 // src/components/Pages/Settings/PageSettings.tsx
 import LayoutPage from '@/components/Layout/LayoutPage'
 import { Media } from '@/constants'
-// ++ ADDED: Import useLicense hook and showModalUpgrade utility.
 import useLicense from '@/hooks/useLicense'
 import db from '@/libs/db'
 import toast from '@/utils/toast'
@@ -14,6 +13,8 @@ import AppearanceCard from './AppearanceCard'
 import CustomizationCard from './CustomizationCard'
 import DangerZoneCard from './DangerZoneCard'
 import DataCard from './DataCard'
+// ++ ADDED: Import the new FeatureControlsCard component.
+import FeatureControlsCard from './FeatureControlsCard'
 import IntegrationsCard from './IntegrationsCard'
 import ModalAiSettings from './Modal/ModalAiSettings'
 import ModalBackupRestore from './Modal/ModalBackupRestore'
@@ -21,10 +22,7 @@ import ModalExportSettings from './Modal/ModalExportSettings'
 import ModalManageLabels from './Modal/ModalManageLabels'
 
 const PageSettings: React.FC = () => {
-  // ++ ADDED: Initialize license hook to check user's plan.
   const license = useLicense()
-
-  // State for various modals remains the same
   const [aiSettingsOpened, { open: openAiSettings, close: closeAiSettings }] =
     useDisclosure(false)
   const [
@@ -45,11 +43,6 @@ const PageSettings: React.FC = () => {
   ] = useDisclosure(false)
   const [isCleaning, setIsCleaning] = useState(false)
 
-  // ++ ADDED: A new handler for the "Backup & Restore" button.
-  /**
-   * @description Checks license before opening the Backup & Restore modal.
-   * If the user is on a free plan, it shows the upgrade modal instead.
-   */
   const handleBackupRestoreClick = () => {
     if (license.isFree()) {
       showModalUpgrade()
@@ -58,7 +51,6 @@ const PageSettings: React.FC = () => {
     openBackupRestore()
   }
 
-  // Handlers for clearing data remain the same
   const handleClearBroadcastHistory = async () => {
     if (
       confirm(
@@ -115,12 +107,13 @@ const PageSettings: React.FC = () => {
       <LayoutPage title="Settings" width={700}>
         <Stack p="md" gap="lg">
           <AppearanceCard />
+          {/* ++ ADDED: The new FeatureControlsCard is rendered here. */}
+          <FeatureControlsCard />
           <CustomizationCard
             onManageLabels={openManageLabels}
             onManageCustomFields={openManageCustomFields}
           />
           <IntegrationsCard onAiSettings={openAiSettings} />
-          {/* ++ MODIFIED: The onBackupRestore prop now uses the new handler function. */}
           <DataCard
             onBackupRestore={handleBackupRestoreClick}
             onExportSettings={openExportSettings}

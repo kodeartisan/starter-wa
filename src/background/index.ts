@@ -1,5 +1,4 @@
 // src/background/index.ts
-
 import { Setting } from '@/constants'
 import browser from '@/libs/browser'
 import { storage } from '@/libs/storage'
@@ -20,5 +19,6 @@ const onInstall = async () => {
   await storage.set(Setting.HAS_ACKNOWLEDGED_BROADCAST_WARNING, false)
   await storage.set(Setting.AI_PROVIDER, 'gemini')
   await storage.set(Setting.AI_MODEL, 'gemini-1.5-flash-002')
+  await storage.set(Setting.CHATBOT_ENABLED, true)
   browser.tab.openWa().then().catch(console.error)
 }

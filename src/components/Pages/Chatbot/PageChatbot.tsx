@@ -21,7 +21,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { DataTable, type DataTableColumn } from 'mantine-datatable'
 import React, { useMemo, useState } from 'react'
-import { When } from 'react-if' // ++ MODIFIED: Imported When
+import { When } from 'react-if'
 import ModalCreateUpdateChatbot from './Modal/ModalCreateUpdateChatbot'
 
 const PageChatbot: React.FC = () => {
@@ -169,7 +169,6 @@ const PageChatbot: React.FC = () => {
     ],
     [],
   )
-
   return (
     <LayoutPage title="Automated Replies (Chatbot)" width={800}>
       <Stack>
@@ -185,7 +184,7 @@ const PageChatbot: React.FC = () => {
             leftSection={<Icon icon="tabler:plus" fontSize={18} />}
             onClick={handleCreate}
             rightSection={
-              // ++ MODIFIED: Conditionally render the PRO badge when the user has reached the free limit.
+              // -- MODIFIED: Conditionally render the PRO badge when the user has reached the free limit.
               <When condition={license.isFree() && dataQuery.totalRecords >= 1}>
                 <Badge size="sm" variant="filled" color="teal">
                   PRO

@@ -1,19 +1,24 @@
 // src/utils/chatbot.ts
-import { Message } from '@/constants'
+import { Message, Setting } from '@/constants'
 import db from '@/libs/db'
+import { storage } from '@/libs/storage'
 import wa from '@/libs/wa'
 import parse from '@/utils/parse'
 import { delay, generateRandomDelay } from '@/utils/util'
 import type { MsgModel } from '@wppconnect/wa-js/dist/whatsapp'
 
 const init = async (message: MsgModel) => {
+  const isEngineEnabled = await storage.get(Setting.CHATBOT_ENABLED)
+  if (!isEngineEnabled) {
+    return
+  }
+
   if (!message || !message.body) {
     return
   }
-  console.log('message', message)
+
   try {
     const enabledRules = await db.chatbot.where({ enabled: 1 }).toArray()
-
     if (!enabledRules.length) {
       return
     }
@@ -77,7 +82,6 @@ const init = async (message: MsgModel) => {
         const mediaFile = await db.media
           .where({ parentId: matchedRule.id, type: 'CHATBOT_REPLY' })
           .first()
-
         if (!mediaFile || !mediaFile.file) {
           console.error(
             `Chatbot: Media file not found for rule ID ${matchedRule.id}`,
@@ -89,7 +93,6 @@ const init = async (message: MsgModel) => {
         let fileType: 'image' | 'video' | 'document' = 'document'
         if (matchedRule.type === Message.IMAGE) fileType = 'image'
         if (matchedRule.type === Message.VIDEO) fileType = 'video'
-
         const finalOptions = {
           ...sendOptions,
           type: fileType,
