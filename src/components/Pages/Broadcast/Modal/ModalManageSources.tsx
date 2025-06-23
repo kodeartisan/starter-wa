@@ -1,5 +1,7 @@
 // src/components/Pages/Broadcast/Modal/ModalManageSources.tsx
 import Modal from '@/components/Modal/Modal'
+// ++ ADDED: Import the toast utility for providing feedback.
+import toast from '@/utils/toast'
 import { Icon } from '@iconify/react'
 import {
   ActionIcon,
@@ -41,6 +43,7 @@ const ModalManageSources: React.FC<Props> = ({
 }) => {
   const [recipients, setRecipients] = useState<any[]>([])
   const [editingRecipient, setEditingRecipient] = useState<any | null>(null)
+
   const [showManualModal, manualModalHandlers] = useDisclosure(false)
   const [showLabelsModal, labelsModalHandlers] = useDisclosure(false)
   const [showExcelModal, excelModalHandlers] = useDisclosure(false)
@@ -59,8 +62,9 @@ const ModalManageSources: React.FC<Props> = ({
     }
   }, [opened, initialRecipients])
 
-  // Add new recipients and ensure uniqueness
+  // ++ MODIFIED: The function now calculates added and duplicate counts to provide user feedback via toasts.
   const handleAddRecipients = (newRecipients: any[]) => {
+    // Format the incoming recipients to a standard structure.
     const formattedNewRecipients = newRecipients.map((rec) => {
       if (typeof rec === 'string') {
         return { number: rec, name: 'N/A', source: 'Manual' }
@@ -71,9 +75,34 @@ const ModalManageSources: React.FC<Props> = ({
         source: rec.source || 'Import',
       }
     })
+
+    // Calculate counts for providing feedback.
+    const initialCount = recipients.length
     const combined = [...recipients, ...formattedNewRecipients]
     const uniqueRecipients = _.uniqBy(combined, 'number')
+    const finalCount = uniqueRecipients.length
+
+    // Update the state with the deduplicated list.
     setRecipients(uniqueRecipients)
+
+    // Calculate how many were actually new and how many were duplicates.
+    const addedCount = finalCount - initialCount
+    const duplicateCount = combined.length - finalCount
+
+    // Show a toast message to inform the user about the operation result.
+    if (addedCount > 0 && duplicateCount > 0) {
+      toast.info(
+        `${addedCount} recipient(s) added. ${duplicateCount} duplicate(s) were automatically removed.`,
+      )
+    } else if (addedCount > 0) {
+      toast.success(`${addedCount} recipient(s) added successfully.`)
+    } else if (duplicateCount > 0) {
+      toast.info(
+        `No new recipients added. ${duplicateCount} duplicate(s) were found.`,
+      )
+    } else {
+      toast.info('No new recipients were added.')
+    }
   }
 
   const handleDeleteRecipient = (numberToDelete: string) => {
@@ -273,7 +302,6 @@ const ModalManageSources: React.FC<Props> = ({
           </Group>
         </Stack>
       </Modal>
-
       <ModalEditRecipient
         opened={showEditModal}
         onClose={editModalHandlers.close}
