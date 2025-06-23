@@ -31,7 +31,7 @@ const PageChatbot: React.FC = () => {
     initialSort: { field: 'name', direction: 'asc' },
   })
   const [showModal, modalHandlers] = useDisclosure(false)
-  const [editingRule, setEditingRule] = useState<Chatbot | null>(null)
+  const [editingRule, setEditingRule] = useState<Partial<Chatbot> | null>(null)
   const license = useLicense()
 
   const handleCreate = () => {
@@ -45,6 +45,16 @@ const PageChatbot: React.FC = () => {
 
   const handleEdit = (rule: Chatbot) => {
     setEditingRule(rule)
+    modalHandlers.open()
+  }
+
+  const handleClone = (rule: Chatbot) => {
+    const { id, ...restOfRule } = rule
+    const clonedRule = {
+      ...restOfRule,
+      name: `${rule.name} (Copy)`,
+    }
+    setEditingRule(clonedRule)
     modalHandlers.open()
   }
 
@@ -154,6 +164,15 @@ const PageChatbot: React.FC = () => {
                 <Icon icon="tabler:edit" />
               </ActionIcon>
             </Tooltip>
+            <Tooltip label="Clone Rule">
+              <ActionIcon
+                variant="subtle"
+                color="teal"
+                onClick={() => handleClone(rule)}
+              >
+                <Icon icon="tabler:copy" />
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label="Delete Rule">
               <ActionIcon
                 variant="subtle"
@@ -169,6 +188,7 @@ const PageChatbot: React.FC = () => {
     ],
     [],
   )
+
   return (
     <LayoutPage title="Automated Replies (Chatbot)" width={800}>
       <Stack>
@@ -187,12 +207,14 @@ const PageChatbot: React.FC = () => {
               // -- MODIFIED: Conditionally render the PRO badge when the user has reached the free limit.
               <When condition={license.isFree() && dataQuery.totalRecords >= 1}>
                 <Badge size="sm" variant="filled" color="teal">
-                  PRO
+                  {' '}
+                  PRO{' '}
                 </Badge>
               </When>
             }
           >
-            Create Rule
+            {' '}
+            Create Rule{' '}
           </Button>
         </Group>
         <DataTable
@@ -226,7 +248,10 @@ const PageChatbot: React.FC = () => {
       </Stack>
       <ModalCreateUpdateChatbot
         opened={showModal}
-        onClose={modalHandlers.close}
+        onClose={() => {
+          modalHandlers.close()
+          setEditingRule(null)
+        }}
         data={editingRule}
       />
     </LayoutPage>

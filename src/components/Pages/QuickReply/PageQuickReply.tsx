@@ -23,6 +23,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
+// ++ MODIFIED: Imported other Mantine components
 import { useDisclosure } from '@mantine/hooks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import React, { useMemo, useState } from 'react'
@@ -37,7 +38,6 @@ const PageQuickReply: React.FC = () => {
     useState<Partial<QuickReply> | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const license = useLicense()
-
   const actions = (quickReply: QuickReply, chat: any) => {
     const formattedNumber = `${chat.phoneNumber}@${chat.id.server}`
     return {
@@ -335,12 +335,14 @@ const PageQuickReply: React.FC = () => {
                 }
               >
                 <Badge size="sm" variant="filled" color="teal">
-                  PRO
+                  {' '}
+                  PRO{' '}
                 </Badge>
               </When>
             }
           >
-            Create
+            {' '}
+            Create{' '}
           </Button>
         </Group>
         <When condition={filteredReplies.length > 0}>
@@ -372,7 +374,7 @@ const PageQuickReply: React.FC = () => {
           modalCreateUpdate.close()
           setEditingQuickReply(null)
         }}
-        data={editingQuickReply as QuickReply}
+        data={editingQuickReply}
       />
     </LayoutPage>
   )

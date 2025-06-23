@@ -31,9 +31,8 @@ import React, { useEffect, useState } from 'react'
 interface Props {
   opened: boolean
   onClose: () => void
-  data?: Chatbot | null
+  data?: Partial<Chatbot> | null
 }
-
 const ModalCreateUpdateChatbot: React.FC<Props> = ({
   opened,
   onClose,
@@ -45,7 +44,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     insertBroadcastFile,
   } = useInputMessage()
   const [isTesting, setIsTesting] = useState(false)
-
   const form = useForm({
     initialValues: {
       name: '',
@@ -83,7 +81,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
           isTyping: data.isTyping !== undefined ? data.isTyping === 1 : true,
           delay: data.delay ?? 1,
         })
-
         const messageData = data.message as any
         const type = data.type
         inputMessageForm.reset()
@@ -230,7 +227,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     const { type } = inputMessageForm.values
     const { name, keywords, matchType, isTyping, delay } = form.values
     const messagePayload = getMessage()
-
     const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
 
     const rulePayload = {
@@ -265,10 +261,8 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         }
       }
     }
-
     handleClose()
   }
-
   return (
     <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
       <ScrollArea h={680}>
@@ -296,7 +290,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             required
             {...form.getInputProps('matchType')}
           />
-
           {/* ++ MODIFIED: Contextual help text that changes based on the selected match type. */}
           {/* This provides an immediate, practical example of how the rule will behave. */}
           <Text c="dimmed" size="xs" mt={-10}>
@@ -306,7 +299,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
               ]
             }
           </Text>
-
           <Group grow>
             <NumberInput
               label="Delay before reply (seconds)"
@@ -321,9 +313,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
               styles={{ root: { alignSelf: 'flex-end' } }}
             />
           </Group>
-
           <InputMessage form={inputMessageForm} />
-
           <Group justify="space-between" mt="md">
             <Button
               variant="outline"
@@ -338,7 +328,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
                 Cancel
               </Button>
               <Button onClick={handleSubmit}>
-                {data ? 'Save Changes' : 'Create Rule'}
+                {data?.id ? 'Save Changes' : 'Create Rule'}
               </Button>
             </Group>
           </Group>
