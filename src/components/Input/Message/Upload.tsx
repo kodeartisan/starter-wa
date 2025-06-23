@@ -19,7 +19,7 @@ const Upload: React.FC<Props> = ({
   value,
   onDrop,
   onReject = () => {},
-}: Props) => {
+}) => {
   const [preview, setPreview] = useState<string | null>(null)
   const [fileInfo, setFileInfo] = useState<{
     name: string
@@ -109,12 +109,13 @@ const Upload: React.FC<Props> = ({
       const video = document.createElement('video')
       const canvas = document.createElement('canvas')
       const context = canvas.getContext('2d')
-
       video.src = URL.createObjectURL(file)
+
       video.addEventListener('loadeddata', () => {
         canvas.width = 200
         canvas.height = 150
         video.currentTime = 0 // Seek to the beginning
+
         video.addEventListener('seeked', () => {
           if (context) {
             context.drawImage(video, 0, 0, canvas.width, canvas.height)
