@@ -2,6 +2,8 @@
 import { Status as StatusState, StatusType } from '@/constants'
 import db, { type Media as MediaRecord, type UserStatus } from '@/libs/db'
 import wa from '@/libs/wa'
+// ++ ADDED: Import the toast utility for user feedback.
+import toast from '@/utils/toast'
 import { delay, generateRandomDelay } from '@/utils/util'
 import dayjs from 'dayjs'
 import _ from 'lodash'
@@ -32,13 +34,11 @@ const useStatusScheduler = () => {
           dayjs(status.scheduledAt).isSame(now),
       )
       .modify({ status: StatusState.PENDING })
-
     if (dueScheduled > 0) {
       console.log(
         `StatusScheduler: Found ${dueScheduled} scheduled statuses due. Changed to PENDING.`,
       )
     }
-
     await init()
   }
 
@@ -90,7 +90,6 @@ const useStatusScheduler = () => {
         if (!config || (_.isEmpty(config.days) && !config.dayOfMonth)) {
           return null
         }
-
         const candidateDates: dayjs.Dayjs[] = []
 
         // Handle day of the month repeats
@@ -101,7 +100,6 @@ const useStatusScheduler = () => {
           }
           candidateDates.push(nextDate)
         }
-
         // Handle day of the week repeats
         if (config.days && config.days.length > 0) {
           config.days.forEach((day) => {
@@ -174,11 +172,17 @@ const useStatusScheduler = () => {
           postedAt: new Date(),
         })
 
+        // ++ ADDED: Notify the user when a status is successfully posted.
+        toast.success(
+          `Status "${status.name || 'Untitled'}" has been successfully posted.`,
+        )
+
         // MODIFIED: The repeat logic now uses the helper function and sets isScheduled to 1.
         const nextScheduleDate = calculateNextScheduleDate(status.repeat)
         if (nextScheduleDate) {
           const newStatusData = _.cloneDeep(status)
           delete newStatusData.id
+
           const repeatedStatus: UserStatus = {
             ...newStatusData,
             isScheduled: 1, // Set to 1 for true

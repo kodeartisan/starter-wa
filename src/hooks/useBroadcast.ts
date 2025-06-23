@@ -8,6 +8,8 @@ import ContactActivityModel from '@/models/ContactActivityModel'
 import MediaModel from '@/models/MediaModel'
 import parse from '@/utils/parse'
 import throwError from '@/utils/throwError'
+// ++ ADDED: Import the toast utility for user feedback.
+import toast from '@/utils/toast'
 import { delay, generateRandomDelay } from '@/utils/util'
 import dayjs from 'dayjs'
 import { useRef } from 'react'
@@ -81,7 +83,6 @@ const useBroadcast = () => {
           await runBroadcast(broadcast, contact)
           await setBroadcastSuccess(broadcast, contact)
           await checkAndApplyPause(broadcast) // Check if the campaign should pause after this send.
-
           const contactRecord = await db.contacts
             .where({ number: contact.number })
             .first()
@@ -231,7 +232,9 @@ const useBroadcast = () => {
       [Message.VCARD]: async () => {
         console.log(`Sending VCARD to ${contact.number}`)
         return await wa.send.vcard(contact.number, broadcast.message as any[], {
-          ...(broadcast.isTyping && { delay: generateRandomDelay(1000, 3000) }),
+          ...(broadcast.isTyping && {
+            delay: generateRandomDelay(1000, 3000),
+          }),
         })
       },
     }
@@ -249,6 +252,7 @@ const useBroadcast = () => {
       `Waiting for ${randomDelay}ms before sending to ${contact.number}`,
     )
     await delay(randomDelay)
+
     const action = broadcastActions(broadcast, contact)[broadcast.type]
     if (action) {
       await action()
@@ -313,6 +317,10 @@ const useBroadcast = () => {
         `All contacts processed for broadcast ID: ${broadcast.id}. Setting to SUCCESS.`,
       )
       await BroadcastModel.success(broadcast.id)
+      // ++ ADDED: Notify the user when the entire broadcast campaign is complete.
+      toast.success(
+        `Broadcast "${broadcast.name || 'Untitled'}" has been completed.`,
+      )
     }
   }
 
@@ -323,6 +331,7 @@ const useBroadcast = () => {
     const runningCount = await db.broadcastContacts
       .where({ broadcastId, status: Status.RUNNING })
       .count()
+
     return pendingCount === 0 && runningCount === 0
   }
 
@@ -344,6 +353,7 @@ const useBroadcast = () => {
       const updatedPending = await db.broadcastContacts
         .where({ broadcastId, status: Status.PENDING })
         .modify({ status: Status.CANCELLED, error: 'Cancelled by user' })
+
       const updatedScheduled = await db.broadcastContacts
         .where({ broadcastId, status: Status.SCHEDULER })
         .modify({ status: Status.CANCELLED, error: 'Cancelled by user' })
