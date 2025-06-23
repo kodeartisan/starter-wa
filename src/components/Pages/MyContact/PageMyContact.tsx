@@ -3,13 +3,15 @@ import LayoutPage from '@/components/Layout/LayoutPage'
 import { Action } from '@/constants'
 import useDataQuery from '@/hooks/useDataQuery'
 import useLicense from '@/hooks/useLicense'
-import type { Contact } from '@/libs/db'
+import type { Contact, Label } from '@/libs/db' // ++ MODIFIED: Imported the Label type.
 import db from '@/libs/db'
 import toast from '@/utils/toast'
 import { postMessage } from '@/utils/util'
 import { Icon } from '@iconify/react'
+// ++ MODIFIED: Imported the Badge component.
 import {
   ActionIcon,
+  Badge,
   Group,
   Rating,
   ScrollArea,
@@ -26,7 +28,6 @@ import React, { useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import ModalAddLabelToContacts from './Modal/ModalAddLabelToContacts'
 import ModalImportContacts from './Modal/ModalImportContacts'
-// ++ MODIFIED: Import the new, smaller components
 import MyContactBulkActions from './MyContactBulkActions'
 import MyContactToolbar from './MyContactToolbar'
 
@@ -45,13 +46,12 @@ const PageMyContact: React.FC = () => {
     { open: openModalImport, close: closeModalImport },
   ] = useDisclosure(false)
 
-  // All handler functions remain here as they are part of the page's core logic.
   const handleImportComplete = () => {
     dataQuery.setPage(1)
-    // Trik untuk memicu pembaruan bahkan jika pencarian kosong
     dataQuery.setSearch(dataQuery.search === '' ? ' ' : '')
     dataQuery.setSearch(dataQuery.search.trim())
   }
+
   const handleAddLabelToContacts = async (labelId: string | null) => {
     if (!labelId || dataQuery.selectedRecords.length === 0) {
       return
@@ -70,11 +70,12 @@ const PageMyContact: React.FC = () => {
         numbers: Array.from(existingNumbers),
       })
       closeModalAddLabel()
-      dataQuery.setSelectedRecords([]) // Clear selection
+      dataQuery.setSelectedRecords([])
     } catch (error) {
       console.error('Failed to add label to contacts:', error)
     }
   }
+
   const handleDelete = async (contact: Contact) => {
     if (contact.id) {
       const isConfirmed = confirm(
@@ -100,6 +101,7 @@ const PageMyContact: React.FC = () => {
       }
     }
   }
+
   const handleViewDetails = (contact: Contact) => {
     postMessage(Action.Window.GO_TO_CONTACT_INFO, {
       name: contact.name,
@@ -107,22 +109,39 @@ const PageMyContact: React.FC = () => {
     })
   }
 
-  // Logic for data processing and column generation remains in the main component
+  // ++ ADDED: useLiveQuery to fetch all labels.
+  // This will be used to match labels to contacts.
+  const allLabels =
+    useLiveQuery(async () => {
+      return await db.labels.toArray()
+    }, []) || []
+
   const allCustomFields =
     useLiveQuery(async () => {
       return await db.customFields.orderBy('name').toArray()
     }, []) || []
+
   const allContactCustomFieldValues =
     useLiveQuery(async () => {
       return await db.contactCustomFields.toArray()
     }, []) || []
 
+  // ++ MODIFIED: The useMemo hook is now updated to include label processing.
   const { processedData, dynamicColumns } = useMemo(() => {
-    if (!dataQuery.data || !allCustomFields || !allContactCustomFieldValues) {
+    if (
+      !dataQuery.data ||
+      !allCustomFields ||
+      !allContactCustomFieldValues ||
+      !allLabels // Ensure labels are loaded
+    ) {
       return { processedData: [], dynamicColumns: [] }
     }
+
     const customFieldMap = new Map(allCustomFields.map((cf) => [cf.id, cf]))
+
+    // Map through the queried contact data.
     const newProcessedData = dataQuery.data.map((contact) => {
+      // Process custom fields for the contact.
       const contactValues: Record<string, any> = {}
       const relevantValues = allContactCustomFieldValues.filter(
         (cfv) => cfv.contactId === contact.id,
@@ -133,8 +152,20 @@ const PageMyContact: React.FC = () => {
           contactValues[`cf_${customField.id}`] = cfv.value
         }
       })
-      return { ...contact, ...contactValues }
+
+      // ++ ADDED: Find all labels that include the contact's number.
+      const contactLabels = allLabels.filter(
+        (label) =>
+          label.numbers &&
+          contact.number &&
+          label.numbers.includes(contact.number),
+      )
+
+      // Return the enriched contact object including labels and custom fields.
+      return { ...contact, ...contactValues, labels: contactLabels }
     })
+
+    // Custom field column generation remains the same.
     const newDynamicColumns: DataTableColumn<Contact & Record<string, any>>[] =
       allCustomFields.map((cf) => ({
         accessor: `cf_${cf.id}` as any,
@@ -186,9 +217,13 @@ const PageMyContact: React.FC = () => {
       processedData: newProcessedData,
       dynamicColumns: newDynamicColumns,
     }
-  }, [dataQuery.data, allCustomFields, allContactCustomFieldValues])
+    // ++ MODIFIED: Added `allLabels` to the dependency array.
+  }, [dataQuery.data, allCustomFields, allContactCustomFieldValues, allLabels])
 
-  const staticColumns: DataTableColumn<Contact & Record<string, any>>[] = [
+  // ++ MODIFIED: The `staticColumns` array now includes a "Labels" column.
+  const staticColumns: DataTableColumn<
+    Contact & Record<string, any> & { labels?: Label[] }
+  >[] = [
     {
       accessor: 'name',
       title: 'Name',
@@ -203,7 +238,23 @@ const PageMyContact: React.FC = () => {
       sortable: true,
       ellipsis: true,
     },
+    // ++ ADDED: New column definition for displaying labels.
+    {
+      accessor: 'labels',
+      title: 'Labels',
+      width: 250,
+      render: (contact) => (
+        <Group gap="xs" style={{ flexWrap: 'wrap' }}>
+          {contact.labels?.map((label: Label) => (
+            <Badge key={label.id} color={label.color || 'gray'} variant="light">
+              {label.label}
+            </Badge>
+          ))}
+        </Group>
+      ),
+    },
   ]
+
   const actionColumn: DataTableColumn<Contact & Record<string, any>> = {
     accessor: 'actions',
     title: 'Actions',
@@ -236,17 +287,21 @@ const PageMyContact: React.FC = () => {
   const allColumns = useMemo(() => {
     return [...staticColumns, ...dynamicColumns, actionColumn]
   }, [staticColumns, dynamicColumns, actionColumn])
+
+  // ++ MODIFIED: Increased layout width to accommodate the new "Labels" column.
   const layoutPageWidth = useMemo(() => {
-    const baseWidth = 350
+    const baseWidth = 600 // Increased base width
     const dynamicColumnTotalWidth = dynamicColumns.length * 150
     const calculatedWidth = baseWidth + dynamicColumnTotalWidth
     return Math.min(Math.max(calculatedWidth, 850), 1600)
   }, [dynamicColumns.length])
+
   const handleExportData = (format: 'csv' | 'xlsx') => {
     if (!processedData.length) {
       toast.info('No data to export.')
       return
     }
+
     let dataForExport = processedData.map((record) => {
       const exportRecord: Record<string, any> = {}
       ;[...staticColumns, ...dynamicColumns].forEach((col) => {
@@ -257,10 +312,19 @@ const PageMyContact: React.FC = () => {
             typeof col.title === 'string' && col.title.trim() !== ''
               ? col.title
               : accessorKey
+
+          // ++ ADDED: Special handling to format the 'labels' column for export.
+          if (accessorKey === 'labels') {
+            exportRecord[columnTitle] =
+              record.labels?.map((l: Label) => l.label).join(', ') || ''
+            return
+          }
+
           let value = record[accessorKey]
           const customFieldDef = allCustomFields.find(
             (cf) => `cf_${cf.id}` === accessorKey,
           )
+
           if (customFieldDef && customFieldDef.type === 'password') {
             value = '********'
           } else if (value instanceof Date) {
@@ -275,16 +339,19 @@ const PageMyContact: React.FC = () => {
       })
       return exportRecord
     })
+
     if (license.isFree()) {
       dataForExport = dataForExport.map((item, index) =>
         index >= 10 ? _.mapValues(item, () => '********') : item,
       )
     }
+
     const filenameTimestamp = new Date()
       .toISOString()
       .slice(0, 10)
       .replace(/-/g, '')
     const filename = `contacts_${filenameTimestamp}`
+
     if (format === 'csv') {
       if (dataForExport.length === 0) return
       const headers = Object.keys(dataForExport[0] || {})
@@ -314,11 +381,9 @@ const PageMyContact: React.FC = () => {
       XLSX.writeFile(workbook, `${filename}.xlsx`)
     }
   }
-
   return (
     <LayoutPage title="Contacts" width={layoutPageWidth}>
       <Stack>
-        {/* ++ MODIFIED: Use the new MyContactToolbar component */}
         <MyContactToolbar
           searchValue={dataQuery.search}
           onSearchChange={dataQuery.setSearch}
@@ -326,14 +391,11 @@ const PageMyContact: React.FC = () => {
           onExport={handleExportData}
           isExportDisabled={processedData.length === 0}
         />
-
-        {/* ++ MODIFIED: Use the new MyContactBulkActions component */}
         <MyContactBulkActions
           selectedCount={dataQuery.selectedRecords.length}
           onAddLabel={openModalAddLabel}
           onDelete={dataQuery.handleDeleteSelectedContacts}
         />
-
         <ScrollArea style={{ flexGrow: 1 }}>
           <DataTable
             selectedRecords={dataQuery.selectedRecords}
@@ -368,7 +430,6 @@ const PageMyContact: React.FC = () => {
           />
         </ScrollArea>
       </Stack>
-      {/* Modals remain here */}
       <ModalAddLabelToContacts
         opened={openedModalAddLabel}
         onClose={closeModalAddLabel}
