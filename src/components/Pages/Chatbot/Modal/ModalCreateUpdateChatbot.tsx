@@ -33,6 +33,7 @@ interface Props {
   onClose: () => void
   data?: Partial<Chatbot> | null
 }
+
 const ModalCreateUpdateChatbot: React.FC<Props> = ({
   opened,
   onClose,
@@ -61,7 +62,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     },
   })
 
-  // ++ ADDED: A map to store example texts for each match type.
   const matchTypeExamples = {
     CONTAINS:
       'e.g., If a message is "hello, I want info on price", the keyword "price" will match.',
@@ -85,7 +85,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         const type = data.type
         inputMessageForm.reset()
         inputMessageForm.setFieldValue('type', type)
-
         switch (type) {
           case Message.TEXT:
             inputMessageForm.setFieldValue('inputText', messageData as string)
@@ -128,6 +127,7 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
         inputMessageForm.reset()
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
   const handleClose = () => {
@@ -222,47 +222,64 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
     }
   }
 
-  const handleSubmit = async () => {
-    if (formHasErrors(form, inputMessageForm)) return
-    const { type } = inputMessageForm.values
-    const { name, keywords, matchType, isTyping, delay } = form.values
-    const messagePayload = getMessage()
-    const CHATBOT_REPLY_MEDIA_TYPE = 'CHATBOT_REPLY'
+  // --- START REFACTOR ---
 
-    const rulePayload = {
+  const getRulePayload = () => {
+    const { name, keywords, matchType, isTyping, delay } = form.values
+    return {
       name,
       keywords,
-      type,
-      message: messagePayload,
+      type: inputMessageForm.values.type,
+      message: getMessage(),
       enabled: data ? data.enabled : 1,
       matchType,
       isTyping: isTyping ? 1 : 0,
       delay,
     }
+  }
+
+  const handleCreate = async () => {
+    const rulePayload = getRulePayload()
+    const ruleId = await db.chatbot.add(rulePayload as any)
+    if (isTypeMessageMedia(rulePayload.type)) {
+      if (typeof ruleId === 'number') {
+        await insertBroadcastFile(ruleId, 'CHATBOT_REPLY')
+      }
+    }
+  }
+
+  const handleUpdate = async () => {
+    if (!data?.id) return
+    const rulePayload = getRulePayload()
+    const { type } = inputMessageForm.values
+    await db.chatbot.update(data.id, rulePayload)
+
+    const newFileIsSelected =
+      (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
+      (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
+      (type === Message.FILE && inputMessageForm.values.inputFile.file)
+
+    if (isTypeMessageMedia(type) && newFileIsSelected) {
+      await db.media
+        .where({ parentId: data.id, type: 'CHATBOT_REPLY' })
+        .delete()
+      await insertBroadcastFile(data.id, 'CHATBOT_REPLY')
+    }
+  }
+
+  const handleSubmit = async () => {
+    if (formHasErrors(form, inputMessageForm)) return
 
     if (data && data.id) {
-      await db.chatbot.update(data.id, rulePayload)
-      const newFileIsSelected =
-        (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
-        (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
-        (type === Message.FILE && inputMessageForm.values.inputFile.file)
-
-      if (isTypeMessageMedia(type) && newFileIsSelected) {
-        await db.media
-          .where({ parentId: data.id, type: CHATBOT_REPLY_MEDIA_TYPE })
-          .delete()
-        await insertBroadcastFile(data.id, CHATBOT_REPLY_MEDIA_TYPE)
-      }
+      await handleUpdate()
     } else {
-      const ruleId = await db.chatbot.add(rulePayload as any)
-      if (isTypeMessageMedia(type)) {
-        if (typeof ruleId === 'number') {
-          await insertBroadcastFile(ruleId, CHATBOT_REPLY_MEDIA_TYPE)
-        }
-      }
+      await handleCreate()
     }
     handleClose()
   }
+
+  // --- END REFACTOR ---
+
   return (
     <Modal opened={opened} onClose={handleClose} w={750} withCloseButton>
       <ScrollArea h={680}>
@@ -290,8 +307,6 @@ const ModalCreateUpdateChatbot: React.FC<Props> = ({
             required
             {...form.getInputProps('matchType')}
           />
-          {/* ++ MODIFIED: Contextual help text that changes based on the selected match type. */}
-          {/* This provides an immediate, practical example of how the rule will behave. */}
           <Text c="dimmed" size="xs" mt={-10}>
             {
               matchTypeExamples[

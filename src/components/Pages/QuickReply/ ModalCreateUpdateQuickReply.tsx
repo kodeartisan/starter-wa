@@ -1,3 +1,4 @@
+// src/components/Pages/QuickReply/ ModalCreateUpdateQuickReply.tsx
 import InputMessage from '@/components/Input/Message/InputMessage'
 import useInputMessage from '@/components/Input/Message/useInputMessage'
 import Modal from '@/components/Modal/Modal'
@@ -12,8 +13,6 @@ import React, { useEffect } from 'react'
 interface Props {
   opened: boolean
   onClose: () => void
-  // MODIFIED: The data prop can now be a partial object, which is required for cloning
-  // as the cloned object will not have an ID.
   data?: Partial<QuickReply> | null
 }
 
@@ -32,7 +31,6 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
       name: '',
     },
     validate: {
-      // Replaced yupResolver
       name: (value) => (_.isEmpty(value) ? 'Required' : null),
     },
   })
@@ -66,7 +64,7 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
           case Message.FILE:
             inputMessageForm.setFieldValue(
               'inputFile.caption',
-              messageData?.caption || '',
+              messageData as string,
             )
             inputMessageForm.setFieldValue('inputFile.file', null)
             break
@@ -90,49 +88,70 @@ const ModalCreateUpdateQuickReply: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  const handleSubmit = async () => {
-    if (formHasErrors(form, inputMessageForm)) return
+  // --- START REFACTOR ---
+
+  // Separated logic for creating a new quick reply.
+  const handleCreate = async () => {
+    const { type } = inputMessageForm.values
+    const { name } = form.values
+    const quickReplyId = await db.quickReplies.add({
+      name,
+      type,
+      message: getMessage(),
+    })
+    if (isTypeMessageMedia(type)) {
+      if (typeof quickReplyId === 'number') {
+        await insertBroadcastFile(quickReplyId, Media.QUICK_REPLY)
+      } else {
+        console.error('Failed to get quickReplyId as number')
+      }
+    }
+  }
+
+  // Separated logic for updating an existing quick reply.
+  const handleUpdate = async () => {
+    if (!data?.id) return
     const { type } = inputMessageForm.values
     const { name } = form.values
     const messagePayload = getMessage()
-    if (data && data.id !== undefined) {
-      await db.quickReplies.update(data.id, {
-        name,
-        type,
-        message: messagePayload,
-      })
-      const newFileIsSelected =
-        (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
-        (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
-        (type === Message.FILE && inputMessageForm.values.inputFile.file)
-      if (isTypeMessageMedia(type)) {
-        if (newFileIsSelected) {
-          await db.media
-            .where({ parentId: data.id, type: Media.QUICK_REPLY })
-            .delete()
-          await insertBroadcastFile(data.id, Media.QUICK_REPLY)
-        }
-      } else if (isTypeMessageMedia(data.type) && !isTypeMessageMedia(type)) {
+
+    await db.quickReplies.update(data.id, {
+      name,
+      type,
+      message: messagePayload,
+    })
+
+    const newFileIsSelected =
+      (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
+      (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
+      (type === Message.FILE && inputMessageForm.values.inputFile.file)
+
+    if (isTypeMessageMedia(type)) {
+      if (newFileIsSelected) {
         await db.media
           .where({ parentId: data.id, type: Media.QUICK_REPLY })
           .delete()
+        await insertBroadcastFile(data.id, Media.QUICK_REPLY)
       }
+    } else if (isTypeMessageMedia(data.type) && !isTypeMessageMedia(type)) {
+      await db.media
+        .where({ parentId: data.id, type: Media.QUICK_REPLY })
+        .delete()
+    }
+  }
+
+  // The main submit handler now decides which function to call.
+  const handleSubmit = async () => {
+    if (formHasErrors(form, inputMessageForm)) return
+
+    if (data && data.id !== undefined) {
+      await handleUpdate()
     } else {
-      const quickReplyId = await db.quickReplies.add({
-        name,
-        type,
-        message: messagePayload,
-      })
-      if (isTypeMessageMedia(type)) {
-        if (typeof quickReplyId === 'number') {
-          await insertBroadcastFile(quickReplyId, Media.QUICK_REPLY)
-        } else {
-          console.error('Failed to get quickReplyId as number')
-        }
-      }
+      await handleCreate()
     }
     onClose()
   }
+  // --- END REFACTOR ---
 
   const handleClose = () => {
     onClose()

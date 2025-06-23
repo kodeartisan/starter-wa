@@ -9,7 +9,7 @@ import toast from '@/utils/toast'
 import { showModalUpgrade } from '@/utils/util'
 import { Icon } from '@iconify/react'
 import {
-  Badge, // ++ MODIFIED: Imported Badge
+  Badge,
   Button,
   ColorInput,
   Grid,
@@ -163,11 +163,12 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
         })
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  const handleSubmit = async (attemptToPost: boolean = false) => {
-    if (form.validate().hasErrors) return
-    setIsSubmitting(true)
+  // --- START REFACTOR ---
+  // Helper to prepare the status payload from form values.
+  const prepareStatusPayload = async (attemptToPost: boolean) => {
     const {
       type,
       text,
@@ -179,6 +180,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       scheduler,
       repeat,
     } = form.values
+
     let targetDbStatus: string = StatusState.DRAFT
     let isActuallyScheduled = scheduler.enabled
     let actualScheduledAt = null
@@ -203,17 +205,14 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       }
     }
 
-    let statusPayload: Omit<
-      UserStatus,
-      'id' | 'createdAt' | 'status' | 'postedAt'
-    > = {
+    const basePayload = {
       name:
         name ||
         (type === StatusType.TEXT
           ? text.substring(0, 30)
           : caption?.substring(0, 30) || 'Media Status'),
       type,
-      message: '',
+      message: '', // Will be populated below
       backgroundColor: type === StatusType.TEXT ? backgroundColor : undefined,
       font: type === StatusType.TEXT ? font : undefined,
       isScheduled: isActuallyScheduled ? 1 : 0,
@@ -222,79 +221,100 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
     }
 
     let mediaFileId: number | undefined = undefined
+    if (type === StatusType.TEXT) {
+      basePayload.message = text
+    } else if (
+      (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
+      file
+    ) {
+      const mediaId = await db.media.add({
+        parentId: 0, // Temp parentId
+        type: Media.STATUS_CONTENT,
+        name: file.name,
+        file: file,
+        ext: file.type,
+      })
+      mediaFileId = mediaId
+      //@ts-ignore
+      basePayload.message = { caption: caption || '', fileId: mediaId }
+    } else if (
+      data &&
+      (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
+      (data.message as any)?.fileId
+    ) {
+      // Re-use existing file if a new one isn't uploaded
+      mediaFileId = (data.message as any).fileId
+      //@ts-ignore
+      basePayload.message = {
+        caption: caption || '',
+        fileId: (data.message as any).fileId,
+      }
+    }
+
+    return { payload: basePayload, status: targetDbStatus, mediaFileId }
+  }
+
+  // Separated logic for creating a new status.
+  const handleCreate = async (attemptToPost: boolean) => {
+    const { payload, status, mediaFileId } =
+      await prepareStatusPayload(attemptToPost)
+
+    const statusId = await db.userStatuses.add({
+      ...(payload as UserStatus),
+      createdAt: new Date(),
+      status: status,
+      postedAt: status === StatusState.POSTED ? new Date() : null,
+      message: payload.message,
+    })
+
+    if (
+      mediaFileId &&
+      (payload.type === StatusType.IMAGE || payload.type === StatusType.VIDEO)
+    ) {
+      await db.media.update(mediaFileId, { parentId: statusId })
+    }
+  }
+
+  // Separated logic for updating an existing status.
+  const handleUpdate = async (attemptToPost: boolean) => {
+    if (!data?.id) return
+    const { payload, status, mediaFileId } =
+      await prepareStatusPayload(attemptToPost)
+
+    const updateData: Partial<UserStatus> = {
+      ...payload,
+      status: status,
+      message: payload.message,
+    }
+    if (status === StatusState.POSTED) updateData.postedAt = new Date()
+
+    await db.userStatuses.update(data.id, updateData)
+
+    if (
+      mediaFileId &&
+      (payload.type === StatusType.IMAGE ||
+        payload.type === StatusType.VIDEO) &&
+      form.values.file
+    ) {
+      const oldFileId = (data.message as any)?.fileId
+      if (oldFileId && oldFileId !== mediaFileId) {
+        await db.media.delete(oldFileId)
+      }
+      await db.media.update(mediaFileId, { parentId: data.id })
+    }
+  }
+
+  // The main submit handler now decides which function to call.
+  const handleSubmit = async (attemptToPost: boolean = false) => {
+    if (form.validate().hasErrors) return
+    setIsSubmitting(true)
 
     try {
-      if (type === StatusType.TEXT) {
-        statusPayload.message = text
-      } else if (
-        (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
-        file
-      ) {
-        const mediaId = await db.media.add({
-          parentId: 0,
-          type: Media.STATUS_CONTENT,
-          name: file.name,
-          file: file,
-          ext: file.type,
-        })
-        mediaFileId = mediaId
-        statusPayload.message = { caption: caption || '', fileId: mediaId }
-      } else if (
-        data &&
-        (data.type === StatusType.IMAGE || data.type === StatusType.VIDEO) &&
-        (data.message as any)?.fileId
-      ) {
-        mediaFileId = (data.message as any).fileId
-        statusPayload.message = {
-          caption: caption || '',
-          fileId: (data.message as any).fileId,
-        }
-      }
-
-      let statusId: number
       if (data && data.id) {
-        statusId = data.id
-        const updateData: Partial<UserStatus> = {
-          ...statusPayload,
-          status: targetDbStatus,
-          message:
-            type === StatusType.TEXT
-              ? statusPayload.message
-              : { caption: caption || '', fileId: mediaFileId },
-        }
-        if (targetDbStatus === StatusState.POSTED)
-          updateData.postedAt = new Date()
-        await db.userStatuses.update(data.id, updateData)
-        if (
-          mediaFileId &&
-          (type === StatusType.IMAGE || type === StatusType.VIDEO) &&
-          file
-        ) {
-          const oldFileId = (data.message as any)?.fileId
-          if (oldFileId && oldFileId !== mediaFileId) {
-            await db.media.delete(oldFileId)
-          }
-          await db.media.update(mediaFileId, { parentId: statusId })
-        }
+        await handleUpdate(attemptToPost)
       } else {
-        statusId = await db.userStatuses.add({
-          ...(statusPayload as UserStatus),
-          createdAt: new Date(),
-          status: targetDbStatus,
-          postedAt: targetDbStatus === StatusState.POSTED ? new Date() : null,
-          message:
-            type === StatusType.TEXT
-              ? statusPayload.message
-              : { caption: caption || '', fileId: mediaFileId },
-        })
-        if (
-          mediaFileId &&
-          (type === StatusType.IMAGE || type === StatusType.VIDEO)
-        ) {
-          await db.media.update(mediaFileId, { parentId: statusId })
-        }
+        await handleCreate(attemptToPost)
       }
-
       form.reset()
       onClose()
     } catch (error: any) {
@@ -304,6 +324,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       setIsSubmitting(false)
     }
   }
+  // --- END REFACTOR ---
 
   const fontOptions = [
     { value: '0', label: 'Default (Sans Serif)' },
@@ -318,6 +339,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       form.values.scheduler.enabled &&
       form.values.scheduler.scheduledAt &&
       isFuture(form.values.scheduler.scheduledAt)
+
     if (isScheduledForFuture) {
       return data && data.status === StatusState.POSTED
         ? 'Schedule Again'
@@ -328,7 +350,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
       : 'Save & Post Now'
   }
 
-  // ++ ADDED: A helper component for pro feature radio buttons.
   const ProRadio = ({
     value,
     label,
@@ -346,7 +367,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
           <Text>{label}</Text>
           <When condition={license.isFree()}>
             <Badge size="xs" variant="light" color="teal">
-              PRO
+              {' '}
+              PRO{' '}
             </Badge>
           </When>
         </Group>
@@ -390,7 +412,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                       </Group>
                     }
                   />
-                  {/* ++ MODIFIED: Use the ProRadio component for Image and Video statuses. */}
                   <ProRadio
                     value={StatusType.IMAGE}
                     label="Image"
@@ -403,7 +424,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </Group>
               </Radio.Group>
-
               {form.values.type === StatusType.TEXT && (
                 <>
                   <Textarea
@@ -431,7 +451,6 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
-
               {(form.values.type === StatusType.IMAGE ||
                 form.values.type === StatusType.VIDEO) && (
                 <>
@@ -458,9 +477,7 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                   />
                 </>
               )}
-
               <InputSendLater form={form} />
-
               <When condition={form.values.scheduler.enabled}>
                 <Select
                   label="Repeat Schedule"
@@ -504,7 +521,8 @@ const ModalCreateUpdateStatus: React.FC<Props> = ({
                       clearable
                     />
                     <Text size="sm" ta="center" c="dimmed">
-                      OR
+                      {' '}
+                      OR{' '}
                     </Text>
                     <NumberInput
                       label="Repeat on a specific day of the month"

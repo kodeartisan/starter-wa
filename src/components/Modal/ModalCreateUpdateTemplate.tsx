@@ -1,3 +1,4 @@
+// src/components/Modal/ModalCreateUpdateTemplate.tsx
 import Modal from '@/components/Modal/Modal'
 import { Media, Message } from '@/constants'
 import db, { type BroadcastTemplate } from '@/libs/db'
@@ -12,8 +13,6 @@ import useInputMessage from '../Input/Message/useInputMessage'
 interface Props {
   opened: boolean
   onClose: () => void
-  // MODIFIED: The data prop can now be a partial object, which is required for cloning
-  // as the cloned object will not have an ID.
   data?: Partial<BroadcastTemplate> | null
 }
 
@@ -27,6 +26,7 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
     getMessage,
     insertBroadcastFile,
   } = useInputMessage()
+
   const form = useForm({
     initialValues: {
       name: '',
@@ -36,6 +36,8 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
     },
   })
 
+  // The useEffect hook for populating the form based on `data` prop.
+  // This logic is complex and specific to this component, so it remains here.
   useEffect(() => {
     if (opened) {
       if (data) {
@@ -87,55 +89,75 @@ const ModalCreateUpdateTemplate: React.FC<Props> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, opened]) // Effect dependencies
+  }, [data, opened])
 
-  const handleSubmit = async () => {
-    if (formHasErrors(form, inputMessageForm)) return
+  // --- START REFACTOR ---
+
+  // Separated logic for creating a new template.
+  const handleCreate = async () => {
+    const { type } = inputMessageForm.values
+    const { name } = form.values
+    const templateId = await db.broadcastTemplates.add({
+      name,
+      type,
+      message: getMessage(),
+    })
+    if (isTypeMessageMedia(type)) {
+      if (typeof templateId === 'number') {
+        await insertBroadcastFile(templateId, Media.BROADCAST_TEMPLATE)
+      } else {
+        console.error('Failed to get templateId as number for media upload')
+      }
+    }
+  }
+
+  // Separated logic for updating an existing template.
+  const handleUpdate = async () => {
+    if (!data?.id) return
     const { type } = inputMessageForm.values
     const { name } = form.values
     const messagePayload = getMessage()
-    if (data && data.id !== undefined) {
-      await db.broadcastTemplates.update(data.id, {
-        name,
-        type,
-        message: messagePayload,
-      })
-      const newFileIsSelected =
-        (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
-        (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
-        (type === Message.FILE && inputMessageForm.values.inputFile.file)
-      if (isTypeMessageMedia(type)) {
-        if (newFileIsSelected) {
-          // If a new file is selected, delete old media and add the new one
-          await db.media
-            .where({ parentId: data.id, type: Media.BROADCAST_TEMPLATE })
-            .delete()
-          await insertBroadcastFile(data.id, Media.BROADCAST_TEMPLATE)
-        }
-        // If no new file is selected, and type is still media, existing media is preserved.
-      } else if (isTypeMessageMedia(data.type) && !isTypeMessageMedia(type)) {
-        // If type changed from media to non-media, delete old media.
+
+    await db.broadcastTemplates.update(data.id, {
+      name,
+      type,
+      message: messagePayload,
+    })
+
+    const newFileIsSelected =
+      (type === Message.IMAGE && inputMessageForm.values.inputImage.file) ||
+      (type === Message.VIDEO && inputMessageForm.values.inputVideo.file) ||
+      (type === Message.FILE && inputMessageForm.values.inputFile.file)
+
+    if (isTypeMessageMedia(type)) {
+      if (newFileIsSelected) {
+        // If a new file is selected, delete old media and add the new one
         await db.media
           .where({ parentId: data.id, type: Media.BROADCAST_TEMPLATE })
           .delete()
+        await insertBroadcastFile(data.id, Media.BROADCAST_TEMPLATE)
       }
+      // If no new file is selected, and type is still media, existing media is preserved.
+    } else if (isTypeMessageMedia(data.type) && !isTypeMessageMedia(type)) {
+      // If type changed from media to non-media, delete old media.
+      await db.media
+        .where({ parentId: data.id, type: Media.BROADCAST_TEMPLATE })
+        .delete()
+    }
+  }
+
+  // The main submit handler now decides which function to call.
+  const handleSubmit = async () => {
+    if (formHasErrors(form, inputMessageForm)) return
+
+    if (data && data.id !== undefined) {
+      await handleUpdate()
     } else {
-      // Mode Create
-      const templateId = await db.broadcastTemplates.add({
-        name,
-        type,
-        message: getMessage(),
-      })
-      if (isTypeMessageMedia(type)) {
-        if (typeof templateId === 'number') {
-          await insertBroadcastFile(templateId, Media.BROADCAST_TEMPLATE)
-        } else {
-          console.error('Failed to get templateId as number for media upload')
-        }
-      }
+      await handleCreate()
     }
     onClose()
   }
+  // --- END REFACTOR ---
 
   const handleClose = () => {
     onClose()

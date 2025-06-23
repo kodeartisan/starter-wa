@@ -31,7 +31,7 @@ const ModalCreateUpdateTask: React.FC<Props> = ({
   })
 
   useEffect(() => {
-    if (data) {
+    if (data && opened) {
       form.setValues({
         title: data.title,
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
@@ -42,25 +42,33 @@ const ModalCreateUpdateTask: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, opened])
 
-  const handleSubmit = async (values: {
-    title: string
-    dueDate: Date | null
-  }) => {
-    if (contactInfo?.id) {
-      if (data && data.id) {
-        // Update existing task
-        await ContactTaskModel.update(data.id, {
-          title: values.title,
-          dueDate: values.dueDate,
-        })
-      } else {
-        // Add new task
-        await ContactTaskModel.add(contactInfo.id, values.title, values.dueDate)
-      }
-      form.reset()
-      onClose()
-    }
+  // --- START REFACTOR ---
+  // Separated logic for creating a new task.
+  const handleCreate = async (values: typeof form.values) => {
+    if (!contactInfo?.id) return
+    await ContactTaskModel.add(contactInfo.id, values.title, values.dueDate)
   }
+
+  // Separated logic for updating an existing task.
+  const handleUpdate = async (values: typeof form.values) => {
+    if (!data?.id) return
+    await ContactTaskModel.update(data.id, {
+      title: values.title,
+      dueDate: values.dueDate,
+    })
+  }
+
+  // The main submit handler now decides which function to call.
+  const handleSubmit = async (values: typeof form.values) => {
+    if (data && data.id) {
+      await handleUpdate(values)
+    } else {
+      await handleCreate(values)
+    }
+    form.reset()
+    onClose()
+  }
+  // --- END REFACTOR ---
 
   const handleClose = () => {
     form.reset()
