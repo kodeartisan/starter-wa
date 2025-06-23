@@ -13,6 +13,7 @@ import db from '@/libs/db'
 import toast from '@/utils/toast'
 import { truncate } from '@/utils/util'
 import { Icon } from '@iconify/react'
+// ++ MODIFIED: Imported the Tooltip component from Mantine.
 import {
   ActionIcon,
   Badge,
@@ -192,9 +193,7 @@ const PageBroadcast: React.FC = () => {
               .join(','),
           ),
         ].join('\n')
-        const blob = new Blob([csvContent], {
-          type: 'text/csv;charset=utf-8;',
-        })
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         FileSaver.saveAs(blob, `${filename}.csv`)
       }
     } catch (error) {
@@ -289,9 +288,27 @@ const PageBroadcast: React.FC = () => {
       {
         accessor: 'message',
         title: 'Content Preview',
-        render: (broadcast) => (
-          <Text truncate>{truncate(renderMessagePreview(broadcast), 50)}</Text>
-        ),
+        render: (broadcast) => {
+          // Get the full message for the tooltip and the truncated version for the cell.
+          const fullMessage = renderMessagePreview(broadcast)
+          const truncatedMessage = truncate(fullMessage, 50)
+
+          // ++ START: MODIFIED - The truncated text is wrapped with a Tooltip.
+          // The tooltip shows the full message on hover, improving usability for long messages.
+          return (
+            <Tooltip
+              label={fullMessage}
+              multiline
+              w={220}
+              withArrow
+              position="top-start"
+              disabled={fullMessage.length <= 50} // Tooltip is disabled if the text isn't truncated.
+            >
+              <Text truncate>{truncatedMessage}</Text>
+            </Tooltip>
+          )
+          // ++ END: MODIFIED
+        },
         ellipsis: true,
       },
       {
@@ -467,6 +484,7 @@ const PageBroadcast: React.FC = () => {
     ],
     [allBroadcastContacts],
   )
+
   return (
     <LayoutPage title="Broadcast" width={900}>
       <Stack style={{ height: '100%' }}>

@@ -33,6 +33,7 @@ const PageStatus: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<UserStatus | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const statusScheduler = useStatusScheduler()
+
   const dataQuery = useDataQuery<UserStatus>({
     table: db.userStatuses,
     initialPageSize: 10,
@@ -53,6 +54,7 @@ const PageStatus: React.FC = () => {
   const handleDelete = async (statusId: number) => {
     const statusToDelete = await db.userStatuses.get(statusId)
     if (!statusToDelete) return
+
     if (
       confirm(
         `Are you sure you want to delete this status: "${
@@ -84,6 +86,7 @@ const PageStatus: React.FC = () => {
   const handlePostStatusNow = async (status: UserStatus) => {
     if (!confirm('Are you sure you want to post this status to WhatsApp now?'))
       return
+
     setIsLoading(true)
     try {
       //@ts-ignore
@@ -108,6 +111,7 @@ const PageStatus: React.FC = () => {
       )
     )
       return
+
     setIsLoading(true)
     try {
       await statusScheduler.cancelScheduledStatus(statusId)
@@ -176,16 +180,20 @@ const PageStatus: React.FC = () => {
       accessor: 'message',
       title: 'Content',
       render: (status) => {
+        // ++ START: MODIFIED - The entire render logic for the 'Content' column is updated.
+        // It now consistently uses a Tooltip for both text and media captions to show full content on hover.
         if (status.type === StatusType.TEXT) {
+          const fullMessage = status.message as string
           return (
             <Tooltip
-              label={status.message as string}
+              label={fullMessage}
               multiline
               w={220}
               withArrow
               position="top-start"
+              disabled={fullMessage.length <= 50}
             >
-              <Text truncate>{status.message as string}</Text>
+              <Text truncate>{fullMessage}</Text>
             </Tooltip>
           )
         } else if (
@@ -196,13 +204,23 @@ const PageStatus: React.FC = () => {
             caption?: string
             fileId?: number
           }
+          const caption =
+            messageDetails.caption ||
+            (status.type === StatusType.IMAGE ? 'Image' : 'Video')
           return (
-            <Text truncate>
-              {messageDetails.caption ||
-                (status.type === StatusType.IMAGE ? 'Image' : 'Video')}
-            </Text>
+            <Tooltip
+              label={caption}
+              multiline
+              w={220}
+              withArrow
+              position="top-start"
+              disabled={caption.length <= 50}
+            >
+              <Text truncate>{caption}</Text>
+            </Tooltip>
           )
         }
+        // ++ END: MODIFIED
         return <Text c="dimmed">N/A</Text>
       },
       ellipsis: true,
@@ -242,10 +260,7 @@ const PageStatus: React.FC = () => {
                   <Icon
                     icon="tabler:clock"
                     fontSize={12}
-                    style={{
-                      verticalAlign: 'middle',
-                      marginRight: '2px',
-                    }}
+                    style={{ verticalAlign: 'middle', marginRight: '2px' }}
                   />
                   {dayjs(status.scheduledAt).format('DD/MM HH:mm')}
                 </Text>
@@ -261,10 +276,7 @@ const PageStatus: React.FC = () => {
                 <Icon
                   icon="tabler:circle-check"
                   fontSize={12}
-                  style={{
-                    verticalAlign: 'middle',
-                    marginRight: '2px',
-                  }}
+                  style={{ verticalAlign: 'middle', marginRight: '2px' }}
                 />
                 {dayjs(status.postedAt).format('DD/MM HH:mm')}
               </Text>
@@ -347,7 +359,6 @@ const PageStatus: React.FC = () => {
       ),
     },
   ]
-
   return (
     <LayoutPage title="My Status">
       <Stack style={{ height: '100%' }}>
