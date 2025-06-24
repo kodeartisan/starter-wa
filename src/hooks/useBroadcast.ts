@@ -34,11 +34,9 @@ const useBroadcast = () => {
   const processBroadcastQueue = async () => {
     // 1. Acquire Lock: If a broadcast process is already running, exit immediately.
     if (processingState.current === 'PROCESSING') {
-      console.log('Broadcast processor is already running. Skipping.')
       return
     }
     processingState.current = 'PROCESSING'
-    console.log('Broadcast processor started.')
 
     try {
       // 2. Main Loop: Continuously process contacts as long as there are items in the queue.

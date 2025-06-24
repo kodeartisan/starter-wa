@@ -8,7 +8,6 @@ const sendTextStatusRelay = () => {
       name: Action.Status.SEND_TEXT_STATUS,
     },
     async (req) => {
-      console.log('kesini')
       try {
         const { text, options } = req.body
         await WPP.status.sendTextStatus(text, options)

@@ -12,9 +12,6 @@ const handler: PlasmoMessaging.MessageHandler = async (req, res) => {
     const provider = await storage.get(Setting.AI_PROVIDER)
     const modelName = await storage.get(Setting.AI_MODEL)
     const apiKey = await storage.get(Setting.AI_KEY)
-    console.log('provider', provider)
-    console.log('modelName', modelName)
-    console.log('apiKey', apiKey)
 
     if (_.isEmpty(apiKey)) {
       throw new Error('API Key is not set. Please set it in the AI Settings.')

@@ -55,7 +55,7 @@ const TabGroup: React.FC = () => {
     }
     const { selectedGroups, accountType, includeAdmin, saveAs } = form.values
     const me = await wa.conn.getMyUserId()
-    console.log('groups', groups)
+
     const filteredParticipants = _.chain(groups)
       .filter((group: any) => selectedGroups.includes(group.id))
       .flatMap((group: any) => {

@@ -101,7 +101,6 @@ const Upload: React.FC<Props> = ({
 
   const handleReject = (fileRejections: FileRejection[]) => {
     onReject(fileRejections)
-    console.log(fileRejections)
   }
 
   const generateVideoThumbnail = (file: File): Promise<string> => {
