@@ -87,7 +87,6 @@ const Header = () => {
       <When condition={label.show} key={label.id}>
         <Badge
           size="lg"
-          variant="light"
           color={label.color || 'gray'}
           radius={'sm'}
           onClick={() => handleFilterChat(label)}
