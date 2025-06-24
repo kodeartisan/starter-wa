@@ -1,5 +1,4 @@
 // src/components/Pages/Tools/PageTools.tsx
-import ModalDirectChat from '@/components/Pages/DirectChat/ModalDirectChat'
 import { Icon } from '@iconify/react'
 import {
   Card,
@@ -13,6 +12,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import React from 'react'
 import LayoutPage from '../../Layout/LayoutPage'
+import ModalDirectChat from './Modal/ModalDirectChat'
 import ModalPrivacySettings from './Modal/ModalPrivacySettings'
 
 /**
