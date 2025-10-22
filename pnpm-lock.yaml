@@ -39,8 +39,8 @@ importers:
         specifier: ^1.15.0
         version: 1.15.0(react@18.2.0)
       '@wppconnect/wa-js':
-        specifier: ^3.17.7
-        version: 3.17.7
+        specifier: ^3.18.7
+        version: 3.18.7
       axios:
         specifier: ^1.8.4
         version: 1.8.4
@@ -1784,8 +1784,8 @@ packages:
   '@vue/shared@3.3.4':
     resolution: {integrity: sha512-7OjdcV8vQ74eiz1TZLzZP4JwqM5fA94K6yntPS5Z25r9HDuGNzaGdgvwKYq6S+MxwF0TFRwe50fIR/MYnakdkQ==}
 
-  '@wppconnect/wa-js@3.17.7':
-    resolution: {integrity: sha512-GKS1R/x1c+Dkglptei1D38g9RM01idjI2t3iT6YfPPTt/WarjdwAGqsqhcVbd9eBQGewMwLtpfLdQHxoxdHXZA==}
+  '@wppconnect/wa-js@3.18.7':
+    resolution: {integrity: sha512-32S3ZNr885+5UnWflgPfvNBroe3i22/JEAhcAd5jOEgKKv+ahsuyK/ORcJZ903OcXTSlYsnaKP/rboygaoCFUw==}
     engines: {whatsapp-web: '>=2.2326.10-beta'}
 
   abortcontroller-polyfill@1.7.8:
@@ -5607,7 +5607,7 @@ snapshots:
 
   '@vue/shared@3.3.4': {}
 
-  '@wppconnect/wa-js@3.17.7': {}
+  '@wppconnect/wa-js@3.18.7': {}
 
   abortcontroller-polyfill@1.7.8: {}
 
