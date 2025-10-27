@@ -1,7 +1,8 @@
 {
   "name": "wa-group-member-exporter-downloader",
+  "shortName": "WAME",
   "displayName": "WA Group Member Exporter & Downloader for WhatsApp",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "The easiest way to extract and download contact lists from your WhatsApp groups, support multiple formats.",
   "author": "Extninja",
   "scripts": {
