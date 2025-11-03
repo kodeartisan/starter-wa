@@ -63,7 +63,7 @@ const plans = [
     placeholderPrice: '$89',
     price: '$3',
     priceSuffix: '/day',
-    link: 'https://extdotninja.lemonsqueezy.com/buy/589a4e46-e3a8-47eb-a59f-eecd36b28e4e?logo=0',
+    link: 'https://extdotninja.lemonsqueezy.com/buy/64dc1cd2-f396-40da-9265-0d8099c287a8?logo=0',
     features: [
       'Schedule Unlimited Statuses',
       'Post Text, Images & Videos',
