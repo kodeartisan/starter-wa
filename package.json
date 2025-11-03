@@ -1,8 +1,8 @@
 {
   "name": "whats-status",
   "shortName": "WhatsStatus",
-  "displayName": "WA Status Automate & Scheduler For Whatsapp ",
-  "version": "1.12.0",
+  "displayName": "WA Status Scheduler For Whatsapp ",
+  "version": "1.13.0",
   "description": "Easily schedule whatsapp text, image, and video status automatically.",
   "author": "Extninja",
   "scripts": {

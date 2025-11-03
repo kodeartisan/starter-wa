@@ -50,11 +50,12 @@ const AppMenu: React.FC = () => {
         setActiveTab(body)
         break
       case Action.Window.SHOW_MODAL_UPGRADE:
-        setUpgradeInfo({
-          featureName: body.featureName,
-          featureBenefit: body.featureBenefit,
-        })
-        modalUpgradeHandlers.open()
+        modalPricing.toggle()
+        // setUpgradeInfo({
+        //   featureName: body.featureName,
+        //   featureBenefit: body.featureBenefit,
+        // })
+        // modalUpgradeHandlers.open()
         break
       case Action.Window.SHOW_MODAL_PRICING:
         modalPricing.toggle()
@@ -182,17 +183,7 @@ const AppMenu: React.FC = () => {
   return (
     <>
       <Modal opened={showModalMain} onClose={modalMain.close} p={0}>
-        <Tabs
-          value={activeTab}
-          onChange={handleChangeTab}
-          variant="pills"
-          orientation="vertical"
-          radius={0}
-          keepMounted={false}
-        >
-          {renderTabList()}
-          {renderTabPanel()}
-        </Tabs>
+        <PageStatus />
       </Modal>
       <ModalActivation
         opened={showModalActivation}
