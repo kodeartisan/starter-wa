@@ -1,7 +1,7 @@
 {
   "name": "wa-group-download-numbers-for-whatsapp",
   "displayName": "WA Group Numbers Downloader for Whatsapp™",
-  "version": "2.3",
+  "version": "2.4",
   "description": "Easily download and extract whatsapp group phone numbers",
   "author": "Extninja",
   "scripts": {

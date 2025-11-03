@@ -1,4 +1,5 @@
 import useLicense from '@/hooks/useLicense'
+import useWa from '@/hooks/useWa'
 import { useAppStore } from '@/stores/app'
 import env from '@/utils/env'
 import { closePage } from '@/utils/util'
@@ -35,10 +36,11 @@ const LayoutPage: React.FC<Props> = ({
   children,
 }: Props) => {
   const license = useLicense()
-  const { isLoading } = useAppStore()
+
+  const { isReady } = useWa()
 
   const renderBody = () => {
-    if (isLoading) {
+    if (!isReady) {
       return (
         <Stack justify="center" align="center" h={height}>
           <Loader />
