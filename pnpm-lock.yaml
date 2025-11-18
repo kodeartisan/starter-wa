@@ -39,13 +39,8 @@ importers:
         specifier: ^4.3.0
         version: 4.3.0(react@18.2.0)
       '@wppconnect/wa-js':
-<<<<<<< HEAD
-        specifier: ^3.18.5
-        version: 3.18.5
-=======
         specifier: ^3.18.7
         version: 3.18.7
->>>>>>> e881a8a (wpp 3.18.7)
       axios:
         specifier: ^1.11.0
         version: 1.11.0
@@ -82,6 +77,9 @@ importers:
       lodash:
         specifier: ^4.17.21
         version: 4.17.21
+      lucide-react:
+        specifier: ^0.554.0
+        version: 0.554.0(react@18.2.0)
       mantine-datatable:
         specifier: ^8.2.0
         version: 8.2.0(@mantine/core@8.2.2(@mantine/hooks@8.2.2(react@18.2.0))(@types/react@18.2.48)(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(@mantine/hooks@8.2.2(react@18.2.0))(clsx@2.1.1)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -1824,13 +1822,8 @@ packages:
   '@vue/shared@3.3.4':
     resolution: {integrity: sha512-7OjdcV8vQ74eiz1TZLzZP4JwqM5fA94K6yntPS5Z25r9HDuGNzaGdgvwKYq6S+MxwF0TFRwe50fIR/MYnakdkQ==}
 
-<<<<<<< HEAD
-  '@wppconnect/wa-js@3.18.5':
-    resolution: {integrity: sha512-DbUdcZvOoEwdiL/RWchsxZFTb8LycYFgyCdxFsHnSJvZTg7nxQ9NHyF3nChEZzNMibnvx0q5t1HlCBEe/NXMMQ==}
-=======
   '@wppconnect/wa-js@3.18.7':
     resolution: {integrity: sha512-32S3ZNr885+5UnWflgPfvNBroe3i22/JEAhcAd5jOEgKKv+ahsuyK/ORcJZ903OcXTSlYsnaKP/rboygaoCFUw==}
->>>>>>> e881a8a (wpp 3.18.7)
     engines: {whatsapp-web: '>=2.2326.10-beta'}
 
   abortcontroller-polyfill@1.7.8:
@@ -2892,6 +2885,11 @@ packages:
   lru-cache@6.0.0:
     resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
     engines: {node: '>=10'}
+
+  lucide-react@0.554.0:
+    resolution: {integrity: sha512-St+z29uthEJVx0Is7ellNkgTEhaeSoA42I7JjOCBCrc5X6LYMGSv0P/2uS5HDLTExP5tpiqRD2PyUEOS6s9UXA==}
+    peerDependencies:
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   magic-string@0.30.17:
     resolution: {integrity: sha512-sNPKHvyjVf7gyjwS4xGTaW/mCnF8wnjtifKBEhxfZ7E/S8tQ0rssrwGNn6q8JH/ohItJfSQp9mBtQYuTlH5QnA==}
@@ -5861,11 +5859,7 @@ snapshots:
 
   '@vue/shared@3.3.4': {}
 
-<<<<<<< HEAD
-  '@wppconnect/wa-js@3.18.5': {}
-=======
   '@wppconnect/wa-js@3.18.7': {}
->>>>>>> e881a8a (wpp 3.18.7)
 
   abortcontroller-polyfill@1.7.8: {}
 
@@ -6874,6 +6868,10 @@ snapshots:
   lru-cache@6.0.0:
     dependencies:
       yallist: 4.0.0
+
+  lucide-react@0.554.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
 
   magic-string@0.30.17:
     dependencies:
