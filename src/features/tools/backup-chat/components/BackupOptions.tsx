@@ -1,5 +1,4 @@
 // src/features/tools/backup-chat/components/BackupOptions.tsx
-import ModalUpgrade from '@/components/Modal/ModalUpgrade'
 import useLicense from '@/hooks/useLicense'
 import useWa from '@/hooks/useWa'
 import { getContactName, showModalPricing } from '@/utils/util'
@@ -156,12 +155,6 @@ const BackupOptions: React.FC<Props> = ({ backupHook, onStart }) => {
   return (
     <>
       {/* ADDED: Render the new upgrade modal, controlled by component state. */}
-      <ModalUpgrade
-        opened={isUpgradeModalOpen}
-        onClose={closeUpgradeModal}
-        featureName={selectedFeature.name}
-        featureBenefit={selectedFeature.benefit}
-      />
       <Stack>
         <Select
           label="Select chat"
