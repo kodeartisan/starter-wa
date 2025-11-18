@@ -3,7 +3,6 @@ import Modal from '@/components/Modal/Modal'
 import useLicense from '@/hooks/useLicense'
 import toast from '@/utils/toast'
 import { getStoreId } from '@/utils/util'
-import { Icon } from '@iconify/react'
 import {
   Button,
   rem,
@@ -15,6 +14,7 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import _ from 'lodash'
+import { KeyRound } from 'lucide-react'
 import React, { useState } from 'react'
 
 interface Props {
@@ -93,7 +93,7 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
       <Stack gap="lg">
         <Stack align="center" gap="xs">
           <ThemeIcon color="teal" size={rem(60)} radius="xl">
-            <Icon icon="tabler:key" fontSize={rem(32)} />
+            <KeyRound size={28} />
           </ThemeIcon>
           <Title order={3} ta="center">
             {' '}
@@ -110,7 +110,6 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
             label="License Key"
             placeholder="xxxx-xxxx-xxxx-xxxx"
             required
-            leftSection={<Icon icon="tabler:key" fontSize={18} />}
             {...form.getInputProps('license')}
           />
           {/* MODIFIED: Replaced text with more reassuring microcopy. */}
@@ -127,7 +126,6 @@ const ModalActivation: React.FC<Props> = ({ opened, onClose }: Props) => {
           fullWidth
           size="md"
           mt="md"
-          leftSection={<Icon icon="tabler:circle-check" fontSize={20} />}
         >
           {' '}
           Activate License{' '}

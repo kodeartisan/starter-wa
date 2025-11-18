@@ -1,4 +1,3 @@
-import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Box,
@@ -7,6 +6,7 @@ import {
   type MantineSpacing,
   type StyleProp,
 } from '@mantine/core'
+import { X } from 'lucide-react'
 import React, { type CSSProperties } from 'react'
 import { When } from 'react-if'
 
@@ -75,7 +75,7 @@ const Modal: React.FC<Props> = ({
                 top: 1,
               }}
             >
-              <Icon icon="tabler:x" fontSize={16} />
+              <X size={14} />
             </ActionIcon>
             <Box mb={'md'} />
           </When>

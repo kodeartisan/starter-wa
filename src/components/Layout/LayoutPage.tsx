@@ -9,7 +9,6 @@ import {
   showModalPricing,
   showModalProfile,
 } from '@/utils/util'
-import { Icon } from '@iconify/react'
 import {
   ActionIcon,
   Badge,
@@ -26,6 +25,7 @@ import {
   type StyleProp,
 } from '@mantine/core'
 import icon from 'data-base64:../../../assets/icon.png'
+import { Crown, Info, KeyRound, Mail, User } from 'lucide-react'
 import { When } from 'react-if'
 import packageJson from '../../../package.json'
 import classes from './LayoutPage.module.css'
@@ -113,7 +113,7 @@ const LayoutPage: React.FC<Props> = ({
                 rel="noopener noreferrer"
                 component="a"
               >
-                <Icon icon="tabler:mail" fontSize={30} />
+                <Mail size={26} />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Help" position="top">
@@ -123,7 +123,7 @@ const LayoutPage: React.FC<Props> = ({
                 size={36}
                 onClick={showModalFaq}
               >
-                <Icon icon="tabler:help" fontSize={30} />
+                <Info size={26} />
               </ActionIcon>
             </Tooltip>
             <When condition={license.isPro()}>
@@ -134,7 +134,7 @@ const LayoutPage: React.FC<Props> = ({
                   size={36}
                   onClick={showModalProfile}
                 >
-                  <Icon icon="tabler:user" fontSize={30} />
+                  <User size={26} />
                 </ActionIcon>
               </Tooltip>
             </When>
@@ -146,7 +146,7 @@ const LayoutPage: React.FC<Props> = ({
                   size={36}
                   onClick={showModalActivation}
                 >
-                  <Icon icon="tabler:key" fontSize={30} />
+                  <KeyRound size={26} />
                 </ActionIcon>
               </Tooltip>
               <Tooltip label="Upgrade now" position="top">
@@ -156,7 +156,7 @@ const LayoutPage: React.FC<Props> = ({
                   size={36}
                   onClick={showModalPricing}
                 >
-                  <Icon icon="tabler:crown" fontSize={32} />
+                  <Crown size={26} />
                 </ActionIcon>
               </Tooltip>
             </When>

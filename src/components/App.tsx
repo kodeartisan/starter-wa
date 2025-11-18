@@ -14,7 +14,6 @@ import ModalActivation from './Modal/ModalActivation'
 import ModalFaq from './Modal/ModalFaq'
 import ModalPricing from './Modal/ModalPricing'
 import ModalProfile from './Modal/ModalProfile'
-import ModalUpgrade from './Modal/ModalUpgrade'
 
 const App: React.FC = () => {
   const wa = useWa()
@@ -175,12 +174,6 @@ const App: React.FC = () => {
       <ModalFaq opened={showModalFaq} onClose={modalFaq.close} />
       <ModalProfile opened={showModalProfile} onClose={modalProfile.close} />
       <ModalPricing opened={showModalPricing} onClose={modalPricing.close} />
-      <ModalUpgrade
-        opened={showModalUpgrade}
-        onClose={modalUpgradeHandlers.close}
-        featureName={upgradeInfo.featureName}
-        featureBenefit={upgradeInfo.featureBenefit}
-      />
     </>
   )
 }

@@ -1,6 +1,5 @@
 // src/components/Modal/ModalFaq.tsx
 import Modal from '@/components/Modal/Modal'
-import { Icon } from '@iconify/react'
 import {
   Accordion,
   Anchor,
@@ -11,6 +10,7 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core'
+import { CircleQuestionMark, Mail } from 'lucide-react'
 import React from 'react'
 
 interface Props {
@@ -48,11 +48,8 @@ const ModalFaq: React.FC<Props> = ({ opened, onClose }: Props) => {
     <Modal opened={opened} onClose={handleOnClose} withCloseButton w={800}>
       <Stack>
         <Stack align="center" gap={4} mb={'xl'}>
-          <Icon
-            icon="tabler:world-question"
-            fontSize={48}
-            color="var(--mantine-color-teal-6)"
-          />
+          <CircleQuestionMark size={42} />
+
           <Title order={3} ta="center">
             Frequently Asked Questions
           </Title>
@@ -62,13 +59,7 @@ const ModalFaq: React.FC<Props> = ({ opened, onClose }: Props) => {
         <Accordion variant="separated" radius="md">
           {faqData.map((item) => (
             <Accordion.Item key={item.question} value={item.question}>
-              <Accordion.Control
-                icon={
-                  <ThemeIcon variant="light" size="lg">
-                    <Icon icon={item.icon} fontSize={22} />
-                  </ThemeIcon>
-                }
-              >
+              <Accordion.Control>
                 {/* MODIFIED: Changed the answer to markdown-like bolding for emphasis. */}
                 <Text
                   fw={500}
@@ -98,7 +89,7 @@ const ModalFaq: React.FC<Props> = ({ opened, onClose }: Props) => {
         <Paper withBorder p="md" shadow="none" radius="md" mt="xl">
           <Group>
             <ThemeIcon size="xl" radius="md" variant="light">
-              <Icon icon="tabler:mail-filled" fontSize={24} />
+              <Mail size={20} />
             </ThemeIcon>
             <Stack gap={2}>
               <Title order={4}>Still have questions?</Title>

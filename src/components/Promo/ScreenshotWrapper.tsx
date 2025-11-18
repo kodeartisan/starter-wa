@@ -49,7 +49,6 @@ const ScreenshotWrapper: React.FC<Props> = ({ title, filename, children }) => {
             variant="light"
             onClick={handleDownload}
             loading={isLoading}
-            leftSection={<Icon icon="tabler:download" fontSize={16} />}
           >
             Download
           </Button>
